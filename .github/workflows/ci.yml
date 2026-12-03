@@ -84,7 +84,7 @@ jobs:
       - name: 容器内冒烟：进程起来并回答 /health
         run: |
           set -euo pipefail
-          docker run -d --name yike-ci -p 18787:8787 yike2api-hub:ci
+          docker run -d --name yike-ci -p 18787:8787 -e YIKE_API_KEY=ci-smoke-key yike2api-hub:ci
           for i in $(seq 1 45); do
             if curl -fsS http://127.0.0.1:18787/health > /tmp/health.json; then break; fi
             sleep 2
@@ -101,3 +101,5 @@ jobs:
       - name: 失败留容器日志
         if: failure()
         run: docker logs yike-ci || true
+
+

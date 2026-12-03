@@ -13,7 +13,7 @@
     "login": "node src/cli.js login",
     "status": "node src/cli.js status",
     "models": "node src/cli.js models",
-    "test": "node --test tests/"
+    "test": "node --test tests/guard.test.js tests/api.test.js"
   },
   "dependencies": {
     "qrcode": "^1.5.4"
@@ -22,3 +22,4 @@
     "node": ">=20"
   }
 }
+
