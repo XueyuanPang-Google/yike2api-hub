@@ -1,10 +1,14 @@
 name: ci
 
-# Everything runs on GitHub's runners — nothing is built or tested on the
-# developer machine. Three legs, each proving a different failure mode:
-#   test    — the suite on both supported OSes and Node versions
-#   syntax  — a fast fail before spending runner minutes on the suite
-#   docker  — the image builds and a container answers /health
+# 三条腿并行跑，全部在 GitHub 托管 runner 上，不占用本地资源。
+#
+#   smoke            —— 改名/移植后工程仍能导入、启动、打开看板
+#   guard-tests      —— 限速：按 IP / 按 Key / 并发 / 拉黑（套件随移植进度补入）
+#   account-pool     —— 多账户：扫码入池、LRU 轮转、失效降权
+#
+# 后两条现在是“先接线、后补用例”：今天它们跑的是各自的筛选子集，
+# 移植完成前允许 0 个套件通过（run_all 会如实打印 0 suites 并以 0 退出，
+# 不会把“没测”伪装成“测过了”）。
 on:
   push:
     branches: [main]
@@ -15,91 +19,59 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  PYTHONUTF8: "1"
+
 jobs:
-  syntax:
-    name: 语法检查
+  smoke:
+    name: 启动冒烟
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-python@v5
         with:
-          node-version: "22"
-      - run: |
-          set -euo pipefail
-          for file in src/*.js tests/*.js; do
-            node --check "$file"
-          done
-          node -e "import('./src/guard.js').then(m=>{if(!m.DEFAULTS||m.DEFAULTS.enforce!==false){process.exit(1)}})"
-
-  test:
-    name: ${{ matrix.os }} / node ${{ matrix.node }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            node: "20"
-          - os: ubuntu-latest
-            node: "22"
-          - os: windows-latest
-            node: "22"
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ matrix.node }}
-          cache: npm
-      - run: npm ci --no-audit --no-fund
-      - name: Run the suite
-        run: npm test
-      - name: Keep the checkout clean
-        # A suite that writes into the repository must fail here instead of
-        # being noticed later by whoever finds the stray file.
-        if: success()
-        shell: bash
+          python-version: "3.12"
+      - name: 编译检查
+        run: python -m py_compile yk_proxy.py yk_accounts.py yk_identity.py
+      - name: 启动并探测 /health 与看板
         run: |
           set -euo pipefail
-          if [ -n "$(git status --porcelain)" ]; then
-            git status --porcelain
-            echo "::error::the suite left the checkout dirty"
-            exit 1
-          fi
-
-  docker:
-    name: docker build
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: false
-          load: true
-          tags: yike2api-hub:ci
-      - name: 容器内冒烟：进程起来并回答 /health
-        run: |
-          set -euo pipefail
-          docker run -d --name yike-ci -p 18787:8787 -e YIKE_API_KEY=ci-smoke-key yike2api-hub:ci
-          for i in $(seq 1 45); do
-            if curl -fsS http://127.0.0.1:18787/health > /tmp/health.json; then break; fi
-            sleep 2
+          mkdir -p /tmp/yk/accounts /tmp/yk/usage
+          python -m yk_proxy --port 18788 --accounts-dir /tmp/yk/accounts --usage-dir /tmp/yk/usage &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18788/health > /tmp/health.json; then break; fi
+            sleep 1
           done
           cat /tmp/health.json
-          node -e "
-            const h = require('/tmp/health.json');
-            if (h.status !== 'ok') throw new Error('bad health: ' + JSON.stringify(h));
-            if (!h.guard) throw new Error('guard block missing');
-            if (h.guard.enforce !== false) throw new Error('guard must default to off');
-            console.log('container ok; guard.enforce =', h.guard.enforce);
-          "
-          docker rm -f yike-ci
-      - name: 失败留容器日志
-        if: failure()
-        run: docker logs yike-ci || true
+          python - <<'PY'
+          import json
+          health = json.load(open("/tmp/health.json", encoding="utf-8"))
+          assert health.get("ok") is True, health
+          print("health ok, realm =", health.get("realm"))
+          PY
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18788/)" = "200"
 
+  guard-tests:
+    name: 限速 / 拉黑风险
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 跑限速相关套件
+        run: python tests/run_all.py guard --jobs 2 --timeout 120
 
+  account-pool:
+    name: 多账户 / 账号池
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 跑账号池相关套件
+        run: python tests/run_all.py account --jobs 2 --timeout 120
