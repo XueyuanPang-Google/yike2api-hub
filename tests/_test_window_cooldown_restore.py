@@ -2,7 +2,7 @@
 
 # 缺陷
 
-上游 429 带重置时刻时，`wb_window_probe` 会把窗口落盘到
+上游 429 带重置时刻时，`yk_window_probe` 会把窗口落盘到
 `accounts/model_windows.json`（跨重启有效），请求路径上也会挂
 `account.model_cooldowns[model] = reset_at`。
 
@@ -36,8 +36,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_accounts
-import wb_window_probe
+import yk_accounts
+import yk_window_probe
 
 MODEL = "deepseek-v4.1-flash"
 OTHER = "hy3"
@@ -60,13 +60,13 @@ def write_account(directory, uid, realm="cn"):
 
 
 def write_windows(directory, rows):
-    """按 wb_window_probe._save 的形状写状态文件（绕过调度器，直接铺状态）。"""
+    """按 yk_window_probe._save 的形状写状态文件（绕过调度器，直接铺状态）。"""
     payload = {
         "version": 1,
         "saved_at": time.strftime("%Y-%m-%d %H:%M:%S"),
         "windows": rows,
     }
-    with open(os.path.join(directory, wb_window_probe.STATE_NAME), "w",
+    with open(os.path.join(directory, yk_window_probe.STATE_NAME), "w",
               encoding="utf-8") as fh:
         json.dump(payload, fh, ensure_ascii=False)
 
@@ -89,11 +89,11 @@ class WindowCooldownRestoreTests(unittest.TestCase):
     @staticmethod
     def _reset_probe_cache():
         """探针模块按目录懒加载并缓存，测试之间必须清掉，否则读到上一个用例的状态。"""
-        wb_window_probe._state["dir"] = None
-        wb_window_probe._state["windows"] = {}
+        yk_window_probe._state["dir"] = None
+        yk_window_probe._state["windows"] = {}
 
     def _load(self):
-        pool = wb_accounts.AccountPool(self.dir, log=lambda _m: None)
+        pool = yk_accounts.AccountPool(self.dir, log=lambda _m: None)
         pool.load()
         return pool
 
@@ -147,8 +147,8 @@ class WindowCooldownRestoreTests(unittest.TestCase):
         """盘上的窗口比内存里已有的更早时，不覆盖更晚的那个。"""
         write_windows(self.dir, [window(self.uid, MODEL, time.time() + 60)])
 
-        pool = wb_accounts.AccountPool(self.dir, log=lambda _m: None)
-        account = wb_accounts.Account(self._read_account_data(), None)
+        pool = yk_accounts.AccountPool(self.dir, log=lambda _m: None)
+        account = yk_accounts.Account(self._read_account_data(), None)
         later = time.time() + 7200
         account.model_cooldowns[MODEL] = later
         pool.accounts = [account]
@@ -157,7 +157,7 @@ class WindowCooldownRestoreTests(unittest.TestCase):
 
     def test_corrupt_state_file_does_not_break_loading(self):
         """状态文件坏掉只丢这次恢复，不能让整池加载失败。"""
-        with open(os.path.join(self.dir, wb_window_probe.STATE_NAME), "w",
+        with open(os.path.join(self.dir, yk_window_probe.STATE_NAME), "w",
                   encoding="utf-8") as fh:
             fh.write("{ this is not json")
         pool = self._load()

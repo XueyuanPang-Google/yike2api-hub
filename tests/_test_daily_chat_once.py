@@ -16,7 +16,7 @@ from _isolated_dirs import isolated_data_dirs  # noqa: E402
 
 _TMP = isolated_data_dirs("wb-daily-once-")
 
-import wb_accounts  # noqa: E402
+import yk_accounts  # noqa: E402
 
 
 def today():
@@ -29,7 +29,7 @@ def yesterday():
 
 
 def make_account(last=None, realm="intl"):
-    return wb_accounts.Account({
+    return yk_accounts.Account({
         "uid": "u1", "realm": realm, "accessToken": "t",
         "lastDailyChat": last,
     })

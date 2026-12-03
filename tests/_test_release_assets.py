@@ -4,7 +4,7 @@ Issue #28 turns a `v*` tag into a portable ZIP, two OpenWrt packages and a
 SHA256SUMS file, and hands #29 an explicit list of the files a release owns.
 These assertions pin that contract locally, so a release cannot ship a ZIP that
 silently picked up whatever happened to be in the working tree (or dropped a
-newly added wb_*.py module), and the maintainer's release notes cannot be
+newly added yk_*.py module), and the maintainer's release notes cannot be
 overwritten by the generated download block.
 
 Two of them exist because a review round found the release doing the wrong
@@ -38,7 +38,7 @@ sys.path.insert(0, os.path.join(ROOT, "release"))
 import matrix_legs  # noqa: E402
 import portable_runtime  # noqa: E402
 import release_tools as tools  # noqa: E402
-import wb_update_portable as portable_update  # noqa: E402
+import yk_update_portable as portable_update  # noqa: E402
 
 # The legs the repository has to keep running for a release today. The gate
 # reads them from tests.yml rather than from this tuple - this is the
@@ -251,17 +251,17 @@ class ManifestTests(unittest.TestCase):
                             "清单里的 %s 不存在" % name)
 
     def test_every_module_is_listed(self):
-        # The regression this list exists for: a new wb_*.py that nobody
+        # The regression this list exists for: a new yk_*.py that nobody
         # remembered to add would otherwise be missing from the release, and
         # the launcher would fail with ModuleNotFoundError on a user's machine.
-        on_disk = sorted(os.path.basename(p) for p in glob.glob(os.path.join(ROOT, "wb_*.py")))
-        self.assertTrue(on_disk, "仓库里没有 wb_*.py？")
+        on_disk = sorted(os.path.basename(p) for p in glob.glob(os.path.join(ROOT, "yk_*.py")))
+        self.assertTrue(on_disk, "仓库里没有 yk_*.py？")
         listed = set(tools.read_manifest())
         self.assertEqual([n for n in on_disk if n not in listed], [])
 
     def test_launchers_and_dashboard_are_listed(self):
         listed = tools.read_manifest()
-        for name in ("dashboard.html", "console_tail.py", "wb_proxy.py", "README.md", "LICENSE",
+        for name in ("dashboard.html", "console_tail.py", "yk_proxy.py", "README.md", "LICENSE",
                      "start-wb-proxy.bat", "start-wb-proxy.sh",
                      "start-wb-proxy.command", "start-wb-proxy-lan.sh"):
             self.assertIn(name, listed)
@@ -291,7 +291,7 @@ class ManifestTests(unittest.TestCase):
                     self.assertIn(name, listed, "便携包清单缺少 %s" % name)
 
     def test_runtime_data_files_are_listed(self):
-        # wb_pricing._candidate_file() prefers pricing/pricing.json over the
+        # yk_pricing._candidate_file() prefers pricing/pricing.json over the
         # copy inlined in the module, so a package without it silently ships
         # older prices than the release it came from.
         self.assertIn("pricing/pricing.json", tools.read_manifest())
@@ -338,13 +338,13 @@ class VisibleLauncherTests(unittest.TestCase):
                 ("start-wb-proxy-visible.bat", "start-wb-proxy.bat"),
                 ("start-wb-proxy-lan-visible.bat", "start-wb-proxy-lan.bat")):
             text = read(wrapper)
-            self.assertIn('set "WB_LAUNCH_MODE=console"', text)
+            self.assertIn('set "YK_LAUNCH_MODE=console"', text)
             self.assertIn('call "%~dp0' + target + '" %*', text)
 
     def test_main_launchers_check_the_mode_before_pythonw(self):
         for name in ("start-wb-proxy.bat", "start-wb-proxy-lan.bat"):
             text = read(name)
-            mode = text.find('if /i "%WB_LAUNCH_MODE%"=="console" goto use_python')
+            mode = text.find('if /i "%YK_LAUNCH_MODE%"=="console" goto use_python')
             pythonw = text.find("prefer pythonw")
             self.assertGreaterEqual(mode, 0, name)
             self.assertGreater(pythonw, mode, name)
@@ -357,7 +357,7 @@ class RuntimeTrimTests(unittest.TestCase):
         # Every stdlib module the gateway imports has to be in the contract
         # list, or the trim could drop the thing it depends on.
         imported = set()
-        for path in glob.glob(os.path.join(ROOT, "wb_*.py")):
+        for path in glob.glob(os.path.join(ROOT, "yk_*.py")):
             with open(path, encoding="utf-8") as fh:
                 tree = ast.parse(fh.read())
             for node in ast.walk(tree):
@@ -365,7 +365,7 @@ class RuntimeTrimTests(unittest.TestCase):
                     imported.update(a.name.split(".")[0] for a in node.names)
                 elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
                     imported.add(node.module.split(".")[0])
-        local = {os.path.basename(p)[:-3] for p in glob.glob(os.path.join(ROOT, "wb_*.py"))}
+        local = {os.path.basename(p)[:-3] for p in glob.glob(os.path.join(ROOT, "yk_*.py"))}
         # sys / time and friends are compiled into python312.dll, so the trim
         # cannot remove them and they have no Lib/ file to check.
         # Windows built-in C modules (msvcrt / nt / winreg) are compiled into
@@ -375,7 +375,7 @@ class RuntimeTrimTests(unittest.TestCase):
                         if m not in local and m not in sys.builtin_module_names and m not in windows_builtins)
         self.assertTrue(needed)
         covered = set(portable_runtime.REQUIRED_FILES)
-        # wb_subbridge imports yaml lazily and reports a clear error when the
+        # yk_subbridge imports yaml lazily and reports a clear error when the
         # optional dependency is absent; it is not part of the trimmed runtime.
         covered.add("Lib/site-packages/yaml/__init__.py")
         covered.add("Lib/yaml/__init__.py")
@@ -497,7 +497,7 @@ class PortableZipTests(unittest.TestCase):
             # #573: an image / rootfs deployment only owns the app layer; the
             # launchers and the bundled pricing snapshot are portable-only.
             app = manifest["profiles"]["app"]
-            self.assertIn("wb_proxy.py", app)
+            self.assertIn("yk_proxy.py", app)
             self.assertIn("dashboard.html", app)
             self.assertNotIn("pricing/pricing.json", app)
             self.assertNotIn("start-wb-proxy.bat", app)
@@ -614,9 +614,9 @@ class PortableBridgeTests(unittest.TestCase):
 class ChecksumTests(unittest.TestCase):
     def test_covers_every_asset_once_in_sha256sum_format(self):
         with tempfile.TemporaryDirectory(prefix="relsum-") as directory:
-            names = ["workbuddy2api-hub-v1.6.17.zip",
-                     "workbuddy2api_1.6.17-1_all.ipk",
-                     "workbuddy2api-1.6.17-r1.apk"]
+            names = ["yike2api-hub-v1.6.17.zip",
+                     "yike2api_1.6.17-1_all.ipk",
+                     "yike2api-1.6.17-r1.apk"]
             assets = []
             for i, name in enumerate(names):
                 p = os.path.join(directory, name)
@@ -654,9 +654,9 @@ class ReleaseBodyTests(unittest.TestCase):
     def test_first_compose_has_the_marker_and_the_fixed_block(self):
         body = tools.compose_body("", self.block)
         self.assertIn(tools.MARKER, body)
-        for expected in ("## 下载说明", "workbuddy2api-hub-v1.6.17.zip",
-                         "workbuddy2api_1.6.17-1_all.ipk",
-                         "workbuddy2api-1.6.17-r1.apk", "SHA256SUMS"):
+        for expected in ("## 下载说明", "yike2api-hub-v1.6.17.zip",
+                         "yike2api_1.6.17-1_all.ipk",
+                         "yike2api-1.6.17-r1.apk", "SHA256SUMS"):
             self.assertIn(expected, body)
 
     def test_maintainer_notes_above_the_marker_survive(self):
@@ -832,7 +832,7 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertIn("server_version", self.text)
         self.assertIn('"version"', self.text)
         self.assertIn("TAGVER", self.text)
-        self.assertIn("wrt/openwrt/workbuddy2api/Makefile", self.text)
+        self.assertIn("wrt/openwrt/yike2api/Makefile", self.text)
 
     def test_uses_the_manifest_tooling(self):
         self.assertIn("release/release_tools.py", self.text)

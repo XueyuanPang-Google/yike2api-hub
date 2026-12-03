@@ -1,15 +1,15 @@
 """并发保存 CodeArts 配置不能互相覆盖。
 
-`wb_codearts.save_config()` 是「读 → 改 → 写」三步：
-先 `load_config()` 读当前值，改掉 patch 里提到的键，再 `wb_settings.save()`
-整份落盘。原先这段没有持锁，只有 `wb_settings.save()` 内部那把锁保护「写」
+`yk_codearts.save_config()` 是「读 → 改 → 写」三步：
+先 `load_config()` 读当前值，改掉 patch 里提到的键，再 `yk_settings.save()`
+整份落盘。原先这段没有持锁，只有 `yk_settings.save()` 内部那把锁保护「写」
 这一步——读到的旧值到落盘之间的窗口就露在外面。
 
 后果与 `tests/_test_usage_atomic_append.py` 里那个丢行的故障同源：面板连续点
 两次保存、或者两个浏览器同时保存，后一次会用「读到的旧值 + 自己那一项」覆盖
 前一次刚写进去的另一项，两边都拿到成功，没有任何报错。
 
-`wb_codearts` 里其实早就定义了 `_LOCK = threading.RLock()`（第 112 行），
+`yk_codearts` 里其实早就定义了 `_LOCK = threading.RLock()`（第 112 行），
 但整个模块一次都没用过——是死代码。这里把它用起来，并用本套件钉住：
 
 1. 两路并发各改**不同的键**，两个键最终都要保留；
@@ -17,7 +17,7 @@
 3. 单线程顺序保存的结果与并发结果一致（没有把 patch 语义改坏）。
 
 为什么用线程而不是进程：`_LOCK` 是进程内锁，跨进程保护由
-`wb_settings.save()` 的临时文件 + `os.replace()` 负责，那是另一层、已由
+`yk_settings.save()` 的临时文件 + `os.replace()` 负责，那是另一层、已由
 `_test_settings_atomic.py` 覆盖。本套件只钉进程内这一层。
 """
 import json
@@ -34,8 +34,8 @@ from _isolated_dirs import isolated_data_dirs  # noqa: E402
 _TMP = isolated_data_dirs("wb-codearts-save-race-")
 ACCOUNTS = os.environ["ACCOUNTS_DIR"]
 
-import wb_codearts as C  # noqa: E402
-import wb_settings  # noqa: E402
+import yk_codearts as C  # noqa: E402
+import yk_settings  # noqa: E402
 
 PASS = FAIL = 0
 
@@ -52,7 +52,7 @@ def check(label, cond, extra=""):
 
 def reset():
     """每个用例从空白配置起步，避免互相污染。"""
-    wb_settings.save(ACCOUNTS, {})
+    yk_settings.save(ACCOUNTS, {})
     C.load_config(ACCOUNTS)          # 让 settings 的 mtime 缓存有机会刷新
     return C.load_config(ACCOUNTS)
 
@@ -172,7 +172,7 @@ check("forced window: no update lost",
 
 print("[2] the file stays valid JSON with every field in range")
 
-raw = wb_settings.load(ACCOUNTS)
+raw = yk_settings.load(ACCOUNTS)
 check("settings.json still parses as a dict", isinstance(raw, dict), type(raw))
 section = raw.get("codearts")
 check("codearts section is a dict", isinstance(section, dict), type(section))
@@ -193,10 +193,10 @@ print("[3] other settings sections are never trampled")
 
 # save_config 只该动 codearts 段。写一个无关段，保存几次后它必须原样还在。
 reset()
-wb_settings.save(ACCOUNTS, {"ui_language": "en", "keep_backups": 2})
+yk_settings.save(ACCOUNTS, {"ui_language": "en", "keep_backups": 2})
 C.save_config(ACCOUNTS, {"enabled": True})
 C.save_config(ACCOUNTS, {"max_concurrent": 3})
-after = wb_settings.load(ACCOUNTS)
+after = yk_settings.load(ACCOUNTS)
 check("ui_language preserved", after.get("ui_language") == "en", after.get("ui_language"))
 check("keep_backups preserved", after.get("keep_backups") == 2, after.get("keep_backups"))
 check("codearts applied", after["codearts"]["max_concurrent"] == 3,
@@ -240,7 +240,7 @@ print("[6] the module lock is actually used (guards against it going dead again)
 # 里必须出现一次对 _LOCK 的 with。这样将来有人把锁删掉时，这个套件会红。
 import ast
 
-tree = ast.parse(open(os.path.join(ROOT, "wb_codearts.py"), encoding="utf-8").read())
+tree = ast.parse(open(os.path.join(ROOT, "yk_codearts.py"), encoding="utf-8").read())
 target = None
 for node in tree.body:
     if isinstance(node, ast.FunctionDef) and node.name == "save_config":

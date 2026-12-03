@@ -12,7 +12,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_scheduler
+import yk_scheduler
 
 
 DAY = 86400
@@ -31,7 +31,7 @@ def renewed_before_expiry(expiry, lead):
         sweep -= DAY
     if expiry - sweep <= 0:
         return False
-    return wb_scheduler.keepalive_due(expiry, now=sweep, lead=lead)
+    return yk_scheduler.keepalive_due(expiry, now=sweep, lead=lead)
 
 
 class KeepaliveWindowTests(unittest.TestCase):
@@ -46,7 +46,7 @@ class KeepaliveWindowTests(unittest.TestCase):
 
     def test_default_lead_renews_every_expiry_before_it_lapses(self):
         """48h > the 24h sweep interval, so every expiry is caught early."""
-        lead = wb_scheduler.keepalive_lead_seconds()
+        lead = yk_scheduler.keepalive_lead_seconds()
         missed = [h for h in ALL_HOURS if not renewed_before_expiry(h, lead)]
         self.assertEqual(missed, [])
 
@@ -65,32 +65,32 @@ class KeepaliveWindowTests(unittest.TestCase):
         """`if exp and ...` skipped these forever; opaqueness is not an excuse."""
         for value in (0, 0.0, None, "", "not-a-number", -5):
             self.assertTrue(
-                wb_scheduler.keepalive_due(value, now=1700000000, lead=7200),
+                yk_scheduler.keepalive_due(value, now=1700000000, lead=7200),
                 "expiry %r must be treated as due" % (value,),
             )
 
     def test_fresh_token_is_left_alone(self):
         now = 1700000000
-        self.assertFalse(wb_scheduler.keepalive_due(now + 6 * DAY, now=now, lead=48 * 3600))
-        self.assertTrue(wb_scheduler.keepalive_due(now + 3600, now=now, lead=48 * 3600))
+        self.assertFalse(yk_scheduler.keepalive_due(now + 6 * DAY, now=now, lead=48 * 3600))
+        self.assertTrue(yk_scheduler.keepalive_due(now + 3600, now=now, lead=48 * 3600))
 
     def test_lead_defaults_to_48_hours(self):
         with mock.patch.dict(os.environ, {}, clear=False):
-            os.environ.pop("WB_KEEPALIVE_LEAD_HOURS", None)
-            self.assertEqual(wb_scheduler.keepalive_lead_seconds(), 48 * 3600)
+            os.environ.pop("YK_KEEPALIVE_LEAD_HOURS", None)
+            self.assertEqual(yk_scheduler.keepalive_lead_seconds(), 48 * 3600)
 
     def test_lead_reads_the_environment_variable(self):
-        with mock.patch.dict(os.environ, {"WB_KEEPALIVE_LEAD_HOURS": "6"}):
-            self.assertEqual(wb_scheduler.keepalive_lead_seconds(), 6 * 3600)
-        with mock.patch.dict(os.environ, {"WB_KEEPALIVE_LEAD_HOURS": " 2.5 "}):
-            self.assertEqual(wb_scheduler.keepalive_lead_seconds(), 9000)
+        with mock.patch.dict(os.environ, {"YK_KEEPALIVE_LEAD_HOURS": "6"}):
+            self.assertEqual(yk_scheduler.keepalive_lead_seconds(), 6 * 3600)
+        with mock.patch.dict(os.environ, {"YK_KEEPALIVE_LEAD_HOURS": " 2.5 "}):
+            self.assertEqual(yk_scheduler.keepalive_lead_seconds(), 9000)
 
     def test_invalid_lead_falls_back_to_the_default(self):
         for raw in ("", "   ", "abc", "0", "-3", "10000", "nan"):
-            with mock.patch.dict(os.environ, {"WB_KEEPALIVE_LEAD_HOURS": raw}):
+            with mock.patch.dict(os.environ, {"YK_KEEPALIVE_LEAD_HOURS": raw}):
                 self.assertEqual(
-                    wb_scheduler.keepalive_lead_seconds(), 48 * 3600,
-                    "WB_KEEPALIVE_LEAD_HOURS=%r must fall back" % (raw,),
+                    yk_scheduler.keepalive_lead_seconds(), 48 * 3600,
+                    "YK_KEEPALIVE_LEAD_HOURS=%r must fall back" % (raw,),
                 )
 
 

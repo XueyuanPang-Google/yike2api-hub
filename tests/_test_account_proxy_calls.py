@@ -21,7 +21,7 @@ from _isolated_dirs import isolated_data_dirs  # noqa: E402  (its own data root)
 # instead of at the repo's own usage/ directory.
 _TMP = isolated_data_dirs("wb-account-proxy-calls-")
 
-import wb_accounts
+import yk_accounts
 
 PASS = 0
 FAIL = 0
@@ -38,7 +38,7 @@ def check(label, ok, detail=""):
 
 
 DATA = {
-    "uid": "acct-1", "nickname": "n", "domain": "www.workbuddy.ai",
+    "uid": "acct-1", "nickname": "n", "domain": "www.yike.ai",
     "realm": "intl", "accessToken": "a.b.c", "refreshToken": "r",
     "expiresAt": 4102444800, "enabled": True,
 }
@@ -53,11 +53,11 @@ def fake_http_json(url, **kwargs):
     raise RuntimeError("stop-after-recording")
 
 
-real_http_json = wb_accounts.http_json
-wb_accounts.http_json = fake_http_json
+real_http_json = yk_accounts.http_json
+yk_accounts.http_json = fake_http_json
 
 try:
-    acct = wb_accounts.Account(dict(DATA))
+    acct = yk_accounts.Account(dict(DATA))
     acct.proxy = PROXY
 
     print("[1] refresh()")
@@ -82,7 +82,7 @@ try:
 
     print("[3] checkin() (cn realm only)")
     cn_proxy = "http://10.0.0.2:17902"
-    cn = wb_accounts.Account(dict(DATA, realm="cn", domain="www.codebuddy.cn"))
+    cn = yk_accounts.Account(dict(DATA, realm="cn", domain="www.codebuddy.cn"))
     cn.proxy = cn_proxy
     del seen[:]
     try:
@@ -94,7 +94,7 @@ try:
           repr(seen[:1]))
 
     print("[4] an unproxied account passes empty, not a stale value")
-    plain = wb_accounts.Account(dict(DATA, uid="acct-2"))
+    plain = yk_accounts.Account(dict(DATA, uid="acct-2"))
     plain.proxy = ""
     del seen[:]
     try:
@@ -103,7 +103,7 @@ try:
         pass
     check("direct account sends proxy=''", seen and seen[0] == "", repr(seen[:1]))
 finally:
-    wb_accounts.http_json = real_http_json
+    yk_accounts.http_json = real_http_json
 
 print()
 print("SUMMARY: PASS=%d FAIL=%d" % (PASS, FAIL))

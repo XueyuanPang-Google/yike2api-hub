@@ -47,7 +47,7 @@ Go/uTLS 桥的安全边界。
 
 | 方法 / 路径 | 当前实际构造 | 参考快照 | 本地证据 | 本次是否改头 |
 |---|---|---|---|---|
-| `POST /v2/chat/completions` | `Account.headers("chat")` + `req.wb_exact_headers` | 43 头，按路径固定表重排 | 真实构造器与原始 socket | 否 |
+| `POST /v2/chat/completions` | `Account.headers("chat")` + `req.yk_exact_headers` | 43 头，按路径固定表重排 | 真实构造器与原始 socket | 否 |
 | 计费类 `/billing/*`、`/v2/billing/*` | `Account.headers("billing")`，默认 `.title()` | 参考快照无独立计费夹具 | 真实构造器与原始 socket | 否 |
 | `POST /v2/plugin/auth/state` | 登录轻量 Web 头，默认 `.title()` | 无顺序表 | 真实 `_start_login()` 捕获 | 否 |
 | `POST /v2/plugin/auth/token/refresh` | 刷新头，默认 `.title()` | 无顺序表 | 真实 `refresh()` 捕获 | 否 |
@@ -65,10 +65,10 @@ Go/uTLS 桥的安全边界。
 
 当前实现：
 
-- 构造器：`wb_accounts.Account.headers(purpose="chat")`。
-- 发送点：`wb_proxy.open_upstream()` 将 `list(headers.items())` 挂到
-  `req.wb_exact_headers`。
-- 传输层：`wb_upstream_pool._request_headers(..., ordered_headers)` 不对
+- 构造器：`yk_accounts.Account.headers(purpose="chat")`。
+- 发送点：`yk_proxy.open_upstream()` 将 `list(headers.items())` 挂到
+  `req.yk_exact_headers`。
+- 传输层：`yk_upstream_pool._request_headers(..., ordered_headers)` 不对
   这些头名做 `.title()`。
 
 国际版桌面身份的代表性业务头顺序：
@@ -166,7 +166,7 @@ X-Product
 X-Device-Token
 ```
 
-当前发送点不挂 `wb_exact_headers`，因此头名仍经过 `.title()`，例如
+当前发送点不挂 `yk_exact_headers`，因此头名仍经过 `.title()`，例如
 `X-Machine-ID` 与 `X-Request-ID` 的缩写大小写不会按 Chat 的有序路径保留。
 这是既有行为。
 
@@ -264,7 +264,7 @@ Host
 
 - `base == BILL_BASE`：使用 billing 头；
 - 其他情况，包括默认 Chat base：使用完整 Chat 头；
-- 不挂 `wb_exact_headers`，因此线上仍走 `.title()` 默认路径。
+- 不挂 `yk_exact_headers`，因此线上仍走 `.title()` 默认路径。
 
 参考快照的 `/v2/report` 顺序表只有：
 
@@ -354,8 +354,8 @@ X-No-Enterprise-Id
 CLI 与 VSCode 身份的 Chat 请求体使用 gzip，并同时设置
 `Content-Encoding: gzip`。桌面普通身份不强制压缩。
 
-- gzip 由 `wb_identity.gzip_body()` 产生；
-- 发送点为 `wb_proxy.open_upstream()` 与每日 Chat；
+- gzip 由 `yk_identity.gzip_body()` 产生；
+- 发送点为 `yk_proxy.open_upstream()` 与每日 Chat；
 - `tests/_test_vscode_identity.py` 校验头与可解压 body 一致；
 - Go/uTLS 桥只接管 TLS，不决定是否压缩，也不会二次压缩。
 

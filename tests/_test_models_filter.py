@@ -13,8 +13,8 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_proxy as proxy
-import wb_settings as S
+import yk_proxy as proxy
+import yk_settings as S
 
 PASS = FAIL = 0
 
@@ -83,7 +83,7 @@ def models_for(key_entry, enabled):
         req = FakeRequest(key_entry=key_entry)
         with mock.patch.object(proxy, "fetch_models", return_value=list(CATALOG)), \
              mock.patch.object(proxy, "catalog_meta", return_value=None), \
-             mock.patch.object(proxy.wb_modelsdev, "refresh_async", return_value=None):
+             mock.patch.object(proxy.yk_modelsdev, "refresh_async", return_value=None):
             proxy.Handler._get_v1_models(req)
         return req.ids()
     finally:

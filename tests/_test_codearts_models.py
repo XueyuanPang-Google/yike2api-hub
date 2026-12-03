@@ -17,10 +17,10 @@ from _isolated_dirs import isolated_data_dirs  # noqa: E402
 _TMP = isolated_data_dirs("wb-codearts-models-")
 ACCOUNTS = os.environ["ACCOUNTS_DIR"]
 
-import wb_codearts as C  # noqa: E402
-import wb_codearts_crypto as crypto  # noqa: E402
-import wb_proxy  # noqa: E402
-import wb_settings  # noqa: E402
+import yk_codearts as C  # noqa: E402
+import yk_codearts_crypto as crypto  # noqa: E402
+import yk_proxy  # noqa: E402
+import yk_settings  # noqa: E402
 from _fake_codearts import start_server, stop_server  # noqa: E402
 
 PASS = FAIL = 0
@@ -56,15 +56,15 @@ C.STS_HOST = base
 C.BENEFIT_HOST = base
 C.PORTAL_HOST = base + "/portal"
 
-hub = wb_proxy.GatewayServer(("127.0.0.1", 0), wb_proxy.Handler)
+hub = yk_proxy.GatewayServer(("127.0.0.1", 0), yk_proxy.Handler)
 threading.Thread(target=hub.serve_forever, daemon=True).start()
 HUB = "http://127.0.0.1:%d" % hub.server_address[1]
 
 try:
-    wb_settings.set_api_keys(ACCOUNTS, [{
+    yk_settings.set_api_keys(ACCOUNTS, [{
         "key": "hub-key-1234", "name": "test", "realm": "codearts",
     }])
-    wb_proxy.API_KEY = None
+    yk_proxy.API_KEY = None
     C.save_config(ACCOUNTS, {"enabled": True})
     C.invalidate_models()
 
@@ -123,12 +123,12 @@ try:
           C._credit_label([{"ratio_display": "按量计费"}]) == ""
           and C._credit_label([{"ratio_display": "x"}]) == ""
           and C._credit_label(None) == "")
-    check("no multiplier is not free", not wb_proxy.credits_is_free(
+    check("no multiplier is not free", not yk_proxy.credits_is_free(
         vision.get("credits")))
 
     # Key 模型限制
-    wb_settings.set_filter_models_by_key(ACCOUNTS, True)
-    wb_settings.set_api_keys(ACCOUNTS, [{
+    yk_settings.set_filter_models_by_key(ACCOUNTS, True)
+    yk_settings.set_api_keys(ACCOUNTS, [{
         "key": "hub-key-1234", "name": "test", "realm": "codearts",
         "models": ["glm-*"],
     }])
@@ -137,7 +137,7 @@ try:
     check("filtered status", status == 200, (status, payload))
     check("filtered ids", [m["id"] for m in payload["data"]] ==
           ["GLM-5.2", "GLM-4.7"], payload)
-    wb_settings.set_filter_models_by_key(ACCOUNTS, False)
+    yk_settings.set_filter_models_by_key(ACCOUNTS, False)
 
     # 未启用 -> 503
     C.save_config(ACCOUNTS, {"enabled": False})

@@ -6,10 +6,10 @@ issue #374：在 DSH 里看不到「推理等级」，也找不到改上下文�
 声明 `reasoningEfforts` 就没有档位选择器；而 `contextWindow` 不写时客户端只能
 吃自己的内置默认值。这个套件锁住修复后的契约：
 
-  - `wb_agents.dsh_reasoning_levels()`  档位表归一化
-  - `wb_agents._apply_dsh()`            写出的模型条目与 agent-default-model
-  - `wb_proxy._agents_models()`         面板清单里的 `reasoning_efforts`
-  - `wb_proxy.enrich_agent_models()`    只有 id 的清单按 id 补规格
+  - `yk_agents.dsh_reasoning_levels()`  档位表归一化
+  - `yk_agents._apply_dsh()`            写出的模型条目与 agent-default-model
+  - `yk_proxy._agents_models()`         面板清单里的 `reasoning_efforts`
+  - `yk_proxy.enrich_agent_models()`    只有 id 的清单按 id 补规格
 
     python tests/_test_dsh_reasoning_effort.py
 """
@@ -22,8 +22,8 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_agents as A
-import wb_proxy as P
+import yk_agents as A
+import yk_proxy as P
 
 PASS = FAIL = 0
 

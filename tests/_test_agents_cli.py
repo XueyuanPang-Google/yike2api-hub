@@ -1,4 +1,4 @@
-"""The standalone configurator: `python wb_agents.py ...` (hermetic, no network).
+"""The standalone configurator: `python yk_agents.py ...` (hermetic, no network).
 
 The panel's one-click setup can only ever edit the machine the gateway runs
 on - a remote browser cannot write another computer's config files - so the
@@ -41,8 +41,8 @@ os.environ["no_proxy"] = "127.0.0.1,localhost"
 os.environ["NO_PROXY"] = os.environ["no_proxy"]
 
 
-import wb_agents  # noqa: E402
-import wb_proxy  # noqa: E402
+import yk_agents  # noqa: E402
+import yk_proxy  # noqa: E402
 
 PASS = FAIL = 0
 
@@ -110,7 +110,7 @@ def run_cli(args, env=None):
     wall clock is bounded so a child that blocks on a prompt fails this suite
     instead of hanging it."""
     child = dict(os.environ)
-    for name in ("CLAUDE_CONFIG_DIR", "CODEX_HOME", "WB_PROXY_API_KEY"):
+    for name in ("CLAUDE_CONFIG_DIR", "CODEX_HOME", "YK_PROXY_API_KEY"):
         child.pop(name, None)
     child["PATH"] = ""
     child["PYTHONPATH"] = ROOT
@@ -119,7 +119,7 @@ def run_cli(args, env=None):
         child.update(env)
     try:
         proc = subprocess.run(
-            [sys.executable, os.path.join(ROOT, "wb_agents.py")] + list(args),
+            [sys.executable, os.path.join(ROOT, "yk_agents.py")] + list(args),
             capture_output=True, stdin=subprocess.DEVNULL, cwd=ROOT, env=child,
             timeout=60)
     except subprocess.TimeoutExpired:
@@ -314,7 +314,7 @@ state8 = os.path.join(TMP, "state8")
 code, out, err = run_cli(["--home", home8, "--state-dir", state8, "apply",
                           "--client", "claude-code", "--base-url", DEAD + "/v1",
                           "--no-models"],
-                         env={"WB_PROXY_API_KEY": "sk-env-0005"})
+                         env={"YK_PROXY_API_KEY": "sk-env-0005"})
 check("exit 0 with the env key", code == 0, (code, err))
 env8 = json.loads(read(os.path.join(home8, ".claude", "settings.json")))["env"]
 check("env key written", env8["ANTHROPIC_AUTH_TOKEN"] == "sk-env-0005", env8)
@@ -392,7 +392,7 @@ print()
 print("[11] GET /agents/cli serves the script without a panel session")
 
 
-class CliDispatch(wb_proxy.Handler):
+class CliDispatch(yk_proxy.Handler):
     """A real Handler driven over an in-memory socket (the pattern the
     panel-route-auth suite uses): what answers is the dispatcher, not a
     hand-picked method."""
@@ -424,7 +424,7 @@ class CliDispatch(wb_proxy.Handler):
 request = CliDispatch("/agents/cli")
 request.do_GET()
 body = request.wfile.getvalue()
-with open(os.path.join(ROOT, "wb_agents.py"), "rb") as fh:
+with open(os.path.join(ROOT, "yk_agents.py"), "rb") as fh:
     source = fh.read()
 check("served without a panel session (200)", request.status == 200, request.status)
 check("body is the repository file, byte for byte", body == source,

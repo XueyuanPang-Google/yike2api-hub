@@ -30,7 +30,7 @@ from _isolated_dirs import isolated_data_dirs  # noqa: E402
 
 _TMP = isolated_data_dirs("wb-privacy-")
 
-import wb_proxy  # noqa: E402
+import yk_proxy  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PHONE = "13812345678"
@@ -45,82 +45,82 @@ class MaskPhoneTest(unittest.TestCase):
     """值级：只有「整串就是号码」才掩码。"""
 
     def test_a_full_phone_number_becomes_head_and_tail(self):
-        self.assertEqual(wb_proxy._mask_phone(PHONE), PHONE_MASKED)
+        self.assertEqual(yk_proxy._mask_phone(PHONE), PHONE_MASKED)
 
     def test_surrounding_whitespace_does_not_defeat_the_match(self):
-        self.assertEqual(wb_proxy._mask_phone("  %s  " % PHONE), PHONE_MASKED)
+        self.assertEqual(yk_proxy._mask_phone("  %s  " % PHONE), PHONE_MASKED)
 
     def test_masking_is_idempotent(self):
-        once = wb_proxy._mask_phone(PHONE)
-        self.assertEqual(wb_proxy._mask_phone(once), once)
+        once = yk_proxy._mask_phone(PHONE)
+        self.assertEqual(yk_proxy._mask_phone(once), once)
 
     def test_non_phone_and_non_string_values_pass_through(self):
         for value in ("老王", "国际号", "", "1", "12812345678",
                       "1381234567", "138123456789", None, 13812345678,
                       b"13812345678", ["13812345678"]):
-            self.assertIs(wb_proxy._mask_phone(value), value,
+            self.assertIs(yk_proxy._mask_phone(value), value,
                           "不应改动 %r" % (value,))
 
     def test_a_plus_86_prefixed_number_is_left_alone(self):
         # 现有账号数据里昵称就是裸 11 位号码，没有 +86 形态。这里钉住当前行为：
         # 若将来真出现 +86 昵称，需要单独加规则（而不是指望现有的两条正则）。
-        self.assertEqual(wb_proxy._mask_phone("+86" + PHONE), "+86" + PHONE)
+        self.assertEqual(yk_proxy._mask_phone("+86" + PHONE), "+86" + PHONE)
 
 
 class MaskTextTest(unittest.TestCase):
     """文本级：带边界，避免把大数字切一段出来。"""
 
     def test_a_phone_inside_prose_is_replaced(self):
-        self.assertEqual(wb_proxy._mask_text("账号 %s 已导入" % PHONE),
+        self.assertEqual(yk_proxy._mask_text("账号 %s 已导入" % PHONE),
                          "账号 %s 已导入" % PHONE_MASKED)
 
     def test_a_26_digit_order_id_is_not_touched(self):
         text = "订单 %s 已创建" % ORDER_26
-        self.assertEqual(wb_proxy._mask_text(text), text)
+        self.assertEqual(yk_proxy._mask_text(text), text)
 
     def test_a_10_digit_timestamp_is_not_touched(self):
         for text in ("ts=1700000000", "created_at 1700000000 ok"):
-            self.assertEqual(wb_proxy._mask_text(text), text)
+            self.assertEqual(yk_proxy._mask_text(text), text)
 
     def test_a_digit_run_longer_than_a_phone_is_not_carved_up(self):
         # 前后紧邻数字 → 边界不成立，整串不动（这是防数据损坏的关键一条）
         for text in ("138123456780", "0138123456789", "113812345678"):
-            self.assertEqual(wb_proxy._mask_text(text), text)
+            self.assertEqual(yk_proxy._mask_text(text), text)
 
     def test_non_string_and_phone_free_text_pass_through(self):
         for value in (None, 123, "没有任何号码的一段话", ""):
-            self.assertIs(wb_proxy._mask_text(value), value)
+            self.assertIs(yk_proxy._mask_text(value), value)
 
     def test_a_bare_11_digit_string_is_masked_at_text_level(self):
         # 文本级规则对「整串就是一个号码」也命中。这正是要求 _redact_account_names
         # 只用在面板出口、且靠实盘逐叶 diff 兜底的原因：真实载荷里不存在
         # 「非昵称字段、却是 11 位 1[3-9] 纯数字字符串」的值（见验证记录）。
-        self.assertEqual(wb_proxy._mask_text(PHONE), PHONE_MASKED)
+        self.assertEqual(yk_proxy._mask_text(PHONE), PHONE_MASKED)
 
     def test_a_separated_phone_is_still_masked(self):
         # 人类书写习惯：3-4-4 分组间常见分隔符。首三位仍须连续。
         for text in ("138-1234-5678", "138 1234 5678", "138.1234.5678",
                      "138·1234·5678", "138\t1234\t5678", "1381234 5678"):
-            self.assertEqual(wb_proxy._mask_text(text), PHONE_MASKED, text)
-            self.assertEqual(wb_proxy._mask_text("账号 %s 已导入" % text),
+            self.assertEqual(yk_proxy._mask_text(text), PHONE_MASKED, text)
+            self.assertEqual(yk_proxy._mask_text("账号 %s 已导入" % text),
                              "账号 %s 已导入" % PHONE_MASKED, text)
             # 掩码结果幂等：再次调用不再变化
-            self.assertEqual(wb_proxy._mask_text(PHONE_MASKED), PHONE_MASKED, text)
+            self.assertEqual(yk_proxy._mask_text(PHONE_MASKED), PHONE_MASKED, text)
 
     def test_separator_tolerance_does_not_injure_digit_ids(self):
         # 加了分隔符容忍后，「大数字不被切段」这条保证必须仍然成立：
         # 26 位连续订单号、10 位时间戳、12/13 位超长数字串一律原样。
         for text in ("订单 %s 已创建" % ORDER_26, "ts=1700000000",
                      "138123456789", "0138123456789", "113812345678"):
-            self.assertEqual(wb_proxy._mask_text(text), text, text)
+            self.assertEqual(yk_proxy._mask_text(text), text, text)
 
     def test_an_identifier_with_a_phone_shaped_run_is_left_alone(self):
         # #581：国内号 uid 里的一段 `179-97517476` 满足 3-4-4 形状，但左右紧邻
         # 十六进制字符，不是号码。掩码它会让面板拿到池子里不存在的 uid。
         uid = "6ef20bf4-76fa-4085-b179-97517476cc1e"
-        self.assertEqual(wb_proxy._mask_text(uid), uid)
+        self.assertEqual(yk_proxy._mask_text(uid), uid)
         # 同一个号码写在散文里仍然要掩码（中文是合法边界）。
-        self.assertEqual(wb_proxy._mask_text("账号179-97517476已停用"),
+        self.assertEqual(yk_proxy._mask_text("账号179-97517476已停用"),
                          "账号179****7476已停用")
 
 
@@ -129,12 +129,12 @@ class RedactAccountNamesTest(unittest.TestCase):
 
     def test_a_nickname_key_is_masked(self):
         obj = {"accounts": [{"uid": "a1b2c3d4", "nickname": PHONE}]}
-        out = wb_proxy._redact_account_names(obj)
+        out = yk_proxy._redact_account_names(obj)
         self.assertEqual(out["accounts"][0]["nickname"], PHONE_MASKED)
         self.assertEqual(out["accounts"][0]["uid"], "a1b2c3d4")
 
     def test_a_nickname_with_an_embedded_number_is_masked(self):
-        out = wb_proxy._redact_account_names({"nickname": "老王(%s)" % PHONE})
+        out = yk_proxy._redact_account_names({"nickname": "老王(%s)" % PHONE})
         self.assertEqual(out["nickname"], "老王(%s)" % PHONE_MASKED)
 
     def test_unrelated_fields_are_not_touched(self):
@@ -146,7 +146,7 @@ class RedactAccountNamesTest(unittest.TestCase):
             "ts": "1700000000",
             "realm": "cn",
         }
-        out = wb_proxy._redact_account_names(obj)
+        out = yk_proxy._redact_account_names(obj)
         self.assertEqual(out["uid"], "a1b2c3d4e5f6")
         self.assertEqual(out["total_tokens"], 15349000000)
         self.assertEqual(out["deal_name"], ORDER_26)
@@ -163,7 +163,7 @@ class RedactAccountNamesTest(unittest.TestCase):
         obj = {"accounts": [{"uid": uid, "nickname": "老王",
                              "machineId": uid, "sessionId": uid,
                              "file": uid + ".json"}]}
-        out = wb_proxy._redact_account_names(obj)
+        out = yk_proxy._redact_account_names(obj)
         account = out["accounts"][0]
         self.assertEqual(account["uid"], uid)
         self.assertEqual(account["machineId"], uid)
@@ -174,7 +174,7 @@ class RedactAccountNamesTest(unittest.TestCase):
 
     def test_a_phone_nickname_is_still_masked_next_to_identity_fields(self):
         uid = "6ef20bf4-76fa-4085-b179-97517476cc1e"
-        out = wb_proxy._redact_account_names({"uid": uid, "nickname": PHONE})
+        out = yk_proxy._redact_account_names({"uid": uid, "nickname": PHONE})
         self.assertEqual(out["uid"], uid)
         self.assertEqual(out["nickname"], PHONE_MASKED)
 
@@ -184,7 +184,7 @@ class RedactAccountNamesTest(unittest.TestCase):
             "logs": ["====== 正在为账号 [%s (u1)] 执行任务 ======" % PHONE],
             "msg": "%s: 打卡完成" % PHONE,
         }
-        out = wb_proxy._redact_account_names(obj)
+        out = yk_proxy._redact_account_names(obj)
         self.assertNotIn(PHONE, out["logs"][0])
         self.assertIn(PHONE_MASKED, out["logs"][0])
         self.assertNotIn(PHONE, out["msg"])
@@ -192,12 +192,12 @@ class RedactAccountNamesTest(unittest.TestCase):
 
     def test_no_hit_returns_the_same_object(self):
         obj = {"uid": "u1", "n": 1, "s": "hello", "nested": {"a": [1, 2]}}
-        self.assertIs(wb_proxy._redact_account_names(obj), obj)
+        self.assertIs(yk_proxy._redact_account_names(obj), obj)
 
     def test_a_hit_returns_a_copy_and_leaves_the_input_alone(self):
         original = {"nickname": PHONE, "nested": [{"nickname": PHONE}]}
         snapshot = json.dumps(original, sort_keys=True)
-        out = wb_proxy._redact_account_names(original)
+        out = yk_proxy._redact_account_names(original)
         self.assertIsNot(out, original)
         # 原对象（可能是共享缓存本体）必须一个字节都没变
         self.assertEqual(json.dumps(original, sort_keys=True), snapshot)
@@ -206,13 +206,13 @@ class RedactAccountNamesTest(unittest.TestCase):
     def test_untouched_branches_keep_their_identity(self):
         shared = {"uid": "u1"}
         obj = {"a": shared, "nickname": PHONE}
-        out = wb_proxy._redact_account_names(obj)
+        out = yk_proxy._redact_account_names(obj)
         self.assertIs(out["a"], shared)
 
     def test_redaction_is_idempotent(self):
         obj = {"nickname": PHONE, "logs": ["x %s y" % PHONE]}
-        once = wb_proxy._redact_account_names(obj)
-        twice = wb_proxy._redact_account_names(once)
+        once = yk_proxy._redact_account_names(obj)
+        twice = yk_proxy._redact_account_names(once)
         self.assertEqual(once, twice)
 
 
@@ -220,20 +220,20 @@ class LogEgressTest(unittest.TestCase):
     """看板 buffer 与控制台 stderr 同源脱敏，且顺序正确。"""
 
     def setUp(self):
-        wb_proxy.clear_logs()
+        yk_proxy.clear_logs()
 
     def test_level_inference_runs_before_masking(self):
         # PHONE_ERR 含 "11101"（ERROR 判定用的数字子串）。若先掩码，"11101" 就没了，
         # 这一行会被降级成 INFO —— 所以顺序必须是「先推断、后掩码」。
-        entry = wb_proxy.add_log_entry(PHONE_ERR)
+        entry = yk_proxy.add_log_entry(PHONE_ERR)
         self.assertEqual(entry["level"], "ERROR")
         self.assertEqual(entry["msg"], PHONE_ERR_MASKED)
         self.assertNotIn(PHONE_ERR, entry["msg"])
 
     def test_the_buffer_holds_only_masked_text(self):
-        wb_proxy.add_log_entry("[任务福利] 账号 [%s] 每日签到: OK" % PHONE,
+        yk_proxy.add_log_entry("[任务福利] 账号 [%s] 每日签到: OK" % PHONE,
                                tag="tasks")
-        rows = wb_proxy.get_logs(limit=50)["logs"]
+        rows = yk_proxy.get_logs(limit=50)["logs"]
         self.assertTrue(rows)
         for row in rows:
             self.assertNotIn(PHONE, row["msg"])
@@ -242,21 +242,21 @@ class LogEgressTest(unittest.TestCase):
     def test_stderr_is_masked_too(self):
         stream = io.StringIO()
         with mock.patch.object(sys, "stderr", stream):
-            wb_proxy.log("[任务福利] 账号 [%s] 网页通道打卡: OK" % PHONE,
+            yk_proxy.log("[任务福利] 账号 [%s] 网页通道打卡: OK" % PHONE,
                          tag="tasks")
             # 写 stderr 由后台线程承担（#642 之前的写法会在请求线程里同步写）：
             # 等这一行真正落下去再断言，否则读到的是「还没写」的空串。
-            wb_proxy.flush_log_channel(1.0)
+            yk_proxy.flush_log_channel(1.0)
         written = stream.getvalue()
         self.assertNotIn(PHONE, written)
         self.assertIn(PHONE_MASKED, written)
         # 同一次调用进 buffer 的也是掩码值
         self.assertTrue(any(PHONE_MASKED in r["msg"]
-                            for r in wb_proxy.get_logs(limit=50)["logs"]))
+                            for r in yk_proxy.get_logs(limit=50)["logs"]))
 
     def test_a_long_order_id_in_a_log_line_is_not_carved_up(self):
-        wb_proxy.add_log_entry("order %s created" % ORDER_26)
-        rows = wb_proxy.get_logs(limit=50)["logs"]
+        yk_proxy.add_log_entry("order %s created" % ORDER_26)
+        rows = yk_proxy.get_logs(limit=50)["logs"]
         self.assertTrue(any(ORDER_26 in r["msg"] for r in rows))
 
     def test_export_masks_rows_written_before_masking_existed(self):
@@ -264,7 +264,7 @@ class LogEgressTest(unittest.TestCase):
 
         直接往 buffer 里塞一条明文行，模拟「落库打开之前就已经写进去」的历史数据。
         """
-        wb_proxy.LOG_BUFFER.append({
+        yk_proxy.LOG_BUFFER.append({
             "id": 10 ** 9, "ts": "2026-10-01 00:00:00", "time": "00:00:00",
             "level": "INFO", "tag": "tasks",
             "msg": "historical row with %s in it" % PHONE,
@@ -283,7 +283,7 @@ class _CapturingHandler(object):
     被测的脱敏逻辑整条绕过去，测了个寂寞。
     """
 
-    _json_panel = wb_proxy.Handler._json_panel
+    _json_panel = yk_proxy.Handler._json_panel
 
     def __init__(self):
         self.captured = None
@@ -299,7 +299,7 @@ class _ExportHandler(object):
     测的就是真实实现里有没有补那道掩码。
     """
 
-    _get_logs_export = wb_proxy.Handler._get_logs_export
+    _get_logs_export = yk_proxy.Handler._get_logs_export
 
     def __init__(self):
         self.status = None
@@ -354,32 +354,32 @@ class PostRoutePayloadTest(unittest.TestCase):
             list_public=lambda realm=None: [{"uid": a.uid, "nickname": a.nickname}
                                             for a in accounts])
         with ExitStack() as stack:
-            stack.enter_context(mock.patch.object(wb_proxy, "POOL", pool))
-            stack.enter_context(mock.patch.object(wb_proxy, "invalidate_tasks_cache",
+            stack.enter_context(mock.patch.object(yk_proxy, "POOL", pool))
+            stack.enter_context(mock.patch.object(yk_proxy, "invalidate_tasks_cache",
                                                   lambda: None))
             for target, attr, value in patches:
                 stack.enter_context(mock.patch.object(target, attr, value))
-            getattr(wb_proxy.Handler, name)(handler, payload)
+            getattr(yk_proxy.Handler, name)(handler, payload)
         self.assertIsNotNone(handler.captured, "%s 没有产出响应" % name)
         return handler.captured[1]
 
     def test_tasks_run_logs_are_masked(self):
-        import wb_tasks
+        import yk_tasks
         acct = _FakeAccount("u" * 16, PHONE)
         payload = self._run(
             "_route_tasks_run", {"uid": acct.uid}, [acct],
-            [(wb_tasks, "run_growth_tasks",
+            [(yk_tasks, "run_growth_tasks",
               lambda acc, gap=1.0, claim=True: {"earned_credit": 5, "logs": ["step ok"]})])
         blob = json.dumps(payload, ensure_ascii=False)
         self.assertNotIn(PHONE, blob)
         self.assertIn(PHONE_MASKED, blob)
 
     def test_tasks_travel_summary_and_results_are_masked(self):
-        import wb_tasks
+        import yk_tasks
         acct = _FakeAccount("u" * 16, PHONE)
         payload = self._run(
             "_route_tasks_travel", {"uid": acct.uid}, [acct],
-            [(wb_tasks, "do_cat_travel",
+            [(yk_tasks, "do_cat_travel",
               lambda acc: {"action": "travel", "msg": "got 3", "credit": 3})])
         blob = json.dumps(payload, ensure_ascii=False)
         self.assertNotIn(PHONE, blob)
@@ -388,11 +388,11 @@ class PostRoutePayloadTest(unittest.TestCase):
         self.assertEqual(payload["results"][0]["nickname"], PHONE_MASKED)
 
     def test_tasks_night_logs_and_results_are_masked(self):
-        import wb_tasks
+        import yk_tasks
         acct = _FakeAccount("u" * 16, PHONE)
         payload = self._run(
             "_route_tasks_night", {"uid": acct.uid}, [acct],
-            [(wb_tasks, "run_night_growth",
+            [(yk_tasks, "run_night_growth",
               lambda acc: {"ok": True, "earned_credit": 2,
                            "logs": ["night ok"]})])
         blob = json.dumps(payload, ensure_ascii=False)
@@ -413,7 +413,7 @@ class SourceLevelTest(unittest.TestCase):
     """把「哪个出口该用哪个 hook」钉在源码上，防止将来被人改回去。"""
 
     def setUp(self):
-        with open(os.path.join(REPO, "wb_proxy.py"), encoding="utf-8") as fh:
+        with open(os.path.join(REPO, "yk_proxy.py"), encoding="utf-8") as fh:
             self.src = fh.read()
 
     def _body(self, name):

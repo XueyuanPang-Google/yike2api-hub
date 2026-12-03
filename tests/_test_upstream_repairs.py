@@ -20,7 +20,7 @@ from _isolated_dirs import isolated_data_dirs  # noqa: E402  (its own data root)
 # _test_namespace_tools.py, and every run left those directories in the checkout.
 _TMP = isolated_data_dirs("wb-upstream-repairs-")
 
-import wb_proxy as P
+import yk_proxy as P
 
 PASS = FAIL = 0
 
@@ -150,19 +150,19 @@ check("non-deepseek models are untouched",
       (non_deepseek.get("thinking"), non_deepseek.get("reasoning_effort")))
 
 try:
-    os.environ["WB_DEFAULT_REASONING_EFFORT"] = "off"
+    os.environ["YK_DEFAULT_REASONING_EFFORT"] = "off"
     off_body = deepseek_body()
     check("the default effort can be turned off",
           "reasoning_effort" not in off_body, off_body.get("reasoning_effort"))
 
-    os.environ["WB_DEFAULT_REASONING_EFFORT"] = "catalog"
+    os.environ["YK_DEFAULT_REASONING_EFFORT"] = "catalog"
     catalog_body = deepseek_body()
     expected = P.model_default_effort("deepseek-v4.1-flash")
     check("catalog mode uses only the catalog default",
           catalog_body.get("reasoning_effort") == expected,
           (catalog_body.get("reasoning_effort"), expected))
 finally:
-    os.environ.pop("WB_DEFAULT_REASONING_EFFORT", None)
+    os.environ.pop("YK_DEFAULT_REASONING_EFFORT", None)
 
 print()
 print("[3] tool pairing: repack results, drop orphans")
@@ -435,12 +435,12 @@ check("the injection is opt-in, not always-on",
       P.prompt_cache_key_enabled())
 
 import os as _os
-_os.environ["WB_PROMPT_CACHE_KEY"] = "1"
-check("it can be switched on with WB_PROMPT_CACHE_KEY=1",
+_os.environ["YK_PROMPT_CACHE_KEY"] = "1"
+check("it can be switched on with YK_PROMPT_CACHE_KEY=1",
       P.prompt_cache_key_enabled() is True)
-_os.environ["WB_PROMPT_CACHE_KEY"] = "0"
+_os.environ["YK_PROMPT_CACHE_KEY"] = "0"
 check("and switched back off", P.prompt_cache_key_enabled() is False)
-del _os.environ["WB_PROMPT_CACHE_KEY"]
+del _os.environ["YK_PROMPT_CACHE_KEY"]
 
 print()
 print("[6] chat body serialization is compact (official JSON.stringify shape)")

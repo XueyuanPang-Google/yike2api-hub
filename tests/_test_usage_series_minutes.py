@@ -18,7 +18,7 @@ usage_timeseries() 的桶宽由窗口跨度决定：span<=6h 给 step=60（自�
     checkpoint（没有 minutes 键）按「环只从采用点之后完整」处理；
   * 计数桩：环服务的窗口一次都不碰 _usage_timeseries_scan（省下的工作真实
     存在），退回扫描的窗口必须碰它；
-  * 开关：WB_USAGE_DAY_BUCKETS=0 时不折环、窗口与改动前逐字节一致。
+  * 开关：YK_USAGE_DAY_BUCKETS=0 时不折环、窗口与改动前逐字节一致。
 
 No network: the usage log, the pricing table and the settings file are
 synthesised in a temp directory.
@@ -45,18 +45,18 @@ USAGE_DIR = os.path.join(_TMP, "usage")
 ACCOUNTS_DIR = os.path.join(_TMP, "accounts")
 os.makedirs(USAGE_DIR, exist_ok=True)
 os.makedirs(ACCOUNTS_DIR, exist_ok=True)
-os.environ["WB_PROXY_USAGE_DIR"] = USAGE_DIR
+os.environ["YK_PROXY_USAGE_DIR"] = USAGE_DIR
 os.environ["ACCOUNTS_DIR"] = ACCOUNTS_DIR
 
 import time as _time
 _time.time = lambda: FROZEN
 
-import wb_proxy as P
-import wb_pricing
+import yk_proxy as P
+import yk_pricing
 
 P.ACCOUNTS_DIR = ACCOUNTS_DIR
-wb_pricing.set_data_dir(USAGE_DIR)
-wb_pricing.set_settings_dir(ACCOUNTS_DIR)
+yk_pricing.set_data_dir(USAGE_DIR)
+yk_pricing.set_settings_dir(ACCOUNTS_DIR)
 
 USAGE_LOG = P.USAGE_LOG
 # checkpoint 在 v4 里一类一份文件（T8 的拆分）：这里给出合并视图与按类读写，
@@ -168,7 +168,7 @@ PRICING = {
     },
 }
 PRICING_FILE = os.path.join(_TMP, "pricing.json")
-os.environ["WB_PRICING_FILE"] = PRICING_FILE
+os.environ["YK_PRICING_FILE"] = PRICING_FILE
 _MTIME = [FROZEN - 1000000.0]
 
 
@@ -208,10 +208,10 @@ EDGE_HI = DENSE_HI                     # = max_at
 # 开关与重启
 # --------------------------------------------------------------------------
 def cache_env(enabled=None, min_bytes=None, min_seconds=None, days=None):
-    for name, value in (("WB_USAGE_CACHE", enabled),
-                        ("WB_USAGE_CACHE_MIN_BYTES", min_bytes),
-                        ("WB_USAGE_CACHE_MIN_SECONDS", min_seconds),
-                        ("WB_USAGE_DAY_BUCKETS", days)):
+    for name, value in (("YK_USAGE_CACHE", enabled),
+                        ("YK_USAGE_CACHE_MIN_BYTES", min_bytes),
+                        ("YK_USAGE_CACHE_MIN_SECONDS", min_seconds),
+                        ("YK_USAGE_DAY_BUCKETS", days)):
         if value is None:
             os.environ.pop(name, None)
         else:
@@ -306,10 +306,10 @@ import time as _t
 FROZEN = __FROZEN__
 _t.time = lambda: FROZEN
 sys.path.insert(0, __ROOT__)
-import wb_proxy as P
-import wb_pricing
-wb_pricing.set_data_dir(P.USAGE_DIR)
-wb_pricing.set_settings_dir(P.ACCOUNTS_DIR)
+import yk_proxy as P
+import yk_pricing
+yk_pricing.set_data_dir(P.USAGE_DIR)
+yk_pricing.set_settings_dir(P.ACCOUNTS_DIR)
 
 
 def win(since, until=None, bucket=None, realm="all"):
@@ -324,7 +324,7 @@ out = {"main": win(__MAIN_LO__, __MAIN_HI__),
 state = P._series_state.get(None) or {}
 out["ring_keys"] = sorted(state.get("minutes") or {})
 out["minutes_from"] = state.get("minutes_from")
-with open(os.environ["WB_CHILD_OUT"], "w", encoding="utf-8") as fh:
+with open(os.environ["YK_CHILD_OUT"], "w", encoding="utf-8") as fh:
     json.dump({"checkpointed": P._usage_cache_checkpointed, "results": out}, fh,
               ensure_ascii=False)
 print("child ok")
@@ -343,12 +343,12 @@ def run_child():
         os.unlink(dest)
     env = dict(os.environ)
     env["PYTHONPATH"] = ROOT
-    env["WB_CHILD_OUT"] = dest
+    env["YK_CHILD_OUT"] = dest
     # 子进程必须真的走采用路径：cache 打开、写盘节流挡住（文件保持父进程
     # 写的那一份，后面的用例接着用它）。
-    env["WB_USAGE_CACHE"] = "1"
-    env["WB_USAGE_CACHE_MIN_BYTES"] = str(10 ** 9)
-    env["WB_USAGE_CACHE_MIN_SECONDS"] = str(10 ** 9)
+    env["YK_USAGE_CACHE"] = "1"
+    env["YK_USAGE_CACHE_MIN_BYTES"] = str(10 ** 9)
+    env["YK_USAGE_CACHE_MIN_SECONDS"] = str(10 ** 9)
     done = subprocess.run([sys.executable, CHILD_SCRIPT], cwd=ROOT, env=env,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           timeout=300)
@@ -739,7 +739,7 @@ mutate(lambda e: e.update({"minutes_from": MAX_AT + 86400}),
        "minutes_from 是数字但很晚：被采用，早于它的窗口退回扫描，结果仍正确")
 
 print()
-print("[8] 开关：WB_USAGE_DAY_BUCKETS=0 时不折环、窗口与改动前逐字节一致")
+print("[8] 开关：YK_USAGE_DAY_BUCKETS=0 时不折环、窗口与改动前逐字节一致")
 cache_env(enabled=1, min_bytes=10 ** 9, min_seconds=10 ** 9, days=0)
 restart()
 window(MAIN_LO, MAIN_HI)

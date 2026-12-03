@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import wb_proxy as proxy
+import yk_proxy as proxy
 
 
 class DoneOnly:
@@ -31,7 +31,7 @@ class Read1Stream:
                 b'data: [DONE]\n\n')
 
 
-@mock.patch.dict(os.environ, {"WB_STOP_AT_SSE_DONE": "1"})
+@mock.patch.dict(os.environ, {"YK_STOP_AT_SSE_DONE": "1"})
 class ProtocolRegression(unittest.TestCase):
     def test_default_keeps_reading_after_done(self):
         class Continued:
@@ -39,7 +39,7 @@ class ProtocolRegression(unittest.TestCase):
             def __iter__(self):
                 yield b"data: [DONE]\n\n"
                 self.reached_end = True
-        with mock.patch.dict(os.environ, {"WB_STOP_AT_SSE_DONE": "0"}):
+        with mock.patch.dict(os.environ, {"YK_STOP_AT_SSE_DONE": "0"}):
             for consume in (lambda stream: proxy.aggregate_stream(stream, 'model', 'id'),
                             lambda stream: list(proxy.stream_responses_events(stream, 'model', {})),
                             self.run_chat):
@@ -57,7 +57,7 @@ class ProtocolRegression(unittest.TestCase):
         output = io.BytesIO()
         handler = types.SimpleNamespace(wfile=output, _key_id=lambda: None)
         account = types.SimpleNamespace(uid='test')
-        with mock.patch.object(proxy.wb_settings, 'egress_backoff_enabled', return_value=False), \
+        with mock.patch.object(proxy.yk_settings, 'egress_backoff_enabled', return_value=False), \
              mock.patch.object(proxy, 'record_upstream_usage'), \
              mock.patch.object(proxy, 'record_error') as error:
             proxy.Handler._chat_stream_response(handler, stream, 'model', None, account,

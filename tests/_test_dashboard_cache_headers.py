@@ -7,7 +7,7 @@
    一遍。这个页面是服务端逐字节原样发出的纯静态资源、不含任何机密，所以可以放心
    让浏览器存一份、每次使用前回源校验：ETag + `no-cache`，客户端手里的副本是最新
    的就回 304（无 body）。
-2. 响应体不是文件本身：服务端会把 `__WB_UI_LANGUAGE__` 占位替换成本实例的界面
+2. 响应体不是文件本身：服务端会把 `__YK_UI_LANGUAGE__` 占位替换成本实例的界面
    语言（settings.json 的 ui_language）。所以校验符必须覆盖语言：只看文件
    (mtime, size) 的 tag 在"用户改语言、文件没动"时不会变，客户端带旧 tag 回来会
    拿到 304 + 旧语言的页面。这条教训钉在 [6] 里。同样因为这个原因，本实现不发布
@@ -41,7 +41,7 @@ import _lifecycle as life            # noqa: E402  (spare port + managed process
 PASS = 0
 FAIL = 0
 
-PLACEHOLDER = b'data-ui-language="__WB_UI_LANGUAGE__"'
+PLACEHOLDER = b'data-ui-language="__YK_UI_LANGUAGE__"'
 
 
 def check(label, ok, detail=""):
@@ -90,10 +90,10 @@ def set_language(value):
 # below takes the whole tree - a gateway that leaves a helper behind also leaves
 # its port held.
 proc = life.spawn_managed(
-    [PY, os.path.join(tree, "wb_proxy.py"), "--port", str(port), "--host", "127.0.0.1",
+    [PY, os.path.join(tree, "yk_proxy.py"), "--port", str(port), "--host", "127.0.0.1",
      "--accounts-dir", store],
     cwd=tree, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT,
-    env=dict(os.environ, WB_PROXY_USAGE_DIR=os.path.join(work, "usage")))
+    env=dict(os.environ, YK_PROXY_USAGE_DIR=os.path.join(work, "usage")))
 
 
 def get(path="/", headers=None):

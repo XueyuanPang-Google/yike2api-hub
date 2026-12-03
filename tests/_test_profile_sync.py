@@ -12,11 +12,11 @@ from unittest import mock
 
 _startup_dir = tempfile.TemporaryDirectory(prefix="profile-sync-")
 os.environ["ACCOUNTS_DIR"] = _startup_dir.name
-os.environ["WB_PROXY_USAGE_DIR"] = _startup_dir.name
+os.environ["YK_PROXY_USAGE_DIR"] = _startup_dir.name
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_accounts
-import wb_proxy
+import yk_accounts
+import yk_proxy
 
 
 class FakeResponse(object):
@@ -35,12 +35,12 @@ class FakeResponse(object):
 
 class FetchProfileTests(unittest.TestCase):
     def test_web_origin_switches_by_realm(self):
-        self.assertEqual(wb_accounts.web_origin_for("cn"),
-                         "https://www.workbuddy.cn")
-        self.assertEqual(wb_accounts.web_origin_for("intl"),
-                         "https://www.workbuddy.ai")
-        self.assertEqual(wb_accounts.web_origin_for("global"),
-                         "https://www.workbuddy.ai")
+        self.assertEqual(yk_accounts.web_origin_for("cn"),
+                         "https://www.yike.cn")
+        self.assertEqual(yk_accounts.web_origin_for("intl"),
+                         "https://www.yike.ai")
+        self.assertEqual(yk_accounts.web_origin_for("global"),
+                         "https://www.yike.ai")
 
     def test_fetch_parses_only_uid_and_nickname(self):
         captured = {}
@@ -52,18 +52,18 @@ class FetchProfileTests(unittest.TestCase):
                                  "phoneNumber": "+86-13800000000",
                                  "email": "secret@example.com"})
 
-        account = wb_accounts.Account(
+        account = yk_accounts.Account(
             {"uid": "uid-1", "accessToken": "tok", "realm": "cn"})
-        old = wb_accounts.urlopen
-        wb_accounts.urlopen = fake_urlopen
+        old = yk_accounts.urlopen
+        yk_accounts.urlopen = fake_urlopen
         try:
-            uid, nickname = wb_accounts.fetch_account_profile(account)
+            uid, nickname = yk_accounts.fetch_account_profile(account)
         finally:
-            wb_accounts.urlopen = old
+            yk_accounts.urlopen = old
         self.assertEqual((uid, nickname), ("uid-1", "New Nick"))
         self.assertNotIn("13800000000", str((uid, nickname)))
         self.assertEqual(captured["url"],
-                         "https://www.workbuddy.cn/console/account")
+                         "https://www.yike.cn/console/account")
         self.assertEqual(captured["headers"].get("x-client-platform"), "web")
         self.assertEqual(captured["headers"].get("authorization"), "Bearer tok")
 
@@ -80,53 +80,53 @@ class FetchProfileTests(unittest.TestCase):
                 },
             })
 
-        account = wb_accounts.Account(
+        account = yk_accounts.Account(
             {"uid": "uid-1", "accessToken": "tok", "realm": "cn"})
-        old = wb_accounts.urlopen
-        wb_accounts.urlopen = fake_urlopen
+        old = yk_accounts.urlopen
+        yk_accounts.urlopen = fake_urlopen
         try:
-            uid, nickname = wb_accounts.fetch_account_profile(account)
+            uid, nickname = yk_accounts.fetch_account_profile(account)
         finally:
-            wb_accounts.urlopen = old
+            yk_accounts.urlopen = old
         self.assertEqual((uid, nickname), ("uid-1", "Wrapped Nick"))
 
     def test_uid_mismatch_is_rejected(self):
         def fake_urlopen(req, timeout=30, proxy=""):
             return FakeResponse({"uid": "uid-other", "nickname": "X"})
 
-        account = wb_accounts.Account(
+        account = yk_accounts.Account(
             {"uid": "uid-1", "accessToken": "tok", "realm": "intl"})
-        old = wb_accounts.urlopen
-        wb_accounts.urlopen = fake_urlopen
+        old = yk_accounts.urlopen
+        yk_accounts.urlopen = fake_urlopen
         try:
             with self.assertRaises(RuntimeError):
-                wb_accounts.fetch_account_profile(account)
+                yk_accounts.fetch_account_profile(account)
         finally:
-            wb_accounts.urlopen = old
+            yk_accounts.urlopen = old
 
     def test_non_object_response_is_rejected(self):
         def fake_urlopen(req, timeout=30, proxy=""):
             return FakeResponse(["not", "an", "object"])
 
-        account = wb_accounts.Account(
+        account = yk_accounts.Account(
             {"uid": "uid-1", "accessToken": "tok", "realm": "intl"})
-        old = wb_accounts.urlopen
-        wb_accounts.urlopen = fake_urlopen
+        old = yk_accounts.urlopen
+        yk_accounts.urlopen = fake_urlopen
         try:
             with self.assertRaises(RuntimeError):
-                wb_accounts.fetch_account_profile(account)
+                yk_accounts.fetch_account_profile(account)
         finally:
-            wb_accounts.urlopen = old
+            yk_accounts.urlopen = old
 
 
 class SyncNicknameTests(unittest.TestCase):
     def test_sync_updates_and_persists(self):
         with tempfile.TemporaryDirectory() as directory:
-            account = wb_accounts.Account(
+            account = yk_accounts.Account(
                 {"uid": "uid-1", "accessToken": "tok", "realm": "cn",
                  "nickname": "Old"},
                 os.path.join(directory, "uid-1.json"))
-            with mock.patch.object(wb_accounts, "fetch_account_profile",
+            with mock.patch.object(yk_accounts, "fetch_account_profile",
                                    return_value=("uid-1", "New Nick")):
                 nickname = account.sync_nickname()
             self.assertEqual(nickname, "New Nick")
@@ -137,11 +137,11 @@ class SyncNicknameTests(unittest.TestCase):
 
     def test_empty_nickname_is_reported_as_failure(self):
         with tempfile.TemporaryDirectory() as directory:
-            account = wb_accounts.Account(
+            account = yk_accounts.Account(
                 {"uid": "uid-1", "accessToken": "tok", "realm": "cn",
                  "nickname": "Old"},
                 os.path.join(directory, "uid-1.json"))
-            with mock.patch.object(wb_accounts, "fetch_account_profile",
+            with mock.patch.object(yk_accounts, "fetch_account_profile",
                                    return_value=("uid-1", "")):
                 with self.assertRaisesRegex(RuntimeError, "no nickname"):
                     account.sync_nickname()
@@ -150,7 +150,7 @@ class SyncNicknameTests(unittest.TestCase):
 
 class SyncProfileRouteTests(unittest.TestCase):
     def make_handler(self):
-        class Handler(wb_proxy.Handler):
+        class Handler(yk_proxy.Handler):
             def __init__(self):
                 self.captured = None
 
@@ -173,18 +173,18 @@ class SyncProfileRouteTests(unittest.TestCase):
 
     def test_route_reports_the_new_nickname(self):
         with tempfile.TemporaryDirectory() as directory:
-            account = wb_accounts.Account(
+            account = yk_accounts.Account(
                 {"uid": "uid-1", "accessToken": "tok", "realm": "cn"},
                 os.path.join(directory, "uid-1.json"))
-            old_pool = wb_proxy.POOL
-            wb_proxy.POOL = self.make_pool(account)
+            old_pool = yk_proxy.POOL
+            yk_proxy.POOL = self.make_pool(account)
             try:
-                with mock.patch.object(wb_accounts, "fetch_account_profile",
+                with mock.patch.object(yk_accounts, "fetch_account_profile",
                                        return_value=("uid-1", "Fresh")):
                     handler = self.make_handler()
                     handler._route_accounts_sync_profile({"uid": "uid-1"})
             finally:
-                wb_proxy.POOL = old_pool
+                yk_proxy.POOL = old_pool
             code, obj = handler.captured
             self.assertEqual(code, 200)
             self.assertEqual(obj["updated"][0]["nickname"], "Fresh")
@@ -192,18 +192,18 @@ class SyncProfileRouteTests(unittest.TestCase):
 
     def test_route_reports_failures_without_failing_the_batch(self):
         with tempfile.TemporaryDirectory() as directory:
-            account = wb_accounts.Account(
+            account = yk_accounts.Account(
                 {"uid": "uid-1", "accessToken": "tok", "realm": "cn"},
                 os.path.join(directory, "uid-1.json"))
-            old_pool = wb_proxy.POOL
-            wb_proxy.POOL = self.make_pool(account)
+            old_pool = yk_proxy.POOL
+            yk_proxy.POOL = self.make_pool(account)
             try:
-                with mock.patch.object(wb_accounts, "fetch_account_profile",
+                with mock.patch.object(yk_accounts, "fetch_account_profile",
                                        side_effect=RuntimeError("boom")):
                     handler = self.make_handler()
                     handler._route_accounts_sync_profile({"uid": "uid-1"})
             finally:
-                wb_proxy.POOL = old_pool
+                yk_proxy.POOL = old_pool
             code, obj = handler.captured
             self.assertEqual(code, 200)
             self.assertEqual(obj["updated"], [])
@@ -211,19 +211,19 @@ class SyncProfileRouteTests(unittest.TestCase):
 
     def test_route_does_not_report_empty_nickname_as_success(self):
         with tempfile.TemporaryDirectory() as directory:
-            account = wb_accounts.Account(
+            account = yk_accounts.Account(
                 {"uid": "uid-1", "accessToken": "tok", "realm": "cn"},
                 os.path.join(directory, "uid-1.json"))
-            old_pool = wb_proxy.POOL
-            wb_proxy.POOL = self.make_pool(account)
+            old_pool = yk_proxy.POOL
+            yk_proxy.POOL = self.make_pool(account)
             try:
-                with mock.patch.object(wb_accounts, "fetch_account_profile",
+                with mock.patch.object(yk_accounts, "fetch_account_profile",
                                        return_value=("uid-1", "")):
-                    with mock.patch.object(wb_proxy, "log") as logged:
+                    with mock.patch.object(yk_proxy, "log") as logged:
                         handler = self.make_handler()
                         handler._route_accounts_sync_profile({"uid": "uid-1"})
             finally:
-                wb_proxy.POOL = old_pool
+                yk_proxy.POOL = old_pool
             code, obj = handler.captured
             self.assertEqual(code, 200)
             self.assertEqual(obj["updated"], [])

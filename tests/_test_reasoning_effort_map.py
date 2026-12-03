@@ -14,11 +14,11 @@ from unittest import mock
 
 _startup_dir = tempfile.TemporaryDirectory(prefix="effort-map-")
 os.environ["ACCOUNTS_DIR"] = _startup_dir.name
-os.environ["WB_PROXY_USAGE_DIR"] = _startup_dir.name
+os.environ["YK_PROXY_USAGE_DIR"] = _startup_dir.name
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_proxy
-import wb_settings
+import yk_proxy
+import yk_settings
 
 SPECS = {
     "levels": {
@@ -43,12 +43,12 @@ def reasoning_for(model):
 class EffortMapTests(unittest.TestCase):
     def setUp(self):
         self._patches = [
-            mock.patch.object(wb_proxy, "model_reasoning_meta",
+            mock.patch.object(yk_proxy, "model_reasoning_meta",
                               side_effect=reasoning_for),
         ]
         for patcher in self._patches:
             patcher.start()
-        wb_settings.set_reasoning_effort_map(wb_proxy.ACCOUNTS_DIR, True)
+        yk_settings.set_reasoning_effort_map(yk_proxy.ACCOUNTS_DIR, True)
 
     def tearDown(self):
         for patcher in reversed(self._patches):
@@ -56,7 +56,7 @@ class EffortMapTests(unittest.TestCase):
 
     def mapped(self, model, effort, key="reasoning_effort"):
         body = {"model": model, key: effort, "messages": []}
-        return wb_proxy.map_reasoning_effort(body, model)[key]
+        return yk_proxy.map_reasoning_effort(body, model)[key]
 
     def test_supported_level_is_kept_verbatim(self):
         self.assertEqual(self.mapped("levels", "low"), "low")
@@ -66,7 +66,7 @@ class EffortMapTests(unittest.TestCase):
         self.assertEqual(self.mapped("levels", "xhigh"), "medium")
 
     def test_default_falls_back_to_the_first_supported_level(self):
-        with mock.patch.object(wb_proxy, "model_reasoning_meta",
+        with mock.patch.object(yk_proxy, "model_reasoning_meta",
                                return_value={"supportedEfforts": ["low", "high"]}):
             self.assertEqual(self.mapped("levels", "medium"), "low")
 
@@ -83,14 +83,14 @@ class EffortMapTests(unittest.TestCase):
         # deepseek-v4.1-flash declares levels but no canDisableThinking, and
         # "none" has always been a valid opt-out for it.
         with mock.patch.object(
-                wb_proxy, "model_reasoning_meta",
+                yk_proxy, "model_reasoning_meta",
                 return_value={"supportedEfforts": ["low", "high"],
                               "defaultEffort": "high"}):
             self.assertEqual(self.mapped("levels", "none"), "none")
 
     def test_camel_case_key_keeps_its_spelling(self):
         body = {"model": "levels", "reasoningEffort": "xhigh", "messages": []}
-        out = wb_proxy.map_reasoning_effort(body, "levels")
+        out = yk_proxy.map_reasoning_effort(body, "levels")
         self.assertEqual(out["reasoningEffort"], "medium")
         self.assertNotIn("reasoning_effort", out)
 
@@ -103,15 +103,15 @@ class EffortMapTests(unittest.TestCase):
         self.assertEqual(self.mapped("levels", "  "), "  ")
 
     def test_setting_off_keeps_the_request_verbatim(self):
-        wb_settings.set_reasoning_effort_map(wb_proxy.ACCOUNTS_DIR, False)
+        yk_settings.set_reasoning_effort_map(yk_proxy.ACCOUNTS_DIR, False)
         self.assertEqual(self.mapped("levels", "xhigh"), "xhigh")
 
     def test_setting_defaults_to_on(self):
-        wb_settings.set_reasoning_effort_map(wb_proxy.ACCOUNTS_DIR, True)
-        data = wb_settings.load(wb_proxy.ACCOUNTS_DIR)
+        yk_settings.set_reasoning_effort_map(yk_proxy.ACCOUNTS_DIR, True)
+        data = yk_settings.load(yk_proxy.ACCOUNTS_DIR)
         data.pop("reasoning_effort_map", None)
-        wb_settings.save(wb_proxy.ACCOUNTS_DIR, data)
-        self.assertTrue(wb_settings.reasoning_effort_map(wb_proxy.ACCOUNTS_DIR))
+        yk_settings.save(yk_proxy.ACCOUNTS_DIR, data)
+        self.assertTrue(yk_settings.reasoning_effort_map(yk_proxy.ACCOUNTS_DIR))
 
     def test_build_upstream_body_applies_the_mapping(self):
         payload = {
@@ -119,7 +119,7 @@ class EffortMapTests(unittest.TestCase):
             "reasoning_effort": "xhigh",
             "messages": [{"role": "user", "content": "hi"}],
         }
-        body = wb_proxy.build_upstream_body(payload)
+        body = yk_proxy.build_upstream_body(payload)
         self.assertEqual(body["reasoning_effort"], "medium")
         # The caller's payload is not mutated.
         self.assertEqual(payload["reasoning_effort"], "xhigh")
@@ -132,7 +132,7 @@ class ExplicitEffortTests(unittest.TestCase):
 
     def setUp(self):
         self._patch = mock.patch.object(
-            wb_proxy, "model_reasoning_meta",
+            yk_proxy, "model_reasoning_meta",
             side_effect=lambda m: dict(self.CATALOG.get(m, {})))
         self._patch.start()
 
@@ -140,7 +140,7 @@ class ExplicitEffortTests(unittest.TestCase):
         self._patch.stop()
 
     def ensured(self, body, model="glm-5.1"):
-        return wb_proxy.ensure_explicit_effort(dict(body), model)
+        return yk_proxy.ensure_explicit_effort(dict(body), model)
 
     def test_missing_level_gets_the_catalog_level(self):
         self.assertEqual(self.ensured({})["reasoning_effort"], "medium")
@@ -171,10 +171,10 @@ class ExplicitEffortTests(unittest.TestCase):
         self.assertEqual(self.ensured({}, "GLM-5.1")["reasoning_effort"], "medium")
 
     def test_catalog_level_wins_and_medium_is_the_last_resort(self):
-        with mock.patch.object(wb_proxy, "model_reasoning_meta",
+        with mock.patch.object(yk_proxy, "model_reasoning_meta",
                                return_value={"effort": "high"}):
             self.assertEqual(self.ensured({})["reasoning_effort"], "high")
-        with mock.patch.object(wb_proxy, "model_reasoning_meta", return_value={}):
+        with mock.patch.object(yk_proxy, "model_reasoning_meta", return_value={}):
             self.assertEqual(self.ensured({})["reasoning_effort"], "medium")
 
     def test_other_models_are_left_alone(self):
@@ -183,13 +183,13 @@ class ExplicitEffortTests(unittest.TestCase):
 
     def test_build_upstream_body_fills_only_glm51(self):
         msgs = [{"role": "user", "content": "hi"}]
-        body = wb_proxy.build_upstream_body({"model": "glm-5.1", "messages": msgs})
+        body = yk_proxy.build_upstream_body({"model": "glm-5.1", "messages": msgs})
         self.assertEqual(body["reasoning_effort"], "medium")
-        body = wb_proxy.build_upstream_body(
+        body = yk_proxy.build_upstream_body(
             {"model": "glm-5.1", "messages": msgs, "thinking": {"type": "disabled"}})
         self.assertEqual(body["reasoning_effort"], "medium")
         self.assertNotIn("thinking", body)
-        other = wb_proxy.build_upstream_body({"model": "glm-5.3", "messages": msgs})
+        other = yk_proxy.build_upstream_body({"model": "glm-5.3", "messages": msgs})
         self.assertNotIn("reasoning_effort", other)
 
 

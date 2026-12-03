@@ -43,19 +43,19 @@ USAGE_DIR = os.path.join(_TMP, "usage")
 ACCOUNTS_DIR = os.path.join(_TMP, "accounts")
 os.makedirs(USAGE_DIR, exist_ok=True)
 os.makedirs(ACCOUNTS_DIR, exist_ok=True)
-os.environ["WB_PROXY_USAGE_DIR"] = USAGE_DIR
+os.environ["YK_PROXY_USAGE_DIR"] = USAGE_DIR
 os.environ["ACCOUNTS_DIR"] = ACCOUNTS_DIR
 
 import time as _time
 _time.time = lambda: FROZEN
 
-import wb_proxy as P
-import wb_accounts
-import wb_pricing
+import yk_proxy as P
+import yk_accounts
+import yk_pricing
 
 P.ACCOUNTS_DIR = ACCOUNTS_DIR
-wb_pricing.set_data_dir(USAGE_DIR)
-wb_pricing.set_settings_dir(ACCOUNTS_DIR)
+yk_pricing.set_data_dir(USAGE_DIR)
+yk_pricing.set_settings_dir(ACCOUNTS_DIR)
 
 USAGE_LOG = P.USAGE_LOG
 LEGACY = os.path.join(USAGE_DIR, "usage-aggregate-cache.json")
@@ -146,7 +146,7 @@ PRICING = {
     },
 }
 PRICING_FILE = os.path.join(_TMP, "pricing.json")
-os.environ["WB_PRICING_FILE"] = PRICING_FILE
+os.environ["YK_PRICING_FILE"] = PRICING_FILE
 _MTIME = [FROZEN - 1000000.0]
 
 
@@ -170,9 +170,9 @@ def append_log(rows):
 
 
 def cache_env(enabled=None, min_bytes=None, min_seconds=None):
-    for name, value in (("WB_USAGE_CACHE", enabled),
-                        ("WB_USAGE_CACHE_MIN_BYTES", min_bytes),
-                        ("WB_USAGE_CACHE_MIN_SECONDS", min_seconds)):
+    for name, value in (("YK_USAGE_CACHE", enabled),
+                        ("YK_USAGE_CACHE_MIN_BYTES", min_bytes),
+                        ("YK_USAGE_CACHE_MIN_SECONDS", min_seconds)):
         if value is None:
             os.environ.pop(name, None)
         else:
@@ -198,7 +198,7 @@ def live_all(accounts=None):
     """五条折叠各走一遍：snapshot / by_account / analytics / series /
     remaining（three realms where the state is per-realm）。"""
     if accounts is None:
-        accounts = [wb_accounts.Account({"uid": "u1", "nickname": "u1",
+        accounts = [yk_accounts.Account({"uid": "u1", "nickname": "u1",
                                          "accessToken": "t", "realm": "intl"})]
     return {
         # 走公开入口（与面板同一条路）：realm="all" 折不限 realm 的那份，
@@ -444,7 +444,7 @@ before_files = {kind: io.open(path, "rb").read()
 append_log([row(FROZEN - 100, "m-a", "u1", 500, 50)])
 cache_env_force()
 restart()
-P._remaining_payload(now=FROZEN, accounts=[wb_accounts.Account(
+P._remaining_payload(now=FROZEN, accounts=[yk_accounts.Account(
     {"uid": "u1", "nickname": "u1", "accessToken": "t", "realm": "intl"})])
 after_files = {kind: io.open(path, "rb").read()
                for kind, path in cache_files().items()}

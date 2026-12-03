@@ -19,9 +19,9 @@
     后窗口与冷折逐字节一致，且仍然走层（不退回扫描）；
   * 降级：坏小时表（形状/键/at/子桶嵌表）、坏 hours_floor_at、缺表、被摘过
     的表、剪枝线以外的窗口，一律退回冷路径，结果正确；
-  * 保留：小时层只留最近几天（WB_USAGE_HOUR_KEEP_DAYS），剪枝线以外的小时
+  * 保留：小时层只留最近几天（YK_USAGE_HOUR_KEEP_DAYS），剪枝线以外的小时
     表被置 None，迟写行不会把缺了其余小时的表重建出来；
-  * 开关：WB_USAGE_DAY_BUCKETS=0（小时层挂在日桶上，同一个开关）时整点窗口
+  * 开关：YK_USAGE_DAY_BUCKETS=0（小时层挂在日桶上，同一个开关）时整点窗口
     与改动前逐字节一致（逐行口径）；
   * 夏令时：整点窗口在真实夏令时时区里跨切换日照样与逐行口径逐字节一致；
     格点被挪动（at 不落在 3600 的格点上）时求和侧放弃、退回冷路径。
@@ -55,18 +55,18 @@ USAGE_DIR = os.path.join(_TMP, "usage")
 ACCOUNTS_DIR = os.path.join(_TMP, "accounts")
 os.makedirs(USAGE_DIR, exist_ok=True)
 os.makedirs(ACCOUNTS_DIR, exist_ok=True)
-os.environ["WB_PROXY_USAGE_DIR"] = USAGE_DIR
+os.environ["YK_PROXY_USAGE_DIR"] = USAGE_DIR
 os.environ["ACCOUNTS_DIR"] = ACCOUNTS_DIR
 
 import time as _time
 _time.time = lambda: FROZEN
 
-import wb_proxy as P
-import wb_pricing
+import yk_proxy as P
+import yk_pricing
 
 P.ACCOUNTS_DIR = ACCOUNTS_DIR
-wb_pricing.set_data_dir(USAGE_DIR)
-wb_pricing.set_settings_dir(ACCOUNTS_DIR)
+yk_pricing.set_data_dir(USAGE_DIR)
+yk_pricing.set_settings_dir(ACCOUNTS_DIR)
 
 USAGE_LOG = P.USAGE_LOG
 # checkpoint 在 v4 里一类一份文件（T8 的拆分）：这里给出合并视图与按类读写，
@@ -186,7 +186,7 @@ PRICING = {
     },
 }
 PRICING_FILE = os.path.join(_TMP, "pricing.json")
-os.environ["WB_PRICING_FILE"] = PRICING_FILE
+os.environ["YK_PRICING_FILE"] = PRICING_FILE
 _MTIME = [FROZEN - 1000000.0]
 
 
@@ -210,16 +210,16 @@ def append_log(rows):
 
 
 # --------------------------------------------------------------------------
-# 开关（WB_USAGE_CACHE = checkpoint；WB_USAGE_DAY_BUCKETS = 日桶 + 小时层）
+# 开关（YK_USAGE_CACHE = checkpoint；YK_USAGE_DAY_BUCKETS = 日桶 + 小时层）
 # --------------------------------------------------------------------------
 def cache_env(enabled=None, min_bytes=None, min_seconds=None, days=None,
               keep=None, hour_keep=None):
-    for name, value in (("WB_USAGE_CACHE", enabled),
-                        ("WB_USAGE_CACHE_MIN_BYTES", min_bytes),
-                        ("WB_USAGE_CACHE_MIN_SECONDS", min_seconds),
-                        ("WB_USAGE_DAY_BUCKETS", days),
-                        ("WB_USAGE_DAY_KEEP_DAYS", keep),
-                        ("WB_USAGE_HOUR_KEEP_DAYS", hour_keep)):
+    for name, value in (("YK_USAGE_CACHE", enabled),
+                        ("YK_USAGE_CACHE_MIN_BYTES", min_bytes),
+                        ("YK_USAGE_CACHE_MIN_SECONDS", min_seconds),
+                        ("YK_USAGE_DAY_BUCKETS", days),
+                        ("YK_USAGE_DAY_KEEP_DAYS", keep),
+                        ("YK_USAGE_HOUR_KEEP_DAYS", hour_keep)):
         if value is None:
             os.environ.pop(name, None)
         else:
@@ -369,7 +369,7 @@ def run_child(extra_env=None):
         os.unlink(dest)
     env = dict(os.environ)
     env["PYTHONPATH"] = ROOT
-    env["WB_CHILD_OUT"] = dest
+    env["YK_CHILD_OUT"] = dest
     env.update(extra_env or {})
     done = subprocess.run([sys.executable, CHILD_SCRIPT], cwd=ROOT, env=env,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -388,10 +388,10 @@ import time as _t
 FROZEN = __FROZEN__
 _t.time = lambda: FROZEN
 sys.path.insert(0, __ROOT__)
-import wb_proxy as P
-import wb_pricing
-wb_pricing.set_data_dir(P.USAGE_DIR)
-wb_pricing.set_settings_dir(P.ACCOUNTS_DIR)
+import yk_proxy as P
+import yk_pricing
+yk_pricing.set_data_dir(P.USAGE_DIR)
+yk_pricing.set_settings_dir(P.ACCOUNTS_DIR)
 
 
 def local_midnight(ts=None):
@@ -412,7 +412,7 @@ for label, hours_back, minute_offset, until in __WINDOWS__:
     out["win_" + label] = P._usage_snapshot_uncached(None, since=since,
                                                      until=until)
 out["snap_all"] = P._usage_snapshot_uncached()
-with open(os.environ["WB_CHILD_OUT"], "w", encoding="utf-8") as fh:
+with open(os.environ["YK_CHILD_OUT"], "w", encoding="utf-8") as fh:
     json.dump({"checkpointed": P._usage_cache_checkpointed, "results": out}, fh,
               ensure_ascii=False)
 print("child ok")
@@ -876,7 +876,7 @@ GOLDEN_RAW = live()
 GOLDEN = canon(GOLDEN_RAW)
 
 print()
-print("[8] 开关：WB_USAGE_DAY_BUCKETS=0 时整点窗口与改动前逐字节一致")
+print("[8] 开关：YK_USAGE_DAY_BUCKETS=0 时整点窗口与改动前逐字节一致")
 cache_env_off()
 restart()
 ref = canon(window_public(WINDOWS[1][1]))

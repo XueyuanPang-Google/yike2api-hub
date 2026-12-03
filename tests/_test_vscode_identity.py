@@ -43,14 +43,14 @@ import urllib.error
 
 _TMP = tempfile.mkdtemp(prefix="wb-vscode-identity-")
 os.environ["ACCOUNTS_DIR"] = os.path.join(_TMP, "accounts")
-os.environ["WB_PROXY_USAGE_DIR"] = _TMP
+os.environ["YK_PROXY_USAGE_DIR"] = _TMP
 os.makedirs(os.environ["ACCOUNTS_DIR"], exist_ok=True)
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_accounts
-import wb_identity
-import wb_proxy
+import yk_accounts
+import yk_identity
+import yk_proxy
 
 PASS = FAIL = 0
 
@@ -79,31 +79,31 @@ INTL_UA = "VSCode/1.119.0 CodeBuddy/4.12.39997873"
 
 print("[1] product constants follow the official extension")
 check("productVersion is 4.12.39997873",
-      wb_identity.VSCODE_PRODUCT_VERSION == "4.12.39997873")
+      yk_identity.VSCODE_PRODUCT_VERSION == "4.12.39997873")
 check("host VSCode version stays 1.119.0 (constant)",
-      wb_identity.VSCODE_IDE_VERSION == "1.119.0")
+      yk_identity.VSCODE_IDE_VERSION == "1.119.0")
 check("UA is VSCode/<host> CodeBuddy/<extension>",
-      wb_identity.vscode_ua() == INTL_UA, wb_identity.vscode_ua())
-_saved_ide = os.environ.get("WB_VSCODE_IDE_VERSION")
-os.environ["WB_VSCODE_IDE_VERSION"] = "1.120.0"
+      yk_identity.vscode_ua() == INTL_UA, yk_identity.vscode_ua())
+_saved_ide = os.environ.get("YK_VSCODE_IDE_VERSION")
+os.environ["YK_VSCODE_IDE_VERSION"] = "1.120.0"
 try:
-    check("WB_VSCODE_IDE_VERSION overrides the host version",
-          wb_identity.vscode_ua() == "VSCode/1.120.0 CodeBuddy/4.12.39997873",
-          wb_identity.vscode_ua())
+    check("YK_VSCODE_IDE_VERSION overrides the host version",
+          yk_identity.vscode_ua() == "VSCode/1.120.0 CodeBuddy/4.12.39997873",
+          yk_identity.vscode_ua())
 finally:
     if _saved_ide is None:
-        os.environ.pop("WB_VSCODE_IDE_VERSION", None)
+        os.environ.pop("YK_VSCODE_IDE_VERSION", None)
     else:
-        os.environ["WB_VSCODE_IDE_VERSION"] = _saved_ide
+        os.environ["YK_VSCODE_IDE_VERSION"] = _saved_ide
 check("the endpoint table is untouched",
-      wb_identity.endpoint_for("intl", "vscode")
-      == ("https://www.workbuddy.ai", "www.workbuddy.ai")
-      and wb_identity.endpoint_for("cn", "vscode")
-      == ("https://www.workbuddy.cn", "www.workbuddy.cn"))
+      yk_identity.endpoint_for("intl", "vscode")
+      == ("https://www.yike.ai", "www.yike.ai")
+      and yk_identity.endpoint_for("cn", "vscode")
+      == ("https://www.yike.cn", "www.yike.cn"))
 
 print()
 print("[2] the VSCode chat headers match the official extension")
-h = wb_identity.build_identity_headers(
+h = yk_identity.build_identity_headers(
     "vscode", "intl", "u1", "tok", model="deepseek-v4.1-flash-sg")
 check("User-Agent", h.get("User-Agent") == INTL_UA, h.get("User-Agent"))
 check("X-IDE-Type / X-IDE-Name are VSCode",
@@ -127,7 +127,7 @@ check("no X-Agent-Runtime (0 hits in the official package)",
       "X-Agent-Runtime" not in h)
 check("X-Private-Data is true on the international site",
       h.get("X-Private-Data") == "true", h.get("X-Private-Data"))
-check("X-Domain is the international one", h.get("X-Domain") == "www.workbuddy.ai")
+check("X-Domain is the international one", h.get("X-Domain") == "www.yike.ai")
 check("no X-Device-Token is invented",
       "X-Device-Token" not in h)
 check("the main chat sends no X-Root-Request-ID (subagent-only header)",
@@ -146,13 +146,13 @@ check("request / message ids are 32 hex",
 check("X-Conversation-ID is 32 hex (no dashes)",
       hexs(h.get("X-Conversation-ID"), 32), h.get("X-Conversation-ID"))
 check("a caller-supplied conversation id is honoured",
-      wb_identity.build_identity_headers(
+      yk_identity.build_identity_headers(
           "vscode", "intl", "u1", "tok", conversation_id="conv-1")
       ["X-Conversation-ID"] == "conv-1")
 check("no model -> no X-Model-ID and no monitor headers",
-      "X-Model-ID" not in wb_identity.build_identity_headers(
+      "X-Model-ID" not in yk_identity.build_identity_headers(
           "vscode", "intl", "u1", "tok")
-      and "monitor_promptPrepareStartTime" not in wb_identity.build_identity_headers(
+      and "monitor_promptPrepareStartTime" not in yk_identity.build_identity_headers(
           "vscode", "intl", "u1", "tok"))
 check("the monitor timestamps ride on model requests",
       str(h.get("monitor_promptPrepareStartTime", "")).isdigit()
@@ -179,24 +179,24 @@ check("X-B3-Sampled is 1", trace.get("X-B3-Sampled") == "1")
 check("X-Request-Trace-Id is a per-request dashed uuid",
       dashed_uuid(trace.get("X-Request-Trace-Id")), trace.get("X-Request-Trace-Id"))
 check("two calls get different X-Request-Trace-Id",
-      wb_identity.build_identity_headers("vscode", "intl", "u1", "tok")
+      yk_identity.build_identity_headers("vscode", "intl", "u1", "tok")
       ["X-Request-Trace-Id"]
-      != wb_identity.build_identity_headers("vscode", "intl", "u1", "tok")
+      != yk_identity.build_identity_headers("vscode", "intl", "u1", "tok")
       ["X-Request-Trace-Id"])
 
 print()
 print("[5] X-Private-Data follows the official domestic-site rule")
-cn = wb_identity.build_identity_headers("vscode", "cn", "u1", "tok")
+cn = yk_identity.build_identity_headers("vscode", "cn", "u1", "tok")
 check("the CN site does not send X-Private-Data",
       "X-Private-Data" not in cn)
-check("the CN site keeps the CN domain", cn.get("X-Domain") == "www.workbuddy.cn")
+check("the CN site keeps the CN domain", cn.get("X-Domain") == "www.yike.cn")
 check("the CN site uses the same UA/versions",
       cn.get("User-Agent") == INTL_UA
       and cn.get("X-Product-Version") == "4.12.39997873")
 
 print()
 print("[6] Account.headers wires model / conversation id / device token through")
-account = wb_accounts.Account({"uid": "vsc-1", "accessToken": "tok",
+account = yk_accounts.Account({"uid": "vsc-1", "accessToken": "tok",
                                "realm": "intl", "product": "vscode"})
 chat = account.headers("chat", model="hy3", conversation_id="conv-9")
 check("chat headers carry X-Model-ID", chat.get("X-Model-ID") == "hy3")
@@ -207,7 +207,7 @@ check("no real device token -> the official sdk_not_initialized placeholder",
       chat.get("X-Device-Token-Error") == "sdk_not_initialized"
       and "X-Device-Token" not in chat,
       (chat.get("X-Device-Token-Error"), chat.get("X-Device-Token")))
-enterprise = wb_accounts.Account({"uid": "vsc-ent", "accessToken": "tok",
+enterprise = yk_accounts.Account({"uid": "vsc-ent", "accessToken": "tok",
                                   "realm": "intl", "product": "vscode",
                                   "enterpriseId": "ent-1"})
 check("enterprise accounts send no device-token header at all (official rule)",
@@ -246,7 +246,7 @@ class ScriptedUpstream(object):
 class StubPool(object):
     def __init__(self, accounts):
         self.accounts = accounts
-        self.affinity = wb_accounts.SessionAffinity()
+        self.affinity = yk_accounts.SessionAffinity()
 
     def count_ready(self, realm, model=None):
         return sum(1 for a in self.accounts
@@ -282,23 +282,23 @@ def header_map(req):
 
 PAYLOAD = {"model": "deepseek-v4.1-flash-sg",
            "messages": [{"role": "user", "content": "hi"}]}
-account = wb_accounts.Account({"uid": "vsc-1", "accessToken": "tok",
+account = yk_accounts.Account({"uid": "vsc-1", "accessToken": "tok",
                                "realm": "intl", "product": "vscode"})
 pool = StubPool([account])
 # 第一次 550（瞬时故障，重试），第二次成功：两次尝试都应带同一套身份。
 upstream = ScriptedUpstream([http_error(550, b""), FakeResp()])
-old_pool, old_urlopen = wb_proxy.POOL, wb_accounts.urlopen
-old_accounts_dir = wb_proxy.ACCOUNTS_DIR
-wb_proxy.POOL = pool
-wb_proxy.ACCOUNTS_DIR = os.environ["ACCOUNTS_DIR"]
-wb_accounts.urlopen = upstream
+old_pool, old_urlopen = yk_proxy.POOL, yk_accounts.urlopen
+old_accounts_dir = yk_proxy.ACCOUNTS_DIR
+yk_proxy.POOL = pool
+yk_proxy.ACCOUNTS_DIR = os.environ["ACCOUNTS_DIR"]
+yk_accounts.urlopen = upstream
 try:
-    _resp, picked, _effort = wb_proxy.open_upstream(dict(PAYLOAD),
+    _resp, picked, _effort = yk_proxy.open_upstream(dict(PAYLOAD),
                                                    target_realm="intl")
 finally:
-    wb_proxy.POOL = old_pool
-    wb_proxy.ACCOUNTS_DIR = old_accounts_dir
-    wb_accounts.urlopen = old_urlopen
+    yk_proxy.POOL = old_pool
+    yk_proxy.ACCOUNTS_DIR = old_accounts_dir
+    yk_accounts.urlopen = old_urlopen
 
 check("the retry loop made exactly two upstream calls", len(upstream.calls) == 2,
       len(upstream.calls))
@@ -351,10 +351,10 @@ if len(upstream.calls) >= 2:
 
 print()
 print("[8] the desktop / CLI identities are untouched")
-d = wb_identity.build_identity_headers("workbuddy", "intl", "u1", "tok",
+d = yk_identity.build_identity_headers("yike", "intl", "u1", "tok",
                                        model="ignored")
 check("desktop UA is the 5.9.4 capture",
-      d.get("User-Agent") == "WorkBuddy/5.9.4 workbuddy-ai/5.9.4 CLI/2.165.0",
+      d.get("User-Agent") == "Yike/5.9.4 yike-ai/5.9.4 CLI/2.165.0",
       d.get("User-Agent"))
 check("desktop keeps Request-ID = Message-ID",
       d.get("X-Request-ID") == d.get("X-Conversation-Message-ID"))
@@ -364,7 +364,7 @@ check("desktop keeps its traceparent and three-segment b3",
 check("desktop does not get X-Model-ID / X-Product-Version / X-Request-Trace-Id",
       "X-Model-ID" not in d and "X-Product-Version" not in d
       and "X-Request-Trace-Id" not in d)
-c = wb_identity.build_identity_headers("cli", "intl", "u1", "tok", model="ignored")
+c = yk_identity.build_identity_headers("cli", "intl", "u1", "tok", model="ignored")
 check("CLI UA stays CLI/2.168.2 CodeBuddy/2.168.2",
       c.get("User-Agent") == "CLI/2.168.2 CodeBuddy/2.168.2", c.get("User-Agent"))
 check("CLI keeps Request-ID = Message-ID",

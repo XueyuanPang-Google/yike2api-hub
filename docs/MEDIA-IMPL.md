@@ -7,19 +7,19 @@
 
 | 文件 | 改动性质 | 预计行数 | 风险 |
 | --- | --- | --- | --- |
-| `wb_media.py` | 新增，纯逻辑 | ~420 | 无（零 I/O，可单测） |
-| `wb_media_client.py` | 新增，出站 | ~330 | 中（协议形状） |
-| `wb_media_tasks.py` | 新增，任务表 | ~300 | 中（线程/状态机） |
-| `wb_accounts.py` | 改 1 处：`Account.headers()` 加 `purpose="media"` 分支 | +55 | **低**（新分支，不动 chat/billing 两支） |
-| `wb_proxy.py` | 改 5 处 | +180 | 中（路由分发是热路径） |
-| `wb_settings.py` | 加 1 个 `media_config()` + 默认值 | +40 | 无 |
+| `yk_media.py` | 新增，纯逻辑 | ~420 | 无（零 I/O，可单测） |
+| `yk_media_client.py` | 新增，出站 | ~330 | 中（协议形状） |
+| `yk_media_tasks.py` | 新增，任务表 | ~300 | 中（线程/状态机） |
+| `yk_accounts.py` | 改 1 处：`Account.headers()` 加 `purpose="media"` 分支 | +55 | **低**（新分支，不动 chat/billing 两支） |
+| `yk_proxy.py` | 改 5 处 | +180 | 中（路由分发是热路径） |
+| `yk_settings.py` | 加 1 个 `media_config()` + 默认值 | +40 | 无 |
 | `catalog/README.txt` | 改措辞（媒体会读它作冷启动回落） | +3 | 无 |
 | `README.md` | 套件数 244 → 246 | 1 | 有测试钉住 |
 | `tests/_test_media_logic.py` | 新增 | ~40 用例 | — |
 | `tests/_test_media_routes.py` | 新增 | ~20 用例 | — |
 | `scripts/probe_media.py` | 新增（P0 取证，可不进 PR） | ~90 | — |
 
-`wb_proxy.py` 的 5 处：
+`yk_proxy.py` 的 5 处：
 
 1. 模块级：`_catalog_raw` 缓存字典（1 行）+ `MEDIA_POST_PATHS` 常量
 2. `fetch_remote_product_config()` 成功后 `_catalog_raw[realm] = payload`（1 行）
@@ -29,7 +29,7 @@
 
 ## 2. 改动点逐处说明
 
-### 2.1 `wb_proxy.py` · 目录缓存（2 行）
+### 2.1 `yk_proxy.py` · 目录缓存（2 行）
 
 ```python
 # 模块级，紧邻 _models_cache
@@ -50,7 +50,7 @@ _catalog_raw = {}
 让媒体去读它，这条不变量就破了，以后谁清理磁盘都可能踩雷。内存为主、留档只作冷启动回落（见 §3），
 并把 README 的措辞改成「媒体目录冷启动时会回落读取」。一条额外请求都不发，比 dsh 少一次往返。
 
-### 2.2 `wb_proxy.py` · POST 白名单与分流
+### 2.2 `yk_proxy.py` · POST 白名单与分流
 
 现状（`do_POST` 尾部）：
 
@@ -88,7 +88,7 @@ MEDIA_MAX_PAYLOAD_BYTES = 24 * 1024 * 1024
 
     def _payload_or_error_for_media(self):
         """媒体路由的体上限：不小于 24 MB，也不小于用户配置的通用上限。"""
-        configured = wb_settings.max_payload_mb(ACCOUNTS_DIR)
+        configured = yk_settings.max_payload_mb(ACCOUNTS_DIR)
         generic = configured * 1024 * 1024 if configured is not None else MAX_PAYLOAD_BYTES
         try:
             return self._read_payload(max_bytes=max(generic, MEDIA_MAX_PAYLOAD_BYTES),
@@ -113,7 +113,7 @@ MEDIA_MAX_PAYLOAD_BYTES = 24 * 1024 * 1024
         ...（后面全不动）
 ```
 
-### 2.3 `wb_proxy.py` · GET 4 条
+### 2.3 `yk_proxy.py` · GET 4 条
 
 插在 `/v1/models` 附近（**在 `_is_panel_route` 判断之后**，媒体 GET 走 API key 不走面板门）：
 
@@ -129,7 +129,7 @@ MEDIA_MAX_PAYLOAD_BYTES = 24 * 1024 * 1024
 `/v1/videos/{id}/content` 是**唯一允许无 key** 的媒体路由（靠 `?t=` 签名令牌），因为客户端常把 URL 直接塞进
 浏览器或播放器，那里没有 Authorization 头。
 
-### 2.4 `wb_accounts.py` · `Account.headers(purpose="media")`
+### 2.4 `yk_accounts.py` · `Account.headers(purpose="media")`
 
 在现有 `if purpose != "chat":` 里加一支，**不动 billing 那一支**：
 
@@ -138,7 +138,7 @@ MEDIA_MAX_PAYLOAD_BYTES = 24 * 1024 * 1024
             # 媒体端点的头。形状取自 dsh 实测能拿到 200 的那套（Authorization / Accept /
             # Content-Type / User-Agent / X-Requested-With / X-Product: SaaS /
             # X-User-Id / X-Enterprise-Id / X-Domain + 会话三件套），但 User-Agent 用本账号
-            # 自己的桌面 UA —— 本仓库的账号是 product=workbuddy，不是 CLI。
+            # 自己的桌面 UA —— 本仓库的账号是 product=yike，不是 CLI。
             # 与 billing 的差别只有三条：不带 Accept-Language、不带 X-CodeBuddy-Request、
             # 补会话三件套（官方 CLI 的 ImageService 也是每请求现生成一组）。
             headers = {
@@ -180,14 +180,14 @@ def record_usage(model, usage, ..., realm=None, kind="chat"):
     # 那会让「按价目表统计」把媒体请求算进某个 chat 策略的样本里。
     row["cost_policy"] = ("media" if kind != "chat" else
                           "codearts:unpriced" if realm == "codearts"
-                          else wb_pricing.current_policy_id(model))
+                          else yk_pricing.current_policy_id(model))
 ```
 
 `kind` 默认 `"chat"`，旧调用点一行不改，旧行没有这个字段按 chat 处理（面板读 `row.get("kind", "chat")`）。
 
 计费本身不用写新代码：`fields["credit"]` 一有值就自动走 `acc.consume_credit()`。
 
-## 3. `wb_media.py` 契约（纯逻辑）
+## 3. `yk_media.py` 契约（纯逻辑）
 
 ```python
 class MediaError(Exception):
@@ -323,7 +323,7 @@ def describe_media_failure(status, text, phase):
 `REJECTED` 是本方案唯一新增的错误码，对应 dsh 踩过的坑：
 `seconds=1` 被 400 退回后还白等 60 秒冷却，用户原话「上游返回这种错误，也要等半天」。
 
-## 4. `wb_media_client.py` 契约
+## 4. `yk_media_client.py` 契约
 
 ```python
 def generate_image(account, body, timeout=180)     # POST {chat_base}/v2/images/generations
@@ -344,10 +344,10 @@ def _post(account, path, body, timeout):
         with _accounts.urlopen(req, timeout=timeout, proxy=account.proxy) as resp:
             return json.loads(resp.read().decode("utf-8", "replace"))
     except urllib.error.HTTPError as exc:
-        raise wb_media.describe_media_failure(
+        raise yk_media.describe_media_failure(
             exc.code, _accounts.read_http_error(exc, 400).decode("utf-8", "replace"), phase)
     except Exception as exc:
-        raise wb_media.MediaError("UPSTREAM", "网络失败：%s" % exc)
+        raise yk_media.MediaError("UPSTREAM", "网络失败：%s" % exc)
 ```
 
 `phase` 由调用方传（`"image"` / `"submit"` / `"poll"`），因为它决定 400 是 `REJECTED` 还是 `UPSTREAM`。
@@ -359,19 +359,19 @@ def poll_video_task(account, task_id, interval=5, timeout=600):
     started = time.time()
     while True:
         if time.time() - started > timeout:
-            raise wb_media.MediaError("UPSTREAM", "轮询超过 %d 秒仍未完成" % timeout)
-        data = wb_media.parse_video_task(_post(account, "/v2/videos/tasks",
+            raise yk_media.MediaError("UPSTREAM", "轮询超过 %d 秒仍未完成" % timeout)
+        data = yk_media.parse_video_task(_post(account, "/v2/videos/tasks",
                                                {"task_id": task_id}, 60, "poll"))
         if data["status"] == "completed":
             if not data["videos"]:
-                raise wb_media.MediaError("EMPTY_RESULT", "任务完成但没有视频 URL")
+                raise yk_media.MediaError("EMPTY_RESULT", "任务完成但没有视频 URL")
             return data
         if data["status"] == "failed":
-            raise wb_media.MediaError("UPSTREAM", "上游任务失败")
+            raise yk_media.MediaError("UPSTREAM", "上游任务失败")
         time.sleep(interval)          # 未知 status 一律当"还没好"
 ```
 
-## 5. `wb_media_tasks.py` 契约
+## 5. `yk_media_tasks.py` 契约
 
 ```python
 class MediaTaskStore:
@@ -426,13 +426,13 @@ media/
 └── tasks.json
 ```
 
-## 6. `wb_proxy.py` 的处理函数
+## 6. `yk_proxy.py` 的处理函数
 
 ### 6.1 `_handle_media_post`
 
 ```python
     def _handle_media_post(self, path, payload):
-        if not wb_settings.media_config(ACCOUNTS_DIR)["enabled"]:
+        if not yk_settings.media_config(ACCOUNTS_DIR)["enabled"]:
             # 关着就是不存在：不给 403，少一个探测面
             return self._error(404, "not found", "invalid_request_error")
         try:
@@ -441,7 +441,7 @@ media/
             if path in ("/v1/images/edits", "/images/edits"):
                 return self._media_image(payload, edit=True)
             return self._media_video_submit(payload)
-        except wb_media.MediaError as exc:
+        except yk_media.MediaError as exc:
             return self._media_error(exc)
 ```
 
@@ -455,15 +455,15 @@ media/
             return self._error(400, "prompt is required", "invalid_request_error")
         try:
             models = self._media_catalog(realm)
-            tag = wb_media.TAG_IMAGE_TO_IMAGE if edit else wb_media.TAG_TEXT_TO_IMAGE
-            model = wb_media.pick_model(models, payload.get("model"), tag)
-            size = wb_media.check_size(payload.get("size"))
+            tag = yk_media.TAG_IMAGE_TO_IMAGE if edit else yk_media.TAG_TEXT_TO_IMAGE
+            model = yk_media.pick_model(models, payload.get("model"), tag)
+            size = yk_media.check_size(payload.get("size"))
             inputs = self._media_inputs(payload) if edit else []
             if edit and not inputs:
-                raise wb_media.MediaError("INVALID_ARGS", "改图要带 image")
-            body = (wb_media.build_edit_body(model["id"], prompt, size, inputs) if edit
-                    else wb_media.build_image_body(model["id"], prompt, size))
-        except wb_media.MediaError as exc:
+                raise yk_media.MediaError("INVALID_ARGS", "改图要带 image")
+            body = (yk_media.build_edit_body(model["id"], prompt, size, inputs) if edit
+                    else yk_media.build_image_body(model["id"], prompt, size))
+        except yk_media.MediaError as exc:
             # 全部发生在"发请求"之前：不花积分、不冷却、可以直接改参数重来
             return self._media_error(exc)
 
@@ -482,7 +482,7 @@ media/
                 try:
                     out = (client.edit_image(account, body) if edit
                            else client.generate_image(account, body))
-                except wb_media.MediaError as exc:
+                except yk_media.MediaError as exc:
                     self._media_note_failure(account, exc, model["id"], t0)
                     if exc.code in MEDIA_RETRYABLE and tried + 1 < MEDIA_ROTATE_MAX:
                         excluded.add(account.uid); tried += 1; continue
@@ -503,14 +503,14 @@ media/
         realm = self._media_realm()
         try:
             models = self._media_catalog(realm)
-            tag = (wb_media.TAG_IMAGE_TO_VIDEO if payload.get("image")
-                   else wb_media.TAG_TEXT_TO_VIDEO)
-            model = wb_media.pick_model(models, payload.get("model"), tag)
+            tag = (yk_media.TAG_IMAGE_TO_VIDEO if payload.get("image")
+                   else yk_media.TAG_TEXT_TO_VIDEO)
+            model = yk_media.pick_model(models, payload.get("model"), tag)
             payload = dict(payload, model=model["id"])
-            params = wb_media.resolve_video_params(payload, model.get("videoGeneration"))
-            body = wb_media.build_video_body(payload, params)
-            cost = wb_media.estimate_cost("video", model["id"], params["seconds"])
-        except wb_media.MediaError as exc:
+            params = yk_media.resolve_video_params(payload, model.get("videoGeneration"))
+            body = yk_media.build_video_body(payload, params)
+            cost = yk_media.estimate_cost("video", model["id"], params["seconds"])
+        except yk_media.MediaError as exc:
             return self._media_error(exc)
 
         account = self._pick_media_account(realm, model["id"], cost_hint=cost)
@@ -601,7 +601,7 @@ def _media_note_success(self, account, model_id, credit, kind, t0, realm):
 `_extract_usage` 只认 `credit`/token 字段，传 `{"credit": x}` 即可；token 全 0 → 不写
 `cache_hit_pct`、不写 `tokens_per_sec`，面板的 token 统计不会被动到。
 
-## 7. `wb_settings.py` 开关
+## 7. `yk_settings.py` 开关
 
 ```python
 MEDIA_DEFAULTS = {
@@ -615,11 +615,11 @@ MEDIA_DEFAULTS = {
 }
 
 def media_config(accounts_dir):
-    """带默认值的读取；环境变量 WB_MEDIA_ENABLED=1 可临时置 enabled（CI/冒烟用）。"""
+    """带默认值的读取；环境变量 YK_MEDIA_ENABLED=1 可临时置 enabled（CI/冒烟用）。"""
     data = (load(accounts_dir) or {}).get("media") or {}
     cfg = dict(MEDIA_DEFAULTS)
     cfg.update({k: v for k, v in data.items() if k in MEDIA_DEFAULTS})
-    if os.environ.get("WB_MEDIA_ENABLED") == "1":
+    if os.environ.get("YK_MEDIA_ENABLED") == "1":
         cfg["enabled"] = True
     return cfg
 ```
@@ -669,13 +669,13 @@ README 套件数 244 → 246。
    能不能从**真实**文案里读出来（dsh 的样例是 `4-15`，本机 kling 目录写 3-15，可能不一致）
 3. **intl 有没有媒体模型**：拿不到 intl 账号就记「未取证」，不猜
 
-脚本只读 token（复用 `wb_accounts` 的加载），不落盘任何凭证，输出一份 JSON 小结。
+脚本只读 token（复用 `yk_accounts` 的加载），不落盘任何凭证，输出一份 JSON 小结。
 
 ## 10. 提交纪律（按 CONTRIBUTING 硬性规则）
 
 - 分支：`feat/media-image`（P1）、`feat/media-video`（P2），各自基于**最新 main**
 - 提交主题：`feat(media): 接入生图代理（/v1/images/generations|edits）`，正文中英双语
-- 冒烟（提交前必须过）：8788 被占 → 起 8799；面板能开；`WB_MEDIA_ENABLED=1` 后真账号出图；
+- 冒烟（提交前必须过）：8788 被占 → 起 8799；面板能开；`YK_MEDIA_ENABLED=1` 后真账号出图；
   视频走 `REJECTED` 零成本链路
 - README「六、版本更新记录 → ### Unreleased」记一条，套件数同步
 - 默认行为不变：老安装不配 `media` 键 → 路由 404，与今天一致
@@ -725,7 +725,7 @@ def _pick_media_account(self, realm, model_id, cost_hint, excluded):
     # ② 连坐保护：整池暂停时一个上游请求都不发
     hold = restriction_hold_remaining(realm)
     if hold > 0:
-        raise wb_media.MediaError("RATE_LIMIT",
+        raise yk_media.MediaError("RATE_LIMIT",
             "上游账号级限制生效中，%d 秒后再试" % (hold + 1))
 
     # ③ 账号白名单（安全边界）
@@ -735,12 +735,12 @@ def _pick_media_account(self, realm, model_id, cost_hint, excluded):
     pinned = pinned_account()
     if pinned is not None:
         if allowed is not None and pinned.uid not in allowed:
-            raise wb_media.MediaError("AUTH", "钉住的账号不在本 Key 的绑定范围内")
+            raise yk_media.MediaError("AUTH", "钉住的账号不在本 Key 的绑定范围内")
         if pinned.realm != realm:
-            raise wb_media.MediaError("INVALID_ARGS",
+            raise yk_media.MediaError("INVALID_ARGS",
                 "钉住的账号属于 %s 区，媒体只走 %s" % (pinned.realm, realm))
         if not pinned.ready(model=model_id) or not _enough_credit(pinned, cost_hint):
-            raise wb_media.MediaError("UPSTREAM",
+            raise yk_media.MediaError("UPSTREAM",
                 "钉住的账号此刻不可用：%s" % pinned.unavailable_reason(model=model_id))
         return pinned
 
@@ -869,8 +869,8 @@ MEDIA_BILLABLE  = MEDIA_RETRYABLE | {"EMPTY_RESULT", "TASK_FAILED"} # 可能已�
 ```
 
 后端配套（3 处）：
-1. `runtime_settings_view()` 加 `"media": wb_settings.media_config(ACCOUNTS_DIR)`
-2. `_handle_settings_save` 加 `if "media" in payload:` + 校验 + `wb_settings.set_media_config()`
+1. `runtime_settings_view()` 加 `"media": yk_settings.media_config(ACCOUNTS_DIR)`
+2. `_handle_settings_save` 加 `if "media" in payload:` + 校验 + `yk_settings.set_media_config()`
 3. `set_media_config()` 只接收白名单字段（同 `validate_usage_patch` 的写法），非法值回 400
 
 文案：**12 条**中文 → 12 条 `EN_DICT`。
@@ -1010,11 +1010,11 @@ LiteLLM 与官方 Python SDK 都实现了，形状是：
 
 ### 13.2 🟠 最大的运维坑：上游更新会把功能抹掉
 
-`wb_update_portable.apply_stage()` 只按发布清单 `manifest["files"]` 覆盖文件——**不删多余文件**。
+`yk_update_portable.apply_stage()` 只按发布清单 `manifest["files"]` 覆盖文件——**不删多余文件**。
 所以：
 
-- `wb_media*.py` 三个新文件**会留下**
-- `wb_proxy.py` / `dashboard.html` **被覆盖回官方版** → 路由入口、开关、前端全没了
+- `yk_media*.py` 三个新文件**会留下**
+- `yk_proxy.py` / `dashboard.html` **被覆盖回官方版** → 路由入口、开关、前端全没了
 - 结果：**功能静默消失**（`/v1/images/*` 又变 404，三个孤儿文件躺在目录里没人调），不报错、不留提示
 
 而且 `update_check_enabled` 默认 **False**（面板手动检查也照样能查），但面板上那个「安装」按钮是**一键**的——
@@ -1025,7 +1025,7 @@ LiteLLM 与官方 Python SDK 都实现了，形状是：
 | 方案 | 做法 | 代价 |
 | --- | --- | --- |
 | A. 冻结上游（推荐） | 把这套改动当自己的分支维护，**不点面板的更新**，`update_check_enabled=false` 保持默认；上游有新版本时手工 rebase | 要定期人工跟进 |
-| B. 补丁集 | 改动落成 3 个 `git format-patch` 文件（`wb_proxy.py` 的路由钩子 / `dashboard.html` 的 UI / 三个新模块），更新后 `git apply` 重放 | 冲突要手工解 |
+| B. 补丁集 | 改动落成 3 个 `git format-patch` 文件（`yk_proxy.py` 的路由钩子 / `dashboard.html` 的 UI / 三个新模块），更新后 `git apply` 重放 | 冲突要手工解 |
 | C. 上游 PR | 按 CONTRIBUTING 提 PR 争取合入 | 周期长、不保证接受 |
 
 我建议 **A + B 并行**：日常冻结，同时把改动记成补丁，这样某天真要跟上游时能重放。
@@ -1048,7 +1048,7 @@ LiteLLM 与官方 Python SDK 都实现了，形状是：
 | 14 | **没有"清空队列/暂停派发"** | 出烧钱 bug 时，`media_enabled=false` 能立刻挡住新请求，但**在跑的那条会跑完**（已经花钱了，跑完是对的）。要能一键暂停后续 |
 | 15 | **多实例互不可见** | 同一台机器起两个网关（不同端口不同账号）时，任务表各在各的内存里。不是缺陷，但文档要写明"媒体任务不跨实例" |
 | 16 | **prompt 落盘** | `tasks.json` 若存 params（含 prompt），等于把用户写的内容落盘。`usage.jsonl` 是不存 prompt 的——任务表要不要存？我倾向只存前 80 字符 + hash，够排查、不留全文 |
-| 17 | **产物目录权限** | Windows 上继承父目录 ACL 即可，但要确认 `media/out` 不被 LAN 共享出去。现有 `windows-acl` 相关逻辑（`wb_atrest`）可参照 |
+| 17 | **产物目录权限** | Windows 上继承父目录 ACL 即可，但要确认 `media/out` 不被 LAN 共享出去。现有 `windows-acl` 相关逻辑（`yk_atrest`）可参照 |
 | 18 | **错误码映射表要定死** | 402 不是 OpenAI 标准码；`REJECTED`(400) / 上游 5xx(502) / 队列满(429) / 开关关(404) 各自对客户端意味着什么，要一张表，前端、文档、测试三处口径一致 |
 | 19 | **README 的 API 文档** | 现在 README 只讲 chat。用户是程序，必须有一节"媒体接口"（形状、错误码、单价量级、幂等性声明） |
 | 20 | **发现性** | 默认关，用户不知道有这个功能。README 一条 + 设置页那段说明 + 首次开启时的 toast |
@@ -1061,7 +1061,7 @@ LiteLLM 与官方 Python SDK 都实现了，形状是：
 | --- | --- | --- |
 | **任务归属**（#4 安全面） | ✅ 已修 | `_media_task_visible()`：Key 只看得到自己那条，别的 Key 查别人的任务回 404（不确认存在性）；面板会话看全部 |
 | **`daily_credits_per_key` 从未生效** | ✅ 已修 | `media_key_spend_allow()` / `media_key_spend_add()`：Key 级每日媒体积分，预检用预估上界、累计用实际扣费 |
-| **`media_identity` 从未生效** | ✅ 已修 | `wb_media_client.set_identity()`：`_media_config()` 读到配置就同步过去，出站头真的按它换形状 |
+| **`media_identity` 从未生效** | ✅ 已修 | `yk_media_client.set_identity()`：`_media_config()` 读到配置就同步过去，出站头真的按它换形状 |
 | **`response_format=b64_json` 未实现** | ✅ 已修 | 上游给 COS URL 时由网关 `fetch_bytes()` 下载转码；转码失败退回 url 并在 hint 说明 |
 | **取消任务无路由** | ✅ 已补 | `POST /v1/videos/{id}/cancel`：只对 `queued` 生效，`running` 回 409 并说明上游没有取消接口 |
 | 运行日志按 kind 打 tag | ✅ 已做 | `image done:` / `video done:`，不再冒充 `chat done` |
@@ -1099,10 +1099,10 @@ LiteLLM 与官方 Python SDK 都实现了，形状是：
 
 | PR | 内容 | 改动的既有文件 | 风险 |
 | --- | --- | --- | --- |
-| **PR1** | `wb_media.py` 纯逻辑 + `tests/_test_media_logic.py` | **无** | 极低（新文件，谁都不会碰） |
-| **PR2** | `wb_media_client.py` + `Account.headers(purpose="media")` + 测试 | `wb_accounts.py`（+55 行，新分支） | 低 |
-| **PR3** | 生图两条路由 + `media_enabled` 开关 + usage 记账 | `wb_proxy.py`（+90）、`wb_settings.py`（+40） | 中（热路径） |
-| **PR4** | 视频任务表 + 三条路由 + 学习区间 | 新增 `wb_media_tasks.py`；`wb_proxy.py`（+90） | 中 |
+| **PR1** | `yk_media.py` 纯逻辑 + `tests/_test_media_logic.py` | **无** | 极低（新文件，谁都不会碰） |
+| **PR2** | `yk_media_client.py` + `Account.headers(purpose="media")` + 测试 | `yk_accounts.py`（+55 行，新分支） | 低 |
+| **PR3** | 生图两条路由 + `media_enabled` 开关 + usage 记账 | `yk_proxy.py`（+90）、`yk_settings.py`（+40） | 中（热路径） |
+| **PR4** | 视频任务表 + 三条路由 + 学习区间 | 新增 `yk_media_tasks.py`；`yk_proxy.py`（+90） | 中 |
 | **PR5** | 设置页 section（开关 UI） | `dashboard.html` | 低（只加 section） |
 | **PR6** | 「媒体」页签 | `dashboard.html` | 中（动 nav + tabs 数组） |
 
@@ -1149,7 +1149,7 @@ PR1/PR2 合入后，PR3~PR6 就是"接线"，各自独立。若 PR3 被拒，PR1
 
 ```
 [Feature] 支持生图 / 生视频（/v1/images/* 与 /v1/videos/*）
-- 动机：WorkBuddy 官方 CLI 的 ImageService / VideoService 是一等能力，网关目前只代理了 chat；
+- 动机：Yike 官方 CLI 的 ImageService / VideoService 是一等能力，网关目前只代理了 chat；
         目录里已经有 hunyuan-image-alpha、kling-video-v3、minimax-video-h3，但 /v1/models 里被
         is_chat_model() 过滤掉了，客户端无从发现。
 - 已取证：端点、请求体分支、单价（图 ~5.71 / 视频 57~129 积分）、尺寸上限（419 万像素）、
@@ -1162,7 +1162,7 @@ PR1/PR2 合入后，PR3~PR6 就是"接线"，各自独立。若 PR3 被拒，PR1
 ```
 
 **如果 issue 被否**：退回路线 A（冻结上游、自己用）。所以代码组织必须两条路都走得通——
-这也是为什么 `wb_proxy.py` 只改 5 处：接线点越少，自己维护的 patch 越好重放。
+这也是为什么 `yk_proxy.py` 只改 5 处：接线点越少，自己维护的 patch 越好重放。
 
 ## 15. 决策记录与最终契约（以本节为准）
 
@@ -1234,7 +1234,7 @@ def size_to_resolution(size, resolutions, default):
 
 ### 15.3 D1 引入的新问题：日积分上限需要"成本预检"
 
-`credit_limit_blocked()` 只在 `used >= limit` 时为 True（`wb_accounts.py:1540`），
+`credit_limit_blocked()` 只在 `used >= limit` 时为 True（`yk_accounts.py:1540`），
 **不预判本次要花多少**。原样复用会出这个问题：
 
 ```
@@ -1294,7 +1294,7 @@ if head is not None and head < cost_hint:
 | --- | --- |
 | 评审难度大、维护者可能要求拆分 | **PR 里按 6 个 commit 组织**，正文给出「评审顺序」，让评审可以逐 commit 看 |
 | 一旦有异议，整块要改 | commit 边界 = 模块边界，`git revert` 单个 commit 仍然可回滚 |
-| 与主分支冲突面大 | 提交前 rebase 到最新 main；接线点压到 `wb_proxy.py` 5 处，冲突面天然小 |
+| 与主分支冲突面大 | 提交前 rebase 到最新 main；接线点压到 `yk_proxy.py` 5 处，冲突面天然小 |
 | CI 一红全红，定位慢 | 每个 commit 自己带着对应测试，`git bisect` 可用 |
 
 **commit 序列（与正文的评审顺序一致）**：
@@ -1302,8 +1302,8 @@ if head is not None and head < cost_hint:
 ```
 1  feat(media): 媒体纯逻辑层（目录投影/body 构造/响应解析/参数校验 + 测试）
 2  feat(accounts): Account.headers 增加 media 用途（+ 测试）
-3  feat(media): 生图两条路由与开关（wb_proxy + wb_settings + 测试）
-4  feat(media): 视频任务表与三条路由（wb_media_tasks + 测试）
+3  feat(media): 生图两条路由与开关（yk_proxy + yk_settings + 测试）
+4  feat(media): 视频任务表与三条路由（yk_media_tasks + 测试）
 5  feat(dashboard): 设置页「媒体能力」分区
 6  feat(dashboard): 「媒体」页签（模型清单 + 任务列表）
 ```

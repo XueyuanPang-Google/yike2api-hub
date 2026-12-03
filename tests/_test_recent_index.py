@@ -6,7 +6,7 @@ recent_usage 的每一页都要从日志尾部往回数到第 N×limit 条记录
 记录数」，页直接从索引定位：
 
   * 页内容：索引可用时与老实现逐字节一致。对拍口径就是同一个进程里把索引
-    关掉（WB_RECENT_INDEX=0 走 _recent_backward_page，老实现原样搬过去的
+    关掉（YK_RECENT_INDEX=0 走 _recent_backward_page，老实现原样搬过去的
     那条路），多页号、realm 过滤、夹页、空页、坏行/空行/老行全部覆盖；
   * 读取量：页的读取是「一段（64KB）+ 页本身」的量级，不再按页深读回整份
     日志（计数桩：包装模块里的 open 数读了多少字节；老路的 256KB 底价也
@@ -42,17 +42,17 @@ USAGE_DIR = os.path.join(_TMP, "usage")
 ACCOUNTS_DIR = os.path.join(_TMP, "accounts")
 os.makedirs(USAGE_DIR, exist_ok=True)
 os.makedirs(ACCOUNTS_DIR, exist_ok=True)
-os.environ["WB_PROXY_USAGE_DIR"] = USAGE_DIR
+os.environ["YK_PROXY_USAGE_DIR"] = USAGE_DIR
 os.environ["ACCOUNTS_DIR"] = ACCOUNTS_DIR
-os.environ["WB_USAGE_CACHE"] = "0"          # checkpoint 与本套件无关
-os.environ["WB_COUNT_TTL"] = "0"            # 老路的页数标签每次现算
+os.environ["YK_USAGE_CACHE"] = "0"          # checkpoint 与本套件无关
+os.environ["YK_COUNT_TTL"] = "0"            # 老路的页数标签每次现算
 
-import wb_proxy as P          # noqa: E402
-import wb_pricing             # noqa: E402
+import yk_proxy as P          # noqa: E402
+import yk_pricing             # noqa: E402
 
 P.ACCOUNTS_DIR = ACCOUNTS_DIR
-wb_pricing.set_data_dir(USAGE_DIR)
-wb_pricing.set_settings_dir(ACCOUNTS_DIR)
+yk_pricing.set_data_dir(USAGE_DIR)
+yk_pricing.set_settings_dir(ACCOUNTS_DIR)
 
 USAGE_LOG = P.USAGE_LOG
 INDEX = P.RECENT_INDEX_FILE
@@ -155,7 +155,7 @@ def reset_count():
 
 def call_page(realm=None, limit=100, page_no=1, use_index=True, fresh=False):
     """(页文本, 这次走了哪条路)。文本不排序键：响应的 JSON 字节里键序可见。"""
-    os.environ["WB_RECENT_INDEX"] = "1" if use_index else "0"
+    os.environ["YK_RECENT_INDEX"] = "1" if use_index else "0"
     if fresh:
         reset_index()
     reset_count()
@@ -239,7 +239,7 @@ PRICING = {"meta": {"usd_cny": 7.1},
                                        "input_cache_miss": 1.0,
                                        "output": 2.0}}}}
 PRICING_FILE = os.path.join(_TMP, "pricing.json")
-os.environ["WB_PRICING_FILE"] = PRICING_FILE
+os.environ["YK_PRICING_FILE"] = PRICING_FILE
 _MTIME = [FROZEN - 1000000.0]
 
 
@@ -256,7 +256,7 @@ write_log(LINES)
 # --------------------------------------------------------------------------
 print("[1] 页内容：索引路径 vs 老路（多页号、realm 过滤、夹页、空页）")
 # --------------------------------------------------------------------------
-os.environ.pop("WB_RECENT_INDEX", None)
+os.environ.pop("YK_RECENT_INDEX", None)
 if os.path.exists(INDEX):
     os.unlink(INDEX)
 reset_index()
@@ -339,11 +339,11 @@ for _key, _kw in CASES:
 RUNNER = r'''
 import json, os, sys
 sys.path.insert(0, __ROOT__)
-import wb_proxy as P
+import yk_proxy as P
 out = {}
 for key, kw in __CASES__:
     out[key] = json.dumps(P.recent_usage(**kw), ensure_ascii=False)
-with open(os.environ["WB_CHILD_OUT"], "w", encoding="utf-8") as fh:
+with open(os.environ["YK_CHILD_OUT"], "w", encoding="utf-8") as fh:
     json.dump(out, fh, ensure_ascii=False)
 print("child ok")
 '''
@@ -358,8 +358,8 @@ def run_child(extra_env=None):
         os.unlink(dest)
     env = dict(os.environ)
     env["PYTHONPATH"] = ROOT
-    env["WB_CHILD_OUT"] = dest
-    env.pop("WB_RECENT_INDEX", None)
+    env["YK_CHILD_OUT"] = dest
+    env.pop("YK_RECENT_INDEX", None)
     env.update(extra_env or {})
     done = subprocess.run([sys.executable, CHILD], cwd=ROOT, env=env,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -375,7 +375,7 @@ child = run_child()
 for key, kw in CASES:
     check("新进程采纳索引后 %s 一致" % key,
           child[key] == GOLDEN[key], first_diff(child[key], GOLDEN[key]))
-child_off = run_child({"WB_RECENT_INDEX": "0"})
+child_off = run_child({"YK_RECENT_INDEX": "0"})
 check("新进程 + 关掉索引：老路同样一致",
       all(child_off[k] == GOLDEN[k] for k, kw in CASES),
       [k for k, kw in CASES if child_off[k] != GOLDEN[k]])
@@ -555,8 +555,8 @@ check("realm 字段是数字的行：结果与老路一致", got == want, first_
 write_log(LINES)
 
 # 写盘路径不可用：不崩、结果正确、不创建文件
-os.environ["WB_RECENT_INDEX_MIN_BYTES"] = "0"
-os.environ["WB_RECENT_INDEX_MIN_SECONDS"] = "0"
+os.environ["YK_RECENT_INDEX_MIN_BYTES"] = "0"
+os.environ["YK_RECENT_INDEX_MIN_SECONDS"] = "0"
 real_path = P.RECENT_INDEX_FILE
 P.RECENT_INDEX_FILE = os.path.join(_TMP, "no-such-dir", "usage-recent-index.json")
 try:
@@ -568,8 +568,8 @@ try:
           not os.path.exists(P.RECENT_INDEX_FILE))
 finally:
     P.RECENT_INDEX_FILE = real_path
-    os.environ.pop("WB_RECENT_INDEX_MIN_BYTES", None)
-    os.environ.pop("WB_RECENT_INDEX_MIN_SECONDS", None)
+    os.environ.pop("YK_RECENT_INDEX_MIN_BYTES", None)
+    os.environ.pop("YK_RECENT_INDEX_MIN_SECONDS", None)
 
 # --------------------------------------------------------------------------
 print()
@@ -602,8 +602,8 @@ check("池没就绪：索引没有落盘（写下去别的进程也不敢用）"
       not os.path.exists(INDEX), os.listdir(USAGE_DIR))
 
 # 池与磁盘一致：realm 页可以用索引
-import wb_accounts            # noqa: E402
-P.POOL = wb_accounts.AccountPool(ACCOUNTS_DIR)
+import yk_accounts            # noqa: E402
+P.POOL = yk_accounts.AccountPool(ACCOUNTS_DIR)
 P.POOL.load()
 got, used = call_page(realm="cn", use_index=True, fresh=True)
 want = page(use_index=False, realm="cn")
@@ -619,7 +619,7 @@ check("池没跟上磁盘：realm 页与老路一致", got == want, first_diff(w
 check("池没跟上磁盘：realm 页没走索引", used["index"] == 0, used)
 
 # 磁盘归属改了、池也重载了：索引整份重折（老行的归属跟着变），结果仍一致
-P.POOL = wb_accounts.AccountPool(ACCOUNTS_DIR)
+P.POOL = yk_accounts.AccountPool(ACCOUNTS_DIR)
 P.POOL.load()
 got, used = call_page(realm="cn", use_index=True, fresh=True)
 want = page(use_index=False, realm="cn")
@@ -682,11 +682,11 @@ finally:
         os.unlink(INDEX)
     reset_index()
     reset_count()
-    os.environ.pop("WB_RECENT_INDEX", None)
+    os.environ.pop("YK_RECENT_INDEX", None)
 
 # --------------------------------------------------------------------------
 print()
-print("[7] 开关：WB_RECENT_INDEX=0 时不读也不写索引")
+print("[7] 开关：YK_RECENT_INDEX=0 时不读也不写索引")
 # --------------------------------------------------------------------------
 if os.path.exists(INDEX):
     os.unlink(INDEX)
@@ -696,7 +696,7 @@ check("关掉索引：走的是老路",
       used["backward"] > 0 and used["index"] == 0, used)
 check("关掉索引：不写索引文件", not os.path.exists(INDEX),
       os.listdir(USAGE_DIR))
-os.environ.pop("WB_RECENT_INDEX", None)
+os.environ.pop("YK_RECENT_INDEX", None)
 
 shutil.rmtree(_TMP, ignore_errors=True)
 print()

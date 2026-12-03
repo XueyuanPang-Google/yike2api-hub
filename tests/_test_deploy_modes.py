@@ -23,11 +23,11 @@ class DeployModeTests(unittest.TestCase):
         cls.readme = read("README.md")
 
     def test_default_stays_lan(self):
-        self.assertIn('DEPLOY_MODE="${WB_DEPLOY_MODE:-lan}"', self.script)
+        self.assertIn('DEPLOY_MODE="${YK_DEPLOY_MODE:-lan}"', self.script)
 
     def test_only_three_modes_are_accepted(self):
         self.assertIn("local|lan|public) ;;", self.script)
-        self.assertIn("WB_DEPLOY_MODE 只能是 local / lan / public", self.script)
+        self.assertIn("YK_DEPLOY_MODE 只能是 local / lan / public", self.script)
 
     def test_loopback_modes_bind_the_host_port_to_localhost(self):
         self.assertIn('PORT_BINDING="127.0.0.1:8788:8788"', self.script)
@@ -44,7 +44,7 @@ class DeployModeTests(unittest.TestCase):
 
     def test_public_mode_explains_the_reverse_proxy_requirement(self):
         self.assertIn("请用 Nginx / Caddy / Cloudflare Tunnel 反代", self.script)
-        self.assertIn("WB_DEPLOY_MODE=public bash", self.readme)
+        self.assertIn("YK_DEPLOY_MODE=public bash", self.readme)
 
 
 if __name__ == "__main__":

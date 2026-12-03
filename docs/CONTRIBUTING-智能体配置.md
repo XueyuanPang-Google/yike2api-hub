@@ -1,6 +1,6 @@
 # 智能体配置模块架构说明与演进指南 (CONTRIBUTING)
 
-本文档面向 `workbuddy2api-hub` 维护者与社区贡献者，详细说明 `wb_agents.py` 智能体一键配置模块的设计思想、内部实现机制、数据存储格式，以及如何新增支持一款新的 AI 客户端。
+本文档面向 `yike2api-hub` 维护者与社区贡献者，详细说明 `yk_agents.py` 智能体一键配置模块的设计思想、内部实现机制、数据存储格式，以及如何新增支持一款新的 AI 客户端。
 
 ---
 
@@ -19,8 +19,8 @@
 
 ```
 wb-proxy/
-├── wb_agents.py               # 核心模块：文本编辑器、注册表、备份还原、公共 API、CLI 入口
-├── wb_proxy.py                # 路由层：/agents, /agents/cli, /agents/apply, /agents/restore
+├── yk_agents.py               # 核心模块：文本编辑器、注册表、备份还原、公共 API、CLI 入口
+├── yk_proxy.py                # 路由层：/agents, /agents/cli, /agents/apply, /agents/restore
 ├── dashboard.html             # 交互层：智能体配置看板、状态渲染与异步请求
 └── accounts/                  # 数据持久化目录（由网关管理）
     ├── integration-state.json # 智能体集成状态账本
@@ -37,7 +37,7 @@ wb-proxy/
 
 ## 3. 客户端注册表机制 (`CLIENTS`)
 
-所有支持的客户端统一在 `wb_agents.py` 的全局字典 `CLIENTS` 中声明。每个客户端条目包含以下字段：
+所有支持的客户端统一在 `yk_agents.py` 的全局字典 `CLIENTS` 中声明。每个客户端条目包含以下字段：
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
@@ -76,7 +76,7 @@ ctx = {
 
 - **输入模态**：只认模型条目的 `input: [text, image]`（`inputModalities`），不认 `supportsVision`，也不读 `/v1/models` 的 `capabilities`。所以只有网关宣告 `capabilities.vision` 的模型才写 `image`。
 - **思考档位**：只认模型条目的 `reasoningEfforts`（键=档位、值=发给网关的拼写），不读 `/v1/models` 的 `reasoning_efforts`。
-- **限流重试**：provider 条目的 `retryPolicy` 决定 DSH 在失败请求上等多久（见 `wb_agents.DSH_RETRY_POLICY`）。DSH 默认 normal / 5 次 / 退避 500ms→10s，合计不到 16 秒；WorkBuddy 的 429 冷却约一分钟，默认值会在冷却结束前用光重试，回合以 `RATE_LIMIT` 失败（用户看到的是「对话到一半链接中断」）。一键配置给 `wb-proxy` 写到 8 次 / 2s 起 / 封顶 30s（合计约 2 分半），字段与取值按 `@deepseek-ai/dsh-llm` 的 `RetryPolicySchema`；`retryableCodes` 不写，沿用 DSH 默认（含 `RATE_LIMIT`，429 落在其中）。只影响 `wb-proxy`，其它 provider 不受影响。
+- **限流重试**：provider 条目的 `retryPolicy` 决定 DSH 在失败请求上等多久（见 `yk_agents.DSH_RETRY_POLICY`）。DSH 默认 normal / 5 次 / 退避 500ms→10s，合计不到 16 秒；Yike 的 429 冷却约一分钟，默认值会在冷却结束前用光重试，回合以 `RATE_LIMIT` 失败（用户看到的是「对话到一半链接中断」）。一键配置给 `wb-proxy` 写到 8 次 / 2s 起 / 封顶 30s（合计约 2 分半），字段与取值按 `@deepseek-ai/dsh-llm` 的 `RetryPolicySchema`；`retryableCodes` 不写，沿用 DSH 默认（含 `RATE_LIMIT`，429 落在其中）。只影响 `wb-proxy`，其它 provider 不受影响。
 
 同一份 provider 字典会分别写进各 profile 的 `cordis.patch.yml`（或 legacy `settings.yaml`），因此 `_apply_dsh()` 为每个 profile 做深拷贝（`json.loads(json.dumps(...))`），避免共享可变子表。
 
@@ -86,7 +86,7 @@ ctx = {
 
 以新增一款名为 `aider` 的终端 AI 编码工具为例：
 
-### 第一步：在 `wb_agents.py` 编写配置路径与生成函数
+### 第一步：在 `yk_agents.py` 编写配置路径与生成函数
 
 ```python
 def _apply_aider(paths, ctx):
@@ -145,7 +145,7 @@ python tests/run_all.py
 
 ## 5. 文本级编辑器内部原理与规范
 
-`wb_agents.py` 内部实现了 4 类专用文本修改器，遵循保守写入原则：
+`yk_agents.py` 内部实现了 4 类专用文本修改器，遵循保守写入原则：
 
 ### 5.1 YAML 编辑器
 - `yaml_upsert_inline(text, key_path, value)`:
@@ -281,19 +281,19 @@ python tests/run_all.py
 
 ## 8. 命令行配置器（CLI）
 
-`wb_agents.py` 同时是可执行的配置器，供**客户端不在网关机器上**的场景使用（网关跑在服务器 / NAS / 路由器 / 容器，客户端在另一台电脑）。它不走网关的 `/agents/apply`（那条路只认回环、并拒绝容器部署），而是在客户端机器本地完成全部写入，只通过 HTTP 从网关读取模型表。
+`yk_agents.py` 同时是可执行的配置器，供**客户端不在网关机器上**的场景使用（网关跑在服务器 / NAS / 路由器 / 容器，客户端在另一台电脑）。它不走网关的 `/agents/apply`（那条路只认回环、并拒绝容器部署），而是在客户端机器本地完成全部写入，只通过 HTTP 从网关读取模型表。
 
 ### 8.1 命令一览
 
 ```bash
-python wb_agents.py list     [--home DIR] [--state-dir DIR] [--json]
-python wb_agents.py status   [--home DIR] [--state-dir DIR] [--json]
-python wb_agents.py apply    --client CLIENT --base-url URL [--key KEY] [--model MODEL]
+python yk_agents.py list     [--home DIR] [--state-dir DIR] [--json]
+python yk_agents.py status   [--home DIR] [--state-dir DIR] [--json]
+python yk_agents.py apply    --client CLIENT --base-url URL [--key KEY] [--model MODEL]
                              [--no-models] [--dry-run] [--home DIR] [--state-dir DIR] [--json]
-python wb_agents.py restore  --client CLIENT [--home DIR] [--state-dir DIR] [--json]
+python yk_agents.py restore  --client CLIENT [--home DIR] [--state-dir DIR] [--json]
 ```
 
-- **Key 解析顺序**：`--key` → 环境变量 `WB_PROXY_API_KEY` → 交互式 `getpass` 提示。提示仅在 stdin 与 stdout **都是终端**时出现：Windows 上 NUL 设备的 `isatty()` 也为真，而 `getpass` 会直接读 `CONIN$`——在被拉起、没有控制台的进程里会造成永久阻塞；非交互环境缺 Key 时直接报错退出（码 1）。
+- **Key 解析顺序**：`--key` → 环境变量 `YK_PROXY_API_KEY` → 交互式 `getpass` 提示。提示仅在 stdin 与 stdout **都是终端**时出现：Windows 上 NUL 设备的 `isatty()` 也为真，而 `getpass` 会直接读 `CONIN$`——在被拉起、没有控制台的进程里会造成永久阻塞；非交互环境缺 Key 时直接报错退出（码 1）。
 - **模型表**：默认（等价于 `--models-from-gateway`）带 Key 请求 `GET /v1/models`，为 OpenCode / DSH / Crush / ZCode 填入内嵌模型表，同时验证 Key。失败区分 401（Key 被拒）与其他错误；`--no-models` 完全跳过（也不校验 Key）。
 - **`--dry-run`**：调用 `plan()` 只构建「将要写入的内容」，不备份、不落盘、不写 state；打印的内容与真实写入逐字节一致（同一生成路径）。
 - **退出码**：`0` 成功；`1` 配置错误（`AgentConfigError`）；`2` 参数错误（argparse）。
@@ -310,7 +310,7 @@ python wb_agents.py restore  --client CLIENT [--home DIR] [--state-dir DIR] [--j
 
 `plan(client_id, base_url, api_key, model, models, home)` 是公开的纯函数：`integrate()` 先 `plan()` 得到全部目标文件内容，再执行「阶段一备份 + 阶段二两阶段写入」。CLI 的 dry-run 与真实写入因此不可能漂移。
 
-网关侧另提供 `GET /agents/cli`（免面板鉴权、无回环限制，内容为仓库内 `wb_agents.py` 原文，不含任何机密），方便远程机器一行 `curl` 取配置器。
+网关侧另提供 `GET /agents/cli`（免面板鉴权、无回环限制，内容为仓库内 `yk_agents.py` 原文，不含任何机密），方便远程机器一行 `curl` 取配置器。
 
 ### 8.3 备份语义的两条边界
 
@@ -325,7 +325,7 @@ python wb_agents.py restore  --client CLIENT [--home DIR] [--state-dir DIR] [--j
 
 ```bash
 # 1. 语法检查
-python -m py_compile wb_agents.py wb_proxy.py
+python -m py_compile yk_agents.py yk_proxy.py
 
 # 2. 智能体专项单元测试与契约测试
 python tests/_test_agents.py

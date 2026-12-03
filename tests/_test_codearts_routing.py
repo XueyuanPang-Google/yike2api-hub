@@ -1,6 +1,6 @@
 """单进程 CodeArts 路由：chat / responses / messages 与用量归因。
 
-假华为云上游 + 真 hub handler；不碰 WorkBuddy 账号池、不碰外网。
+假华为云上游 + 真 hub handler；不碰 Yike 账号池、不碰外网。
 """
 import json
 import os
@@ -19,13 +19,13 @@ from _isolated_dirs import isolated_data_dirs  # noqa: E402
 
 _TMP = isolated_data_dirs("wb-codearts-routing-")
 ACCOUNTS = os.environ["ACCOUNTS_DIR"]
-USAGE = os.environ["WB_PROXY_USAGE_DIR"]
+USAGE = os.environ["YK_PROXY_USAGE_DIR"]
 
-import wb_codearts as C  # noqa: E402
-import wb_pricing  # noqa: E402
-import wb_codearts_crypto as crypto  # noqa: E402
-import wb_proxy  # noqa: E402
-import wb_settings  # noqa: E402
+import yk_codearts as C  # noqa: E402
+import yk_pricing  # noqa: E402
+import yk_codearts_crypto as crypto  # noqa: E402
+import yk_proxy  # noqa: E402
+import yk_settings  # noqa: E402
 from _fake_codearts import start_server, stop_server  # noqa: E402
 
 PASS = FAIL = 0
@@ -73,7 +73,7 @@ class FakePool(object):
         return None
 
     def __getattr__(self, name):
-        raise AssertionError("WorkBuddy pool used: %s" % name)
+        raise AssertionError("Yike pool used: %s" % name)
 
 
 srv, base, state = start_server()
@@ -83,18 +83,18 @@ C.STS_HOST = base
 C.BENEFIT_HOST = base
 C.PORTAL_HOST = base + "/portal"
 
-hub = wb_proxy.GatewayServer(("127.0.0.1", 0), wb_proxy.Handler)
+hub = yk_proxy.GatewayServer(("127.0.0.1", 0), yk_proxy.Handler)
 threading.Thread(target=hub.serve_forever, daemon=True).start()
 HUB = "http://127.0.0.1:%d" % hub.server_address[1]
 
 try:
-    wb_proxy.POOL = FakePool()
-    wb_proxy.CURRENT_REALM = "intl"
-    wb_settings.set_enable_anthropic_messages(ACCOUNTS, True)
-    wb_settings.set_api_keys(ACCOUNTS, [{
+    yk_proxy.POOL = FakePool()
+    yk_proxy.CURRENT_REALM = "intl"
+    yk_settings.set_enable_anthropic_messages(ACCOUNTS, True)
+    yk_settings.set_api_keys(ACCOUNTS, [{
         "key": "hub-key-1234", "name": "test", "realm": "codearts",
     }])
-    wb_proxy.API_KEY = None
+    yk_proxy.API_KEY = None
     C.save_config(ACCOUNTS, {"enabled": True, "benefit_auto_claim": True})
     auth = {
         "user_id": "u1", "user_name": "账号一", "domain_id": "d1",
@@ -200,7 +200,7 @@ try:
           [r.get("cost_policy") for r in rows])
 
     print("== unpriced ==")
-    cost = wb_pricing.cost_for_row({
+    cost = yk_pricing.cost_for_row({
         "model": "deepseek-v4.1-flash", "cost_policy": "codearts:unpriced",
         "at": time.time(), "prompt_tokens": 10, "completion_tokens": 5,
     })
@@ -222,7 +222,7 @@ try:
           and any(isinstance(p, dict) and p.get("type") == "image_url"
                   and (p.get("image_url") or {}).get("url")
                   == "data:image/png;base64,abc" for p in content), content)
-    wb_settings.set_api_keys(ACCOUNTS, [
+    yk_settings.set_api_keys(ACCOUNTS, [
         {"key": "model-limit", "name": "model", "realm": "codearts", "models": ["other-model"]},
         {"key": "account-limit", "name": "account", "realm": "codearts", "accounts": ["other-uid"]},
         {"key": "allowed-account", "name": "allowed", "realm": "codearts", "accounts": ["u1"]},

@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="zh-CN" data-ui-language="__WB_UI_LANGUAGE__">
+<html lang="zh-CN" data-ui-language="__YK_UI_LANGUAGE__">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>WorkBuddy 控制台</title>
+<title>Yike 控制台</title>
 <!-- 首帧判定：必须留在 <head>、在任何页面内容之前同步执行。
      没有面板会话令牌（无痕 / 首次访问 / 已登出）→ 不动 markup 上的 display:flex，
      登录闸门随首帧一起出现，看板骨架不会被先画出来再盖住。
@@ -1842,7 +1842,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     material: {label:'Material', light:{"--bg":"#fefbff","--panel":"#ffffff","--panel2":"#f5eff7","--panel3":"#ece6f0","--line":"#cac4d0","--line-hover":"#b4aab8","--fg":"#1d1b20","--dim":"#5b5b66","--dim-light":"#767680","--accent":"#6750a4","--accent-hover":"#4f378b","--accent-soft":"#eaddff","--accent-selected-bg":"#e8def8","--accent2":"#006a60","--accent2-soft":"#ccfbee","--warn":"#7e5260","--bad":"#b3261e","--bad-soft":"#f9dedc","--think":"#5e5891","--think-soft":"#e5dffa","--shadow-sm":"0 1px 2px 0 rgba(29,27,32,.15)","--shadow":"0 1px 2px 0 rgba(29,27,32,.18),0 1px 3px 1px rgba(29,27,32,.10)","--shadow-md":"0 2px 4px -1px rgba(29,27,32,.12),0 4px 6px 1px rgba(29,27,32,.10)","--header-bg":"rgba(254,251,255,.94)","--hm0":"#e8def8","--hm1":"#d3c2f1","--hm2":"#b8a1ec","--hm3":"#9a82e3","--hm4":"#6750a4"}, dark:{"--bg":"#141218","--panel":"#211f26","--panel2":"#2b2930","--panel3":"#36343b","--line":"#49454f","--line-hover":"#5b5963","--fg":"#e6e1e5","--dim":"#c4c5d0","--dim-light":"#928f9a","--accent":"#d0bcff","--accent-hover":"#b9a4fa","--accent-soft":"rgba(208,188,255,.24)","--accent-selected-bg":"rgba(208,188,255,.30)","--accent2":"#4ecdb4","--accent2-soft":"rgba(78,205,180,.24)","--warn":"#f2b8b4","--bad":"#f2b8b4","--bad-soft":"rgba(242,184,180,.24)","--think":"#cfc4f7","--think-soft":"rgba(207,196,247,.18)","--shadow-sm":"0 1px 2px 0 rgba(0,0,0,.30)","--shadow":"0 1px 2px 0 rgba(0,0,0,.40),0 1px 3px 1px rgba(0,0,0,.30)","--shadow-md":"0 2px 4px -1px rgba(0,0,0,.45),0 4px 6px 1px rgba(0,0,0,.32)","--header-bg":"rgba(20,18,24,.88)","--hm0":"#2b2930","--hm1":"#332e44","--hm2":"#3d3460","--hm3":"#4d4080","--hm4":"#d0bcff"}},
     miuix: {label:'MiuiX', light:{"--bg":"#f6f7fa","--panel":"#ffffff","--panel2":"#eef0f4","--panel3":"#e2e6ee","--line":"#dde1e8","--line-hover":"#c9d0db","--fg":"#1f2024","--dim":"#5f6671","--dim-light":"#8c93a0","--accent":"#ff5c00","--accent-hover":"#ff7a33","--accent-soft":"rgba(255,92,0,.10)","--accent-selected-bg":"rgba(255,92,0,.18)","--accent2":"#07c160","--accent2-soft":"rgba(7,193,96,.12)","--warn":"#d48200","--bad":"#e53935","--bad-soft":"rgba(229,57,53,.10)","--think":"#7c4dff","--think-soft":"rgba(124,77,255,.10)","--shadow-sm":"0 1px 2px 0 rgba(31,32,36,.05)","--shadow":"0 2px 6px 0 rgba(31,32,36,.08)","--shadow-md":"0 6px 16px 0 rgba(31,32,36,.10)","--header-bg":"rgba(255,255,255,.85)","--hm0":"#ffece0","--hm1":"#ffd0b8","--hm2":"#ffb085","--hm3":"#ff8c4a","--hm4":"#ff5c00"}, dark:{"--bg":"#0e0f12","--panel":"#191b1f","--panel2":"#22252b","--panel3":"#2a2d34","--line":"#2e3239","--line-hover":"#3a3f48","--fg":"#f0f1f4","--dim":"#9aa0aa","--dim-light":"#7a8090","--accent":"#ff7a33","--accent-hover":"#ff9056","--accent-soft":"rgba(255,122,51,.18)","--accent-selected-bg":"rgba(255,122,51,.26)","--accent2":"#3ed984","--accent2-soft":"rgba(62,217,132,.20)","--warn":"#ffb852","--bad":"#ff6f6f","--bad-soft":"rgba(255,111,111,.16)","--think":"#a78bff","--think-soft":"rgba(167,139,255,.18)","--shadow-sm":"0 1px 2px 0 rgba(0,0,0,.40)","--shadow":"0 2px 6px 0 rgba(0,0,0,.55)","--shadow-md":"0 6px 18px 0 rgba(0,0,0,.60)","--header-bg":"rgba(14,15,18,.78)","--hm0":"#22252b","--hm1":"#332820","--hm2":"#4a2c20","--hm3":"#5c3220","--hm4":"#ff7a33"}}
   };
-  window.__WB_THEME_STYLES__ = THEME_STYLES;
+  window.__YK_THEME_STYLES__ = THEME_STYLES;
   var STYLE_GEOMETRY = {claude:12, alibaba:10, material:14, miuix:20};
   Object.keys(THEME_STYLES).forEach(function(id){
     ['light','dark'].forEach(function(mode){
@@ -2172,11 +2172,11 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     'OpenRouter 价估算：按该行（模型·区域·账号）的 token 消耗折算；按条件定价的模型（输入长度阈值或时段）按每条请求取档；单条请求实际用的策略、三档单价与匹配来源见「最近请求」里那条的悬停提示': 'OpenRouter estimate: converted from the token usage of this row (model · region · account); conditionally priced models (input-length thresholds or time windows) are tiered per request; the policy a single request actually used, its three unit prices and the match source are in the hover tip of that row in Recent requests',
     'OpenRouter 无对应': 'no OpenRouter match',
     'Token 消耗与推理指标透视': 'Token usage and reasoning metrics',
-    'WorkBuddy 独立桌面客户端 (WB)': 'WorkBuddy standalone desktop client (WB)',
-    'WorkBuddy 用量看板': 'WorkBuddy Usage Dashboard',
-    'WorkBuddy 网关': 'WorkBuddy Gateway',
-    'WorkBuddy 控制台': 'WorkBuddy Console',
-    'WorkBuddy 仓库': 'WorkBuddy repo',
+    'Yike 独立桌面客户端 (WB)': 'Yike standalone desktop client (WB)',
+    'Yike 用量看板': 'Yike Usage Dashboard',
+    'Yike 网关': 'Yike Gateway',
+    'Yike 控制台': 'Yike Console',
+    'Yike 仓库': 'Yike repo',
     '[task_runner] 正在启动全自动任务接取、事件上报与奖励领取流水...': '[task_runner] Starting the fully automatic task claiming, event reporting and reward claiming pipeline...',
     '] 吗？密钥会被抹掉且无法恢复；看板里它已经产生的历史用量仍会保留这个名字。': ']? The secret will be erased and cannot be recovered; the usage it already produced in the dashboard keeps this name.',
     '] 已保存': '] saved',
@@ -2304,8 +2304,8 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     '出口已更新': 'Exit updated',
     '出口更新失败:': 'Updating the exit failed:',
     '出口绑定': 'Exit binding',
-    '出站身份：WB = WorkBuddy 独立桌面客户端（默认），VSC = 官方 VSCode 插件，CLI = 官方 CodeBuddy CLI；三者对应不同的出站指纹与配额通道。': 'Outbound identity: WB = WorkBuddy standalone desktop client (default), VSC = official VSCode extension, CLI = official CodeBuddy CLI; the three use different outbound fingerprints and quota channels.',
-    '出站身份：默认 WorkBuddy 桌面端 (WB) / 官方 VSCode 插件 (VSC) / 官方 CodeBuddy CLI (CLI)': 'Outbound identity: default WorkBuddy desktop (WB) / official VSCode extension (VSC) / official CodeBuddy CLI (CLI)',
+    '出站身份：WB = Yike 独立桌面客户端（默认），VSC = 官方 VSCode 插件，CLI = 官方 CodeBuddy CLI；三者对应不同的出站指纹与配额通道。': 'Outbound identity: WB = Yike standalone desktop client (default), VSC = official VSCode extension, CLI = official CodeBuddy CLI; the three use different outbound fingerprints and quota channels.',
+    '出站身份：默认 Yike 桌面端 (WB) / 官方 VSCode 插件 (VSC) / 官方 CodeBuddy CLI (CLI)': 'Outbound identity: default Yike desktop (WB) / official VSCode extension (VSC) / official CodeBuddy CLI (CLI)',
     '出站身份：': 'Outbound identity:',
     '分配代理出口给未绑定账号': 'Assign proxy exits to unbound accounts',
     '一键分配代理': 'Assign proxy exits',
@@ -2483,7 +2483,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     '国际版': 'Global',
     '（国际版）': '(Global)',
     '国际版 (Global)': 'Global',
-    '国际版 (Global) · www.workbuddy.ai': 'Global · www.workbuddy.ai',
+    '国际版 (Global) · www.yike.ai': 'Global · www.yike.ai',
     '国际版每日活跃': 'Global daily activity',
     '国际版每日活跃打卡': 'Global daily activity check-in',
     // CodeArts 第三出口
@@ -2912,7 +2912,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     '设备 Token 文件': 'Device token file',
     '国内版桌面身份会随请求发送 X-Device-Token。这里只配置文件路径；面板只显示脱敏后的来源、长度与加载状态，token 本体不会返回浏览器。留空表示不读取文件。': 'The China desktop identity sends X-Device-Token with requests. Configure only the file path here; the panel shows the redacted source, length and load state, and never returns the token itself to the browser. Leave it blank to read no file.',
     'Token 文件路径': 'Token file path',
-    '例如 /etc/workbuddy/device-token': 'e.g. /etc/workbuddy/device-token',
+    '例如 /etc/yike/device-token': 'e.g. /etc/yike/device-token',
     '保存路径': 'Save path',
     '重新加载': 'Reload',
     '(未配置)': '(not configured)',
@@ -2931,7 +2931,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     '设备 token 未加载，请检查文件路径和内容': 'Device token was not loaded; check the file path and contents',
     '重新加载失败: ': 'Reload failed: ',
     '桌面 chat 兼容头': 'Desktop chat compatibility headers',
-    '开启后桌面 chat 使用 SDK 兼容请求头，并在当前用户消息中补充会话字段。默认关闭。环境变量 WB_DESKTOP_CHAT_COMPAT 设置后会覆盖这里的值。': 'Enables SDK-compatible headers and adds conversation fields to the current user message for desktop chat. Off by default. The WB_DESKTOP_CHAT_COMPAT environment variable overrides this setting.',
+    '开启后桌面 chat 使用 SDK 兼容请求头，并在当前用户消息中补充会话字段。默认关闭。环境变量 YK_DESKTOP_CHAT_COMPAT 设置后会覆盖这里的值。': 'Enables SDK-compatible headers and adds conversation fields to the current user message for desktop chat. Off by default. The YK_DESKTOP_CHAT_COMPAT environment variable overrides this setting.',
     '启用桌面 chat 兼容头': 'Enable desktop chat compatibility headers',
     '(默认关闭)': '(off by default)',
     '已启用：桌面 chat 兼容头': 'Enabled: desktop chat compatibility headers',
@@ -3101,10 +3101,10 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     '次异常拦截': 'errors blocked',
     '次日 00:00 刷新': 'Resets at 00:00 the next day',
     '正在向 copilot.tencent.com (国内版) 申请授权...': 'Requesting authorization from copilot.tencent.com (China)...',
-    '正在向 www.workbuddy.ai (国际版) 申请授权...': 'Requesting authorization from www.workbuddy.ai (Global)...',
+    '正在向 www.yike.ai (国际版) 申请授权...': 'Requesting authorization from www.yike.ai (Global)...',
     '正在向上游同步最新积分与权益包明细…': 'Syncing the latest credits and package details from upstream...',
     '正在打开文件…': 'Opening the file...',
-    '正在扫描 WorkBuddy.exe 内存…': 'Scanning WorkBuddy.exe memory...',
+    '正在扫描 Yike.exe 内存…': 'Scanning Yike.exe memory...',
     '正在拉取...': 'Fetching...',
     '正在拉取网关日志...': 'Fetching gateway logs...',
     '正在检测…': 'Detecting...',
@@ -3183,7 +3183,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     '消费倍率': 'Rate',
     '消费倍率 / 优惠': 'Rate / discount',
     '深色': 'Dark',
-    '添加 WorkBuddy 账号 (OAuth 授权)': 'Add a WorkBuddy account (OAuth)',
+    '添加 Yike 账号 (OAuth 授权)': 'Add a Yike account (OAuth)',
     '清空': 'Clear',
     '清空失败:': 'Clear failed:',
     '清空所有日志': 'Clear all logs',
@@ -3410,9 +3410,9 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     '请求成功率（国际版）': 'Request success rate (Global)',
     '请求数': 'Requests',
     '请求次数': 'Requests',
-    '请确认 WorkBuddy 桌面客户端正在运行并已登录；': 'Make sure the WorkBuddy desktop client is running and signed in;',
+    '请确认 Yike 桌面客户端正在运行并已登录；': 'Make sure the Yike desktop client is running and signed in;',
     '请确认后端代理服务已重启以加载新代码': 'Restart the backend proxy service to load the new code',
-    '请确认已安装并登录 WorkBuddy 客户端后点「重新扫描」。': 'Make sure the WorkBuddy client is installed and signed in, then click Rescan.',
+    '请确认已安装并登录 Yike 客户端后点「重新扫描」。': 'Make sure the Yike client is installed and signed in, then click Rescan.',
     '请输入面板密码': 'Enter the panel password',
     '请输入面板访问密码': 'Enter the panel access password',
     '读取失败:': 'Read failed:',
@@ -3732,9 +3732,9 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     "Key 维度只从本次升级之后开始记录：更早的请求没有这个字段，会一直留在「(切换前)」里且不会再增长。": "Key 維度只從本次升級之後開始記錄：更早的請求沒有這個欄位，會一直留在「(切換前)」裡且不會再增長。",
     "OpenRouter 价估算：按 OpenRouter 公布的模型价折算，覆盖该账号在所选区间内的请求；按条件定价的模型（输入长度阈值或时段）按每条请求取档；单条请求实际用的策略、三档单价与匹配来源见「最近请求」里那条的悬停提示": "OpenRouter 價估算：按 OpenRouter 公佈的模型價折算，覆蓋該帳號在所選區間內的請求；按條件定價的模型（輸入長度閾值或時段）按每條請求取檔；單條請求實際用的策略、三檔單價與匹配來源見「最近請求」裡那條的懸停提示",
     "OpenRouter 价估算：按该行（模型·区域·账号）的 token 消耗折算；按条件定价的模型（输入长度阈值或时段）按每条请求取档；单条请求实际用的策略、三档单价与匹配来源见「最近请求」里那条的悬停提示": "OpenRouter 價估算：按該行（模型·區域·帳號）的 token 消耗折算；按條件定價的模型（輸入長度閾值或時段）按每條請求取檔；單條請求實際用的策略、三檔單價與匹配來源見「最近請求」裡那條的懸停提示",
-    "WorkBuddy 网关看板": "WorkBuddy 閘道看板",
-    "WorkBuddy 控制台": "WorkBuddy 控制台",
-    "WorkBuddy 仓库": "WorkBuddy 倉庫",
+    "Yike 网关看板": "Yike 閘道看板",
+    "Yike 控制台": "Yike 控制台",
+    "Yike 仓库": "Yike 倉庫",
     "[task_runner] 正在启动全自动任务接取、事件上报与奖励领取流水...": "[task_runner] 正在啟動全自動任務接取、事件上報與獎勵領取流水...",
     "] 吗？密钥会被抹掉且无法恢复；看板里它已经产生的历史用量仍会保留这个名字。": "] 嗎？金鑰會被抹掉且無法恢復；看板裡它已經產生的歷史用量仍會保留這個名字。",
     "] 已保存": "] 已儲存",
@@ -3792,8 +3792,8 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     "全部账号": "全部帳號",
     "内置": "內建",
     "出口绑定": "出口繫結",
-    "出站身份：WB = WorkBuddy 独立桌面客户端（默认），VSC = 官方 VSCode 插件，CLI = 官方 CodeBuddy CLI；三者对应不同的出站指纹与配额通道。": "出站身份：WB = WorkBuddy 獨立桌面客戶端（預設），VSC = 官方 VSCode 外掛，CLI = 官方 CodeBuddy CLI；三者對應不同的出站指紋與配額通道。",
-    "出站身份：默认 WorkBuddy 桌面端 (WB) / 官方 VSCode 插件 (VSC) / 官方 CodeBuddy CLI (CLI)": "出站身份：預設 WorkBuddy 桌面端 (WB) / 官方 VSCode 外掛 (VSC) / 官方 CodeBuddy CLI (CLI)",
+    "出站身份：WB = Yike 独立桌面客户端（默认），VSC = 官方 VSCode 插件，CLI = 官方 CodeBuddy CLI；三者对应不同的出站指纹与配额通道。": "出站身份：WB = Yike 獨立桌面客戶端（預設），VSC = 官方 VSCode 外掛，CLI = 官方 CodeBuddy CLI；三者對應不同的出站指紋與配額通道。",
+    "出站身份：默认 Yike 桌面端 (WB) / 官方 VSCode 插件 (VSC) / 官方 CodeBuddy CLI (CLI)": "出站身份：預設 Yike 桌面端 (WB) / 官方 VSCode 外掛 (VSC) / 官方 CodeBuddy CLI (CLI)",
     "出站身份：": "出站身份：",
     "分配代理出口给未绑定账号": "分配代理出口給未繫結帳號",
     "一键分配代理": "一鍵分配代理",
@@ -4034,7 +4034,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     "模型性能指标与用量一览": "模型效能指標與用量一覽",
     "次日 00:00 刷新": "次日 00:00 重新整理",
     "正在打开文件…": "正在開啟檔案…",
-    "正在扫描 WorkBuddy.exe 内存…": "正在掃描 WorkBuddy.exe 記憶體…",
+    "正在扫描 Yike.exe 内存…": "正在掃描 Yike.exe 記憶體…",
     "正在拉取网关日志...": "正在拉取閘道日誌...",
     "正在检测本机桌面客户端账号…": "正在檢測本機桌面客戶端帳號…",
     "正在申请授权登录链接…": "正在申請授權登入連結…",
@@ -4044,7 +4044,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     "Buddy 加油站签到": "Buddy 加油站簽到",
     "本期 Buddy 加油站活动": "本期 Buddy 加油站活動",
     "当前连续登录天数": "目前連續登入天數",
-    "WorkBuddy 成长计划": "WorkBuddy 成長計劃",
+    "Yike 成长计划": "Yike 成長計劃",
     "每日签到:": "每日簽到:",
     "每日签到: ": "每日簽到: ",
     "每账号每日上限（token）": "每帳號每日上限（token）",
@@ -4056,7 +4056,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     "注意：开启后网关会主动出网抓取模型给出的 URL（字面私网地址与解析进内网的域名都会被挡），且每轮代跑都会多跑一次上游、多消耗该账号的额度；某个搜寻引擎被限流时会自动轮换到下一家，全部不可用才把明确错误交给模型。": "注意：開啟後閘道會主動出網抓取模型給出的 URL（字面私網地址與解析進內網的網域都會被擋），且每輪代跑都會多跑一次上游、多消耗該帳號的額度；某個搜尋引擎被限流時會自動輪換到下一家，全部不可用才把明確錯誤交給模型。",
     "测试通过 (": "測試透過 (",
     "浏览器拒绝了复制操作": "瀏覽器拒絕了複製操作",
-    "添加 WorkBuddy 账号 (OAuth 授权)": "新增 WorkBuddy 帳號 (OAuth 授權)",
+    "添加 Yike 账号 (OAuth 授权)": "新增 Yike 帳號 (OAuth 授權)",
     "清空所有日志": "清空所有日誌",
     "点击上方链接在浏览器里完成登录授权。登录完成后本窗口会自动检测并完成入池。": "點選上方連結在瀏覽器裡完成登入授權。登入完成後本視窗會自動檢測並完成入池。",
     "按此列排序（再点一次反向）": "依此欄排序（再點一次反向）",
@@ -4149,9 +4149,9 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     "请填 0 或正整数（留空 = 继承全局）": "請填 0 或正整數（留空 = 繼承全域性）",
     "请填写 0 或正数（分钟）": "請填寫 0 或正數（分鐘）",
     "请填写当前密码和新密码": "請填寫目前密碼和新密碼",
-    "请确认 WorkBuddy 桌面客户端正在运行并已登录；": "請確認 WorkBuddy 桌面客戶端正在執行並已登入；",
+    "请确认 Yike 桌面客户端正在运行并已登录；": "請確認 Yike 桌面客戶端正在執行並已登入；",
     "请确认后端代理服务已重启以加载新代码": "請確認後端代理服務已重啟以載入新程式碼",
-    "请确认已安装并登录 WorkBuddy 客户端后点「重新扫描」。": "請確認已安裝並登入 WorkBuddy 客戶端後點「重新掃描」。",
+    "请确认已安装并登录 Yike 客户端后点「重新扫描」。": "請確認已安裝並登入 Yike 客戶端後點「重新掃描」。",
     "读取设置失败:": "讀取設定失敗:",
     "读取设置失败: ": "讀取設定失敗: ",
     "正在校验 ": "正在校驗 ",
@@ -4299,7 +4299,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     "设备 Token 文件": "裝置 Token 檔案",
     "国内版桌面身份会随请求发送 X-Device-Token。这里只配置文件路径；面板只显示脱敏后的来源、长度与加载状态，token 本体不会返回浏览器。留空表示不读取文件。": "國內版桌面身分會隨請求傳送 X-Device-Token。這裡只設定檔案路徑；面板只顯示去識別化後的來源、長度與載入狀態，token 本體不會回傳瀏覽器。留空表示不讀取檔案。",
     "Token 文件路径": "Token 檔案路徑",
-    "例如 /etc/workbuddy/device-token": "例如 /etc/workbuddy/device-token",
+    "例如 /etc/yike/device-token": "例如 /etc/yike/device-token",
     "保存路径": "儲存路徑",
     "重新加载": "重新載入",
     "(未配置)": "(未設定)",
@@ -4318,7 +4318,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     "设备 token 未加载，请检查文件路径和内容": "裝置 token 未載入，請檢查檔案路徑和內容",
     "重新加载失败: ": "重新載入失敗: ",
     "桌面 chat 兼容头": "桌面 chat 相容標頭",
-    "开启后桌面 chat 使用 SDK 兼容请求头，并在当前用户消息中补充会话字段。默认关闭。环境变量 WB_DESKTOP_CHAT_COMPAT 设置后会覆盖这里的值。": "開啟後桌面 chat 使用 SDK 相容請求標頭，並在目前使用者訊息中補充會話欄位。預設關閉。環境變數 WB_DESKTOP_CHAT_COMPAT 設定後會覆蓋這裡的值。",
+    "开启后桌面 chat 使用 SDK 兼容请求头，并在当前用户消息中补充会话字段。默认关闭。环境变量 YK_DESKTOP_CHAT_COMPAT 设置后会覆盖这里的值。": "開啟後桌面 chat 使用 SDK 相容請求標頭，並在目前使用者訊息中補充會話欄位。預設關閉。環境變數 YK_DESKTOP_CHAT_COMPAT 設定後會覆蓋這裡的值。",
     "启用桌面 chat 兼容头": "啟用桌面 chat 相容標頭",
     "(默认关闭)": "(預設關閉)",
     "已启用：桌面 chat 兼容头": "已啟用：桌面 chat 相容標頭",
@@ -4816,7 +4816,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     if(evt){ evt.preventDefault(); evt.stopPropagation(); }
     setLang(lang === 'zh' ? 'zh-Hant' : (lang === 'zh-Hant' ? 'en' : 'zh'));
   };
-  window.WB_I18N = {
+  window.YK_I18N = {
     translate: translate,
     translateHant: translateHant,
     current: function(){ return lang; },
@@ -5341,15 +5341,15 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
 <body>
 <header>
   <div class="header-left" style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
-    <h1 id="classicTitle"><span class="dot" id="statusDot"></span>WorkBuddy 网关</h1>
+    <h1 id="classicTitle"><span class="dot" id="statusDot"></span>Yike 网关</h1>
     <button type="button" class="console-mobile-menu" id="btnConsoleNav" onclick="toggleConsoleNav()" aria-label="打开功能导航" aria-controls="consoleSidebar" aria-expanded="false">☰</button>
     <div class="console-product">
       <span class="console-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span class="console-wordmark">WorkBuddy<span>API HUB</span></span>
+      <span class="console-wordmark">Yike<span>API HUB</span></span>
     </div>
     <div class="console-service"><span id="consoleStatusSlot"></span><span>本地网关</span><span class="console-port" id="consolePort">8788</span></div>
-    <a class="gh-link" href="https://github.com/ardeyouxipianyi/workbuddy2api-hub" target="_blank" rel="noopener noreferrer"
-       title="查看 WorkBuddy 项目仓库" aria-label="WorkBuddy 项目仓库">
+    <a class="gh-link" href="https://github.com/ardeyouxipianyi/yike2api-hub" target="_blank" rel="noopener noreferrer"
+       title="查看 Yike 项目仓库" aria-label="Yike 项目仓库">
       <svg viewBox="0 0 16 16" aria-hidden="true">
         <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
       </svg>
@@ -5437,7 +5437,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
      align-items:center;justify-content:center;padding:20px;background:var(--bg)">
   <div style="width:min(380px,100%);background:var(--panel);border:1px solid var(--line);
               border-radius:14px;padding:26px 24px;box-shadow:0 10px 30px rgba(15,23,42,.12)">
-    <div style="font-size:16px;font-weight:700;margin-bottom:6px">WorkBuddy</div>
+    <div style="font-size:16px;font-weight:700;margin-bottom:6px">Yike</div>
     <div style="font-size:12px;color:var(--dim);margin-bottom:18px">请输入面板访问密码</div>
     <input id="panelPwdInput" type="password" placeholder="面板密码" autocomplete="current-password"
            onkeydown="if(event.key==='Enter') submitPanelLogin()"
@@ -5462,7 +5462,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
   <aside id="nextSidebar" aria-label="主导航">
     <div class="next-brand">
       <div class="next-brand-mark">W</div>
-      <div class="next-brand-text"><b>WorkBuddy</b><span>gateway console</span></div>
+      <div class="next-brand-text"><b>Yike</b><span>gateway console</span></div>
     </div>
     <div class="next-nav-label">工作台</div>
     <nav class="next-nav" id="nextNav">
@@ -5504,9 +5504,9 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
       </button>
     </nav>
     <div class="next-sidebar-foot">
-      <a class="next-side-link" href="https://github.com/ardeyouxipianyi/workbuddy2api-hub" target="_blank" rel="noopener noreferrer">
+      <a class="next-side-link" href="https://github.com/ardeyouxipianyi/yike2api-hub" target="_blank" rel="noopener noreferrer">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
-        WorkBuddy 仓库
+        Yike 仓库
       </a>
       <button type="button" class="next-side-link" onclick="toggleConsoleWindow()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 9l3 3-3 3M12.5 15H17"/></svg>
@@ -5583,7 +5583,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
 </aside>
 <main>
   <div class="console-contextbar">
-    <div><span class="console-context-root">WorkBuddy API Hub</span><span class="console-context-sep">/</span><span id="consoleCurrentPage">运行概览</span></div>
+    <div><span class="console-context-root">Yike API Hub</span><span class="console-context-sep">/</span><span id="consoleCurrentPage">运行概览</span></div>
     <div class="console-context-actions"><span id="consoleRefreshState">自动刷新</span><button type="button" class="sec mini" onclick="refresh()" title="立即刷新当前数据">刷新数据</button></div>
   </div>
   <div id="pageOverview" class="main-page">
@@ -5599,7 +5599,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
     <div id="tabIntl" class="realm-card active" onclick="switchViewRealm('intl')">
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">
         <span class="realm-badge-intl">国际版 (Global)</span>
-        <span class="mono" style="font-size:11px;color:var(--dim)">www.workbuddy.ai</span>
+        <span class="mono" style="font-size:11px;color:var(--dim)">www.yike.ai</span>
         <span id="tabIntlDefaultBadge" class="badge ok mini" style="font-weight:600;display:none">默认出口</span>
         <span id="tabIntlViewBadge" class="badge s mini" style="display:inline-block">当前视图</span>
       </div>
@@ -5681,7 +5681,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
       </div>
     </div>
   </div>
-  <!-- CodeArts 视图的统计条：WorkBuddy 的积分/调度口径不适用，单独一块。 -->
+  <!-- CodeArts 视图的统计条：Yike 的积分/调度口径不适用，单独一块。 -->
   <div id="codeartsSummary" style="display:none;margin-bottom:18px">
     <div class="cards" id="codeartsCards"></div>
   </div>
@@ -5838,7 +5838,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
     </div>
     <div id="codeartsAccounts"></div>
   </section>
-  <section id="workbuddyAccountsSection">
+  <section id="yikeAccountsSection">
     <h2 title="多个账号按会话粘性 + 轮询使用；某个账号被上游拒绝时自动切到下一个">
       <!-- 折叠开关：真按钮，所以键盘可达；aria-expanded、chevron
            方向与正文可见性三者永远同步。标题与计数留在正文之外，收起时仍可见。 -->
@@ -5886,7 +5886,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
     <div class="tb-group">
     <!-- 桌面客户端自 2026-09-24 起把 token 改成加密存储（$wbEncrypted 信封）。
          网关现在会从正在运行的桌面端进程内存里回收静态密钥来解密（只读、密钥
-         只留在内存里，实现见 wb_atrest.py），所以这个入口重新放出来。 -->
+         只留在内存里，实现见 yk_atrest.py），所以这个入口重新放出来。 -->
     <button class="sec" id="btnScanDesktop" onclick="scanDesktop(this)">扫描桌面客户端</button>
     <!-- 活动记录入口：只读 GET /activity/history，账号区自己的控件，不另开页面。 -->
     <button class="sec" onclick="openActivityHistory()">签到记录</button>
@@ -5926,7 +5926,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
 
   <!-- 当前禁用总览：把散落在账号卡片上的停用/限流状态汇总成一张表。
        数据全部取自 /accounts（window.ACCOUNTS），不额外发请求。 -->
-  <section id="workbuddyDisabledSection">
+  <section id="yikeDisabledSection">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
       <h2 style="margin:0">当前禁用<em id="disabledRealmTag" style="color:var(--dim);font-weight:500"></em><em id="disabledCount"></em></h2>
       <div class="legend" style="margin:0"><span>「账号封禁」需官方申诉；「上游限流」到点自动恢复；「本地停用」需手动启用；「日限额」次日零点恢复</span></div>
@@ -5934,10 +5934,10 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
     <div id="disabledList"></div>
   </section>
 
-  <!-- 签到与活跃记录：读 wb_activity.py 落下的结构化历史（GET /activity/history），
+  <!-- 签到与活跃记录：读 yk_activity.py 落下的结构化历史（GET /activity/history），
        一行一次真实尝试。筛选全部由服务端做（range/task/result/uid/limit），前端
        只拼查询串与渲染，免得两处各写一份筛选规则再慢慢跑偏。 -->
-  <section id="workbuddyActivitySection">
+  <section id="yikeActivitySection">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
       <h2 style="margin:0">签到与活跃记录 <em id="activityCount"></em></h2>
       <div style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -6056,10 +6056,10 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
           <div class="k">已获取福利总积分</div>
           <div class="v" id="cnTotalGranted" style="color:var(--accent)">-</div>
         </div>
-        <div class="card" title="WorkBuddy 成长计划连续登录活跃天数；达到 7/14/28 天可兑换连登奖励">
+        <div class="card" title="Yike 成长计划连续登录活跃天数；达到 7/14/28 天可兑换连登奖励">
           <div class="k">当前连续登录天数</div>
           <div class="v" id="stkDays" style="color:var(--accent2)">-</div>
-          <div style="font-size:11px;color:var(--dim);margin-top:4px">WorkBuddy 成长计划</div>
+          <div style="font-size:11px;color:var(--dim);margin-top:4px">Yike 成长计划</div>
         </div>
         <div class="card">
           <div class="k">补签卡余额</div>
@@ -6788,7 +6788,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
           <div>
             <h2 style="margin:0">模型价格估算 <em id="setPricingEnabledState"></em></h2>
             <div style="font-size:12px;color:var(--dim);margin-top:4px">
-              按 OpenRouter 上同名模型的价格，把每条请求的 token 折算成人民币，供面板的「OpenRouter 价估算」列与「API 等价花费」卡片使用。OpenRouter 的模型级价取的是 top provider 的价，多 provider 模型通常接近最低档，因此这是参考价，不等于 WorkBuddy 官方价或结算价。<b>默认开启</b>；关闭后不再向 OpenRouter 取价，也不再折算任何金额，相关列、卡片与取价控件一并隐藏（只留这个开关）。<b>重新打开会补算关闭期间的请求</b>：那段请求按之后第一次取到的价折算并标 <code>*</code>，所以关掉再打开不会丢数。
+              按 OpenRouter 上同名模型的价格，把每条请求的 token 折算成人民币，供面板的「OpenRouter 价估算」列与「API 等价花费」卡片使用。OpenRouter 的模型级价取的是 top provider 的价，多 provider 模型通常接近最低档，因此这是参考价，不等于 Yike 官方价或结算价。<b>默认开启</b>；关闭后不再向 OpenRouter 取价，也不再折算任何金额，相关列、卡片与取价控件一并隐藏（只留这个开关）。<b>重新打开会补算关闭期间的请求</b>：那段请求按之后第一次取到的价折算并标 <code>*</code>，所以关掉再打开不会丢数。
             </div>
             <div id="pricingOffNote" style="display:none;font-size:12px;color:var(--dim);margin-top:4px">
               价估算已关闭：不再取价、不再折算金额，价格列与「API 等价花费」卡片一并隐藏；重新打开后会补算关闭期间的请求。
@@ -6996,10 +6996,10 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
         <div id="identityVersionSummary" style="font-size:12px;color:var(--dim);line-height:1.9"></div>
         <div id="identityVersionEditor" style="display:none;margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:10px">
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px">
-            <label style="font-size:12px;color:var(--dim)">WorkBuddy 国际版
+            <label style="font-size:12px;color:var(--dim)">Yike 国际版
               <input id="setIdentityVerDesktopIntl" type="text" style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:inherit;color:var(--fg)">
             </label>
-            <label style="font-size:12px;color:var(--dim)">WorkBuddy 国内版
+            <label style="font-size:12px;color:var(--dim)">Yike 国内版
               <input id="setIdentityVerDesktopCn" type="text" style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:inherit;color:var(--fg)">
             </label>
             <label style="font-size:12px;color:var(--dim)">桌面端内置 CLI
@@ -7043,7 +7043,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
             <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim);flex:1;min-width:280px">
               Token 文件路径
-              <input id="setDeviceTokenFile" type="text" placeholder="例如 /etc/workbuddy/device-token"
+              <input id="setDeviceTokenFile" type="text" placeholder="例如 /etc/yike/device-token"
                      style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--fg);font:inherit">
             </label>
             <button onclick="saveDeviceTokenFile(this)">保存路径</button>
@@ -7057,7 +7057,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
           <div>
             <h2 style="margin:0">桌面 chat 兼容头 <em id="setDesktopChatCompatState"></em></h2>
             <div style="font-size:12px;color:var(--dim);margin-top:4px">
-              开启后桌面 chat 使用 SDK 兼容请求头，并在当前用户消息中补充会话字段。默认关闭。环境变量 WB_DESKTOP_CHAT_COMPAT 设置后会覆盖这里的值。
+              开启后桌面 chat 使用 SDK 兼容请求头，并在当前用户消息中补充会话字段。默认关闭。环境变量 YK_DESKTOP_CHAT_COMPAT 设置后会覆盖这里的值。
             </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
@@ -7618,7 +7618,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
         <h2>运行信息</h2>
       <table>
         <tbody>
-          <tr><td>项目</td><td class="mono" id="setProject">WorkBuddy</td></tr>
+          <tr><td>项目</td><td class="mono" id="setProject">Yike</td></tr>
           <tr><td>当前版本</td><td class="mono" id="setVersion">-</td></tr>
           <tr><td>更新源</td><td class="mono" id="setUpdateRepo">-</td></tr>
           <tr><td>账号存储目录</td><td class="mono" id="setAccountsDir">-</td></tr>
@@ -7854,7 +7854,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
 <div class="modal-mask" id="loginModal">
   <div class="modal" role="dialog" aria-modal="true">
     <div class="modal-hd">
-      <h2>添加 WorkBuddy 账号 (OAuth 授权)</h2>
+      <h2>添加 Yike 账号 (OAuth 授权)</h2>
       <button class="modal-x" onclick="closeLogin()" aria-label="关闭">×</button>
     </div>
     <div class="modal-bd">
@@ -7867,7 +7867,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
           </label>
           <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px">
             <input type="radio" name="loginRealm" value="intl" id="radioIntl" onchange="switchLoginRealm(this.value)">
-            <span><b>国际版</b> (www.workbuddy.ai)</span>
+            <span><b>国际版</b> (www.yike.ai)</span>
           </label>
         </div>
       </div>
@@ -8220,7 +8220,7 @@ async function triggerLoginForSelectedRealm(){
   if(s3) s3.className = "step";
 
   const s1Text = document.getElementById("step1Text");
-  if(s1Text) s1Text.textContent = isCn ? "正在向 copilot.tencent.com (国内版) 申请授权..." : "正在向 www.workbuddy.ai (国际版) 申请授权...";
+  if(s1Text) s1Text.textContent = isCn ? "正在向 copilot.tencent.com (国内版) 申请授权..." : "正在向 www.yike.ai (国际版) 申请授权...";
 
   try{
     const proxySel = document.getElementById("loginProxySlot");
@@ -8359,7 +8359,7 @@ function updateUI(){
       : (isCnGw ? "var(--bad)" : "#5b3fa0");
   }
   const ep = document.getElementById("activeEndpoint");
-  if(ep) ep.textContent = isIntlGw ? "https://www.workbuddy.ai/v2"
+  if(ep) ep.textContent = isIntlGw ? "https://www.yike.ai/v2"
     : (isCnGw ? "https://copilot.tencent.com/v2"
               : ((window.CODEARTS_OVERVIEW || {}).base_url || "华为云 CodeArts"));
 
@@ -8476,9 +8476,9 @@ function updateUI(){
     catch(e) { elCaHost.textContent = ca.base_url; }
   }
 
-  // CodeArts 视图隐藏 WorkBuddy 专属区块，避免把两套账号/积分读混。
-  ["workbuddyAccountsSection", "workbuddyDisabledSection",
-   "workbuddyActivitySection"].forEach(function(id){
+  // CodeArts 视图隐藏 Yike 专属区块，避免把两套账号/积分读混。
+  ["yikeAccountsSection", "yikeDisabledSection",
+   "yikeActivitySection"].forEach(function(id){
     const el = document.getElementById(id);
     if(el) el.style.display = isCodeartsView ? "none" : "";
   });
@@ -8508,7 +8508,7 @@ async function switchViewRealm(r){
   RECENT_PAGE = 1;
   window.updateUI();
   if(r === "codearts"){
-    // CodeArts 没有 WorkBuddy 的账号池/成长任务/调度器，别拿空数据去刷那些接口。
+    // CodeArts 没有 Yike 的账号池/成长任务/调度器，别拿空数据去刷那些接口。
     await Promise.all([loadCodeartsOverview(true), loadModels(),
                        loadAnalytics(), refresh()]);
     return;
@@ -9183,7 +9183,7 @@ function applyModelPickAction(kind){
 // 清单来源横幅：把「通过 API 获取的最新数据」和「项目默认/缓存文件数据」在
 // 视觉上分清楚——非 API 来源给黄色警示（模型、倍率数据可能不一致），API 来源
 // 给绿色状态条并附刷新时间。数据由 /v1/models 响应的 catalog 字段驱动（见
-// wb_proxy.catalog_meta）；旧版服务端没有该字段时如实提示。
+// yk_proxy.catalog_meta）；旧版服务端没有该字段时如实提示。
 const CATALOG_SOURCE_ORIGIN = {
   remote:   '上游 API · /v3/config',
   endpoint: '上游 API · /v1/models 端点',
@@ -11278,7 +11278,7 @@ function closeActivityHistory(){
   if(mask) mask.style.display = 'none';
 }
 
-// 账号的手动调度权重提示：与 wb_accounts._pick_weighted_first 的行为一一对应。
+// 账号的手动调度权重提示：与 yk_accounts._pick_weighted_first 的行为一一对应。
 const WEIGHT_TIP = '权重 >1 的账号优先接单，多个高权重账号按权重比分流量；它们都接不了单时其他账号照常顶上。已开始的会话保持粘性不换号，权重对新会话生效。1 = 不干预，临期积分优先等自动规则照旧。';
 
 function accountRow(a){
@@ -11357,7 +11357,7 @@ function accountRow(a){
     }
   }
   // 账号档位（#505）读自上游计费摘要，包名原样显示（国际版 Free、国内版体验版），
-  // 与 workbuddy 官方叫法一致，不自造「免费 / 付费」标签。tier 为空 = 还没读过，
+  // 与 yike 官方叫法一致，不自造「免费 / 付费」标签。tier 为空 = 还没读过，
   // 那是「未知」而不是免费，所以不画任何胶囊（企业号与被封禁的号也是空）。
   //
   // 位置放在「版本」格里、区域徽章的正下方：这一格只有一枚区域徽章（实测 76px
@@ -11479,8 +11479,8 @@ function accountRow(a){
     +   '</div>'
     +   '<div class="acct-actions-row">'
     +     '<span class="id-btn-label">出站身份：</span>'
-    +     '<div class="id-btn-group" title="出站身份：WB = WorkBuddy 独立桌面客户端（默认），VSC = 官方 VSCode 插件，CLI = 官方 CodeBuddy CLI；三者对应不同的出站指纹与配额通道。">'
-    +       '<button class="id-btn' + ((!a.product || a.product === 'workbuddy') ? ' active' : '') + '" onclick="setAccountProduct(&quot;' + uidAttr + '&quot;, &quot;workbuddy&quot;, this)">WB</button>'
+    +     '<div class="id-btn-group" title="出站身份：WB = Yike 独立桌面客户端（默认），VSC = 官方 VSCode 插件，CLI = 官方 CodeBuddy CLI；三者对应不同的出站指纹与配额通道。">'
+    +       '<button class="id-btn' + ((!a.product || a.product === 'yike') ? ' active' : '') + '" onclick="setAccountProduct(&quot;' + uidAttr + '&quot;, &quot;yike&quot;, this)">WB</button>'
     +       '<button class="id-btn' + (a.product === 'vscode' ? ' active' : '') + '" onclick="setAccountProduct(&quot;' + uidAttr + '&quot;, &quot;vscode&quot;, this)">VSC</button>'
     +       '<button class="id-btn' + (a.product === 'cli' ? ' active' : '') + '" onclick="setAccountProduct(&quot;' + uidAttr + '&quot;, &quot;cli&quot;, this)">CLI</button>'
     +     '</div>'
@@ -11729,7 +11729,7 @@ function disabledRows(){
     const detail = a.lastErrorDetail || '';
     if(a.accountBanned){
       rows.push({who, realm, scope: '账号', kind: '账号封禁', detail,
-                 reason: '上游已封禁该账号（403 / code 11140）；停止换号重试，请按 WorkBuddy 官方渠道申诉，解封后手动启用',
+                 reason: '上游已封禁该账号（403 / code 11140）；停止换号重试，请按 Yike 官方渠道申诉，解封后手动启用',
                  until: '—（需手动启用）', manual: true});
     } else if(!a.enabled){
       rows.push({who, realm, scope: '账号', kind: '本地停用', manual: true,
@@ -11837,7 +11837,7 @@ function renderDisabled(){
 }
 
 /* ---- 签到与活跃记录（GET /activity/history，issue #176）----
-   国内版签到与国际版每日活跃的每一次真实尝试，都由 wb_activity.py 落成一行：
+   国内版签到与国际版每日活跃的每一次真实尝试，都由 yk_activity.py 落成一行：
    时间 / uid / 昵称 / 区域 / 任务 / 触发来源 / 结果 / 说明。筛选全部交给服务端
    （range/task/result/uid/limit），它还会校验认不出来的值并回 400——前端不再
    自己过滤一遍，两处各写一份筛选规则迟早会跑偏。
@@ -12517,7 +12517,7 @@ async function editAccountDisabledModels(uid){
 }
 async function setAccountProduct(uid, prod, btn){
   const names = {
-    'workbuddy': 'WorkBuddy 独立桌面客户端 (WB)',
+    'yike': 'Yike 独立桌面客户端 (WB)',
     'vscode': '官方 VSCode 插件 (VSC)',
     'cli': '官方 CodeBuddy CLI (CLI)'
   };
@@ -12534,16 +12534,16 @@ async function setAccountProduct(uid, prod, btn){
     if(btn){ btn.disabled = false; }
   }
 }
-async function switchProduct(uid, btn){ return setAccountProduct(uid, 'workbuddy', btn); }
+async function switchProduct(uid, btn){ return setAccountProduct(uid, 'yike', btn); }
 // 一键切换所有出站身份：后端 /accounts/product 不带 uid / realm 就是全量
 // （含另一个版本），所以这里只负责挑下一个身分、并把当前身分显示在按钮上。
-const PRODUCT_ORDER = ['workbuddy', 'vscode', 'cli'];
-const PRODUCT_SHORT = {workbuddy: 'WB', vscode: 'VSC', cli: 'CLI'};
+const PRODUCT_ORDER = ['yike', 'vscode', 'cli'];
+const PRODUCT_SHORT = {yike: 'WB', vscode: 'VSC', cli: 'CLI'};
 function allProductsUniform(){
   const list = window.ACCOUNTS || [];
   if(!list.length) return null;
-  const first = list[0].product || 'workbuddy';
-  return list.every(a => (a.product || 'workbuddy') === first) ? first : null;
+  const first = list[0].product || 'yike';
+  return list.every(a => (a.product || 'yike') === first) ? first : null;
 }
 function updateProductAllButton(){
   const label = document.getElementById('productAllLabel');
@@ -12796,7 +12796,7 @@ async function downloadExport(query, fallbackLabel){
   let doc;
   try{ doc = JSON.parse(text); }catch(e){ throw new Error('返回内容不是 JSON'); }
   const stamp = new Date().toISOString().slice(0,19).replace(/[-:T]/g,'');
-  const name = 'workbuddy-accounts-' + (fallbackLabel || '') + stamp + '.json';
+  const name = 'yike-accounts-' + (fallbackLabel || '') + stamp + '.json';
   // 浏览器路径走 Blob；测试 / 无 DOM 宿主则返回同一份文本，由调用方提示即可。
   if(typeof Blob === 'function' && typeof URL !== 'undefined'
       && typeof URL.createObjectURL === 'function'){
@@ -13650,7 +13650,7 @@ async function refreshDesktopScan(btn){
 async function recoverAtrestKey(btn){
   const idle = btn.textContent;
   btn.disabled = true;
-  btn.textContent = '正在扫描 WorkBuddy.exe 内存…';
+  btn.textContent = '正在扫描 Yike.exe 内存…';
   try{
     const r = await postJSON('/accounts/import/desktop', {recoverKey: true});
     if(!r.ok){ throw new Error(r.msg || '回收失败'); }
@@ -13663,7 +13663,7 @@ async function recoverAtrestKey(btn){
     const tip = document.getElementById('atrestTip');
     if(tip){
       tip.innerHTML = '回收失败：' + esc(e.message)
-        + '<br><span style="color:var(--dim)">请确认 WorkBuddy 桌面客户端正在运行并已登录；'
+        + '<br><span style="color:var(--dim)">请确认 Yike 桌面客户端正在运行并已登录；'
         + '权限不足时可以管理员身份运行网关再试一次。</span>';
     }
   }
@@ -13780,11 +13780,11 @@ function renderDesktopScan(list, atrest){
   let html = renderAtrestBar(atrest, list);
   if(!list.length && !html){
     body.innerHTML = '<p class="hint">未在本机检测到桌面客户端登录凭证。<br>'
-      + '请确认已安装并登录 WorkBuddy 客户端后点「重新扫描」。</p>';
+      + '请确认已安装并登录 Yike 客户端后点「重新扫描」。</p>';
     return;
   }
   if(list.length){
-    html += section('国际版 (Global) · www.workbuddy.ai',
+    html += section('国际版 (Global) · www.yike.ai',
                     valid.filter(d => d.realm !== 'cn'), '');
     html += section('国内版 (China) · copilot.tencent.com',
                     valid.filter(d => d.realm === 'cn'), '');
@@ -13811,7 +13811,7 @@ function renderDesktopScan(list, atrest){
   }
   if(!html){
     html = '<p class="hint">未在本机检测到桌面客户端登录凭证。<br>'
-      + '请确认已安装并登录 WorkBuddy 客户端后点「重新扫描」。</p>';
+      + '请确认已安装并登录 Yike 客户端后点「重新扫描」。</p>';
   }
   body.innerHTML = html;
   // Wire the import buttons through event delegation (see renderDesktopScan).
@@ -14160,7 +14160,7 @@ document.addEventListener('DOMContentLoaded', function(){
   initPageNav(document.querySelector('.main-page.active'));
 });
 
-let RECENT_LIMIT = parseInt(localStorage.getItem('WB_RECENT_LIMIT') || '20', 10);
+let RECENT_LIMIT = parseInt(localStorage.getItem('YK_RECENT_LIMIT') || '20', 10);
 if(![10, 20, 50, 100].includes(RECENT_LIMIT)) RECENT_LIMIT = 20;
 let RECENT_PAGE = 1;
 let RECENT_TOTAL_PAGES = 1;
@@ -14208,7 +14208,7 @@ function updateRecentLimitButtons(){
 function setRecentLimit(n){
   RECENT_LIMIT = n;
   RECENT_PAGE = 1;
-  try { localStorage.setItem('WB_RECENT_LIMIT', String(n)); } catch(e){}
+  try { localStorage.setItem('YK_RECENT_LIMIT', String(n)); } catch(e){}
   updateRecentLimitButtons();
   refresh();
 }
@@ -14685,7 +14685,7 @@ let CURRENT_SETTINGS_CAT = 'all';
 
 function filterSettingsCategory(cat){
   CURRENT_SETTINGS_CAT = cat || 'all';
-  try { localStorage.setItem('WB_SETTINGS_CAT', CURRENT_SETTINGS_CAT); } catch(e){}
+  try { localStorage.setItem('YK_SETTINGS_CAT', CURRENT_SETTINGS_CAT); } catch(e){}
   
   // 1. Update capsule button active class
   document.querySelectorAll('.settings-cat-btn').forEach(btn => {
@@ -14900,7 +14900,7 @@ const PAGE_KEEP_VISIBLE = 'settings';
 /* 页签 key 由按钮 id 推出（btnNavGateway → gateway），与 switchMainTab() 和启动
    脚本用的是同一套命名；id 不是这个形状的按钮直接跳过，不猜。 */
 const NAV_BUTTON_PREFIX = 'btnNav';
-/* 页面 key 的合法形状，与 wb_settings.PAGE_KEY_RE 一致 */
+/* 页面 key 的合法形状，与 yk_settings.PAGE_KEY_RE 一致 */
 const PAGE_KEY_SHAPE = /^[a-z][a-z0-9_-]{0,31}$/;
 
 let _hiddenPages = [];
@@ -14970,7 +14970,7 @@ function pageHidden(key){
 /* 服务端下发的清单照单收下，但仍过一遍归一化：手改过的文件、将来的客户端或上游
    新增的页面都可能带来这里不认识的 key，不认识的忽略即可。「设置」无论从哪个来源
    来都不收起——不这样兜底，手改 settings.json 就能把面板唯一的入口关掉。
-   归一化口径与 wb_settings._clean_page_keys 对齐（形状、去重、丢掉「设置」），
+   归一化口径与 yk_settings._clean_page_keys 对齐（形状、去重、丢掉「设置」），
    免得两边记的清单不是一回事；条数上限只在服务端，面板一次最多提交自己那几个页签。 */
 function normaliseHiddenPages(hidden){
   if(!Array.isArray(hidden)) return [];
@@ -15704,13 +15704,13 @@ async function loadSettings(showToast, opts){
 
     // 面板窗口限高：字段缺失（后端旧一点）或存坏了都按默认 640px 算，0 = 不限。
     // 坏值回落默认状态这条口径与「顶部页签显示」「账号区折叠」一致，见
-    // wb_settings.section_max_height 与 applyWinMaxHeight。
+    // yk_settings.section_max_height 与 applyWinMaxHeight。
     const rawWinMax = data.section_max_height;
     const winMax = (typeof rawWinMax === 'number' && Number.isFinite(rawWinMax) && rawWinMax >= 0)
       ? rawWinMax : 640;
     applyWinMaxHeight(winMax);
     if(!window.__NEXT_UI__){
-      const savedCat = (typeof localStorage !== 'undefined') ? (localStorage.getItem('WB_SETTINGS_CAT') || 'all') : 'all';
+      const savedCat = (typeof localStorage !== 'undefined') ? (localStorage.getItem('YK_SETTINGS_CAT') || 'all') : 'all';
       filterSettingsCategory(savedCat);
     }
     const winMaxInput = document.getElementById('setWinMaxHeight');
@@ -15790,8 +15790,8 @@ async function loadSettings(showToast, opts){
         autoSwitchState.style.color = autoSwitch ? 'var(--accent2)' : 'var(--dim)';
       }
       const autoSwitchProducts = Array.isArray(data.auto_switch_products)
-        ? data.auto_switch_products : ['workbuddy', 'vscode', 'cli'];
-      [['setAutoSwitchWB', 'workbuddy'], ['setAutoSwitchVSC', 'vscode'],
+        ? data.auto_switch_products : ['yike', 'vscode', 'cli'];
+      [['setAutoSwitchWB', 'yike'], ['setAutoSwitchVSC', 'vscode'],
        ['setAutoSwitchCLI', 'cli']].forEach(function(pair){
         const input = document.getElementById(pair[0]);
         if(input) input.checked = autoSwitchProducts.indexOf(pair[1]) >= 0;
@@ -16658,7 +16658,7 @@ async function saveAutoSwitchProduct(btn){
   const el = document.getElementById('setAutoSwitch');
   const value = !!(el && el.checked);
   const products = [];
-  [['setAutoSwitchWB', 'workbuddy'], ['setAutoSwitchVSC', 'vscode'],
+  [['setAutoSwitchWB', 'yike'], ['setAutoSwitchVSC', 'vscode'],
    ['setAutoSwitchCLI', 'cli']].forEach(function(pair){
     const input = document.getElementById(pair[0]);
     if(input && input.checked) products.push(pair[1]);
@@ -16683,8 +16683,8 @@ async function saveAutoSwitchProduct(btn){
 let IDENTITY_VERSION_DEFAULTS = {};
 let IDENTITY_VERSION_CURRENT = {};
 const IDENTITY_VERSION_FIELDS = [
-  ['desktop_intl', 'WorkBuddy 国际版', 'setIdentityVerDesktopIntl'],
-  ['desktop_cn', 'WorkBuddy 国内版', 'setIdentityVerDesktopCn'],
+  ['desktop_intl', 'Yike 国际版', 'setIdentityVerDesktopIntl'],
+  ['desktop_cn', 'Yike 国内版', 'setIdentityVerDesktopCn'],
   ['desktop_cli', '桌面端内置 CLI', 'setIdentityVerDesktopCli'],
   ['vscode_product', 'VSCode 扩展', 'setIdentityVerVscodeProduct'],
   ['vscode_ide', '宿主 VSCode', 'setIdentityVerVscodeIde'],
@@ -18773,7 +18773,7 @@ function markSlotsDirty(){
   renderSlotState();
 }
 
-/* 出口信息的展示口径，与服务端 wb_ipintel 保持一致：hosting 地址算机房，
+/* 出口信息的展示口径，与服务端 yk_ipintel 保持一致：hosting 地址算机房，
    其余算住宅；国家名由查询服务直接给中文。 */
 const IP_TYPE_LABELS = {residential: '住宅', datacenter: '机房'};
 
@@ -19240,7 +19240,7 @@ function switchMainTab(tab){
 }
 
 /* ---- 智能体一键配置模块 ----
-   后端接口（wb_agents.py / wb_proxy.py）：
+   后端接口（yk_agents.py / yk_proxy.py）：
      GET  /agents          → {clients:[...], keys:[...], models:[...], gateway:{base_url}}
      POST /agents/apply    {client, client_id, base_url, key_id, model, models} → {client, label, applied_at, base_url, model, files, warnings}
      POST /agents/restore  {client, client_id}                                 → {client, label, restored, deleted}
@@ -21224,9 +21224,9 @@ async function loadRecent(){
 }
 
 /* 轮询类请求的窗口上界量化：服务端 _json_cached 只在「调用前后的缓存条目一模一样」
- * 时才发 ETag（wb_proxy.py:16872），而缓存键里含 until。until 每轮都取 now()，
+ * 时才发 ETag（yk_proxy.py:16872），而缓存键里含 until。until 每轮都取 now()，
  * 缓存键每轮都是新的 → before 永远是 None → 304 一次都命不中外加整份重传。
- * 量化到服务端聚合缓存自己的 TTL（wb_proxy.py:1778 _STATS_TTL = 15s）：同一个 15 秒
+ * 量化到服务端聚合缓存自己的 TTL（yk_proxy.py:1778 _STATS_TTL = 15s）：同一个 15 秒
  * 桶内 URL 逐字相同，第 2、3 轮直接吃 304；代价是最多 15 秒的新鲜度延迟。
  * 只有轮询走这条（loadRange(true)），用户手点区间仍用精确 now。 */
 const POLL_UNTIL_BUCKET = 15;
@@ -22239,7 +22239,7 @@ if (typeof SORT_DENY_TABLES !== 'undefined' && SORT_DENY_TABLES && SORT_DENY_TAB
     var hostText = Array.prototype.map.call(document.querySelectorAll('style'), function(node){
       return node === style ? '' : (node.textContent || '');
     }).join('');
-    var themeData = window.__WB_THEME_STYLES__ || {};
+    var themeData = window.__YK_THEME_STYLES__ || {};
     var styleId = document.documentElement.getAttribute('data-theme-style') || 'claude';
     var palette = themeData[styleId] && themeData[styleId][t];
     var values = {};
@@ -22757,7 +22757,7 @@ if (typeof SORT_DENY_TABLES !== 'undefined' && SORT_DENY_TABLES && SORT_DENY_TAB
   var NEXT_META = {
     overview: { title: '总览', desc: '出口、账号健康和最近请求一屏看完。' },
     gateway: { title: '网关', desc: '模型目录、能力、思考档位与在售倍率。' },
-    accounts: { title: '账号', desc: 'WorkBuddy 与 CodeArts 账号、积分和签到记录。' },
+    accounts: { title: '账号', desc: 'Yike 与 CodeArts 账号、积分和签到记录。' },
     analytics: { title: '用量', desc: 'Token、请求、缓存、成本和剩余额度。' },
     tasks: { title: '自动化', desc: '后台调度器、一次性 / 活动福利和每日任务。' },
     agents: { title: '智能体', desc: '把本机 AI 客户端一键指向当前网关。' },

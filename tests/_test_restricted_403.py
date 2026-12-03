@@ -6,7 +6,7 @@ account has been restricted due to unusual activity","zh":"账号存在异常行
 （yetone/magpie #1849 的对照：同一请求、同一套头、同一模型，有的账号 200、
 有的 403）。
 
-社区复盘（Zhengyuuuui/workbuddy2api《封禁事件复盘与改进执行清单》）给出的
+社区复盘（Zhengyuuuui/yike2api《封禁事件复盘与改进执行清单》）给出的
 处置红线是：看到 11140 立即停手，解封前严禁换号继续打同一台设备——设备指纹
 会连坐。旧实现在 11140 上「冷却该号、立刻换下一个号继续同一请求」，一个请求
 能遍历整个池子；#422 用户实测 7 个号在一次任务里全被封。
@@ -16,8 +16,8 @@ account has been restricted due to unusual activity","zh":"账号存在异常行
   1. 风控 403 与内容审核 403 分流：前者把账号**持久禁用**，默认不再换号
      重试（一个请求只打一个号就停手，下一次请求自然会落到别的号）；
   2. 同一窗口内多个账号被限制 → 整池暂停（连坐保护），暂停期间一个上游请求
-     都不发；WB_RESTRICTION_HOLD_SECONDS=0 可关闭暂停；
-  3. WB_RESTRICTED_403_ROTATE_MAX>0 可恢复旧的透明换号行为；
+     都不发；YK_RESTRICTION_HOLD_SECONDS=0 可关闭暂停；
+  3. YK_RESTRICTED_403_ROTATE_MAX>0 可恢复旧的透明换号行为；
   4. 内容审核 403 的原路径不变（降级重试、透传，不给账号上长冷却）；
   5. 一切 >=500 的未知状态码（实测 550）也按瞬时故障轮转；
   6. 池里只有这一个账号时，仍把限制原因交给客户端。
@@ -38,13 +38,13 @@ import urllib.error
 
 _TMP = tempfile.mkdtemp(prefix="wb-restrict403-")
 os.environ["ACCOUNTS_DIR"] = os.path.join(_TMP, "accounts")
-os.environ["WB_PROXY_USAGE_DIR"] = _TMP
+os.environ["YK_PROXY_USAGE_DIR"] = _TMP
 os.makedirs(os.environ["ACCOUNTS_DIR"], exist_ok=True)
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_accounts
-import wb_proxy as P
+import yk_accounts
+import yk_proxy as P
 
 
 RESTRICT_BODY = json.dumps({
@@ -70,13 +70,13 @@ class FakeResp(object):
 
 
 def make_account(uid):
-    return wb_accounts.Account({"uid": uid, "accessToken": "t-" + uid,
+    return yk_accounts.Account({"uid": uid, "accessToken": "t-" + uid,
                                 "realm": "intl"})
 
 
 def make_cli_account(uid):
     """官方 CLI 身份的账号（product=cli）。"""
-    return wb_accounts.Account({"uid": uid, "accessToken": "t-" + uid,
+    return yk_accounts.Account({"uid": uid, "accessToken": "t-" + uid,
                                 "realm": "intl", "product": "cli"})
 
 
@@ -93,8 +93,8 @@ def run_switch(accounts, script):
     old_pool = P.POOL
     P.POOL = StubPool(accounts)
     upstream = ScriptedUpstream(script)
-    real_urlopen = wb_accounts.urlopen
-    wb_accounts.urlopen = upstream
+    real_urlopen = yk_accounts.urlopen
+    yk_accounts.urlopen = upstream
     try:
         result = P.open_upstream(dict(PAYLOAD), target_realm="intl")
         raised = None
@@ -102,7 +102,7 @@ def run_switch(accounts, script):
         result = None
         raised = exc
     finally:
-        wb_accounts.urlopen = real_urlopen
+        yk_accounts.urlopen = real_urlopen
         P.POOL = old_pool
     return upstream, result, raised
 
@@ -112,7 +112,7 @@ class StubPool(object):
 
     def __init__(self, accounts):
         self.accounts = accounts
-        self.affinity = wb_accounts.SessionAffinity()
+        self.affinity = yk_accounts.SessionAffinity()
 
     def count_ready(self, realm, model=None):
         return sum(1 for a in self.accounts
@@ -188,8 +188,8 @@ class Restricted403DispatchTests(unittest.TestCase):
         P.RESTRICTED_403_ROTATE_MAX = 0
         P.RESTRICTION_WAVE_MIN = 2
         P.RESTRICTION_WAVE_WINDOW = 900.0
-        P.wb_settings.set_restriction_hold_seconds(
-            P.ACCOUNTS_DIR, P.wb_settings.DEFAULT_RESTRICTION_HOLD_SECONDS)
+        P.yk_settings.set_restriction_hold_seconds(
+            P.ACCOUNTS_DIR, P.yk_settings.DEFAULT_RESTRICTION_HOLD_SECONDS)
         P.reset_restriction_state()
 
     def tearDown(self):
@@ -203,8 +203,8 @@ class Restricted403DispatchTests(unittest.TestCase):
         P.POOL = StubPool(accounts)
         upstream = ScriptedUpstream(script)
         self.upstream = upstream
-        real_urlopen = wb_accounts.urlopen
-        wb_accounts.urlopen = upstream
+        real_urlopen = yk_accounts.urlopen
+        yk_accounts.urlopen = upstream
         try:
             result = P.open_upstream(dict(PAYLOAD), target_realm="intl")
             raised = None
@@ -212,7 +212,7 @@ class Restricted403DispatchTests(unittest.TestCase):
             result = None
             raised = exc
         finally:
-            wb_accounts.urlopen = real_urlopen
+            yk_accounts.urlopen = real_urlopen
         return result, raised, upstream
 
     def test_restricted_account_stops_the_request(self):
@@ -270,8 +270,8 @@ class Restricted403DispatchTests(unittest.TestCase):
         P.POOL = StubPool([first, second])
         upstream = ScriptedUpstream([http_error(403, RESTRICT_BODY),
                                      http_error(403, RESTRICT_BODY)])
-        real_urlopen = wb_accounts.urlopen
-        wb_accounts.urlopen = upstream
+        real_urlopen = yk_accounts.urlopen
+        yk_accounts.urlopen = upstream
         try:
             with self.assertRaises(P.ContentRejected):
                 P.open_upstream(dict(PAYLOAD), target_realm="intl")
@@ -285,24 +285,24 @@ class Restricted403DispatchTests(unittest.TestCase):
             self.assertEqual(len(upstream.calls), 2)
             self.assertIn("暂停", ctx.exception.message)
         finally:
-            wb_accounts.urlopen = real_urlopen
+            yk_accounts.urlopen = real_urlopen
 
     def test_hold_switch_can_disable_the_pause(self):
-        P.wb_settings.set_restriction_hold_seconds(P.ACCOUNTS_DIR, 0)
+        P.yk_settings.set_restriction_hold_seconds(P.ACCOUNTS_DIR, 0)
         first = make_account("a1")
         second = make_account("b1")
         P.POOL = StubPool([first, second])
         upstream = ScriptedUpstream([http_error(403, RESTRICT_BODY),
                                      http_error(403, RESTRICT_BODY)])
-        real_urlopen = wb_accounts.urlopen
-        wb_accounts.urlopen = upstream
+        real_urlopen = yk_accounts.urlopen
+        yk_accounts.urlopen = upstream
         try:
             for _ in range(2):
                 with self.assertRaises(P.ContentRejected):
                     P.open_upstream(dict(PAYLOAD), target_realm="intl")
             self.assertEqual(P.restriction_hold_remaining("intl"), 0.0)
         finally:
-            wb_accounts.urlopen = real_urlopen
+            yk_accounts.urlopen = real_urlopen
 
     def test_content_403_keeps_its_old_path(self):
         a = make_account("c1")
@@ -345,20 +345,20 @@ class ChannelGuardAttributionTests(unittest.TestCase):
         P.RESTRICTED_403_ROTATE_MAX = self._old_rotate
 
     def _run(self, scripts):
-        account = wb_accounts.Account({
+        account = yk_accounts.Account({
             "uid": "400-user-1", "accessToken": "t-800",
             "realm": "intl", "proxy": "http://user:pass@127.0.0.1:17913",
             "proxySlot": "slot-8",
         })
         P.POOL = StubPool([account])
         upstream = ScriptedUpstream(scripts)
-        real_urlopen = wb_accounts.urlopen
-        wb_accounts.urlopen = upstream
+        real_urlopen = yk_accounts.urlopen
+        yk_accounts.urlopen = upstream
         try:
             with self.assertRaises(urllib.error.HTTPError) as ctx:
                 P.open_upstream(dict(PAYLOAD), target_realm="intl")
         finally:
-            wb_accounts.urlopen = real_urlopen
+            yk_accounts.urlopen = real_urlopen
         return ctx.exception, upstream
 
     def test_400_carries_account_and_egress(self):
@@ -459,7 +459,7 @@ class IdentityOnRetryTests(unittest.TestCase):
                             second["x-conversation-request-id"])
         self.assertNotIn("x-b3-parentspanid", first)
         self.assertEqual(first["user-agent"],
-                         "WorkBuddy/5.9.4 workbuddy-ai/5.9.4 CLI/2.165.0")
+                         "Yike/5.9.4 yike-ai/5.9.4 CLI/2.165.0")
         # 桌面端的请求体与浏览器头都保持原样（不 gzip）。
         self.assertNotIn("content-encoding", first)
         self.assertNotEqual(upstream.calls[0].data[:2], b"\x1f\x8b")
@@ -475,7 +475,7 @@ class RestrictionPersistenceTests(unittest.TestCase):
         self.directory = tempfile.mkdtemp(prefix="wb-restrict-persist-")
 
     def _restricted(self, uid="p1"):
-        account = wb_accounts.Account({"uid": uid, "accessToken": "t-" + uid,
+        account = yk_accounts.Account({"uid": uid, "accessToken": "t-" + uid,
                                        "realm": "intl"})
         account.note_restricted(detail='{"code":11140}')
         return account
@@ -488,7 +488,7 @@ class RestrictionPersistenceTests(unittest.TestCase):
         self.assertTrue(data.get("accountBanned"))
         self.assertFalse(data.get("enabled"))
         self.assertFalse(data.get("tasksEnabled"))
-        reloaded = wb_accounts.Account(data, account.path)
+        reloaded = yk_accounts.Account(data, account.path)
         self.assertTrue(reloaded.account_banned)
         self.assertFalse(reloaded.enabled)
         self.assertFalse(reloaded.ready())
@@ -525,7 +525,7 @@ class RestrictionPersistenceTests(unittest.TestCase):
         data = {"uid": "legacy", "accessToken": "t-legacy", "realm": "intl",
                 "enabled": True, "tasksEnabled": True,
                 "restrictedUntil": time.time() + 3600}
-        account = wb_accounts.Account(data)
+        account = yk_accounts.Account(data)
         self.assertTrue(account.account_banned)
         self.assertFalse(account.enabled)
         self.assertFalse(account.tasks_enabled)
@@ -539,10 +539,10 @@ class RestrictionPersistenceTests(unittest.TestCase):
 
     def test_reimport_does_not_clear_ban(self):
         with tempfile.TemporaryDirectory(prefix="wb-restrict-readd-") as directory:
-            pool = wb_accounts.AccountPool(directory)
+            pool = yk_accounts.AccountPool(directory)
             account = self._restricted("reimport")
             pool.add(account)
-            replacement = wb_accounts.Account({
+            replacement = yk_accounts.Account({
                 "uid": "reimport", "accessToken": "new-token", "realm": "intl",
                 "enabled": True, "tasksEnabled": True,
             })
@@ -552,7 +552,7 @@ class RestrictionPersistenceTests(unittest.TestCase):
 
     def test_manual_pool_enable_clears_ban(self):
         with tempfile.TemporaryDirectory(prefix="wb-restrict-enable-") as directory:
-            pool = wb_accounts.AccountPool(directory)
+            pool = yk_accounts.AccountPool(directory)
             account = self._restricted("manual")
             pool.add(account)
             pool.set_enabled("manual", True)

@@ -1,4 +1,4 @@
-# WorkBuddy2API-Hub — 国际版、国内版多账号网关中枢
+# Yike2API-Hub — 国际版、国内版多账号网关中枢
 
 > [!IMPORTANT]
 > **官方群聊**：[https://t.me/wb2apihub](https://t.me/wb2apihub)
@@ -6,7 +6,7 @@
 > **凭证安全**：本项目是本地部署网关，运行时需要在本地读取用户自行导入的账号凭证，才能调用官方接口；凭证保存在用户自己的 `accounts/` 目录。项目不会把凭证上传到本项目的第三方服务器，也没有隐藏的凭证收集或上传逻辑。请立即关闭公网暴露，联系官方吊销全部 OAuth / 设备授权，确认旧 token 返回 `401` 后再重新授权。
 
 > [!WARNING]
-> **WorkBuddy 上游正在收紧对非官方客户端的识别与拦截。**
+> **Yike 上游正在收紧对非官方客户端的识别与拦截。**
 >
 > - **封禁**：2026-10-23 下午起，非官方客户端的识别与拦截明显收紧。
 > - **维护者**：近期工作压力增大，无法保证及时更新与响应。
@@ -20,7 +20,7 @@
 This project is for protocol research and personal use only. Prefer the official client, do not use your primary account, and do not resell or share access.
 
 <p align="center">
-  <a href="https://github.com/ardeyouxipianyi/workbuddy2api-hub/releases"><img src="https://img.shields.io/badge/Release-v2.1.1-2496ED?style=flat-square" alt="Version 2.1.1"></a>
+  <a href="https://github.com/ardeyouxipianyi/yike2api-hub/releases"><img src="https://img.shields.io/badge/Release-v2.1.1-2496ED?style=flat-square" alt="Version 2.1.1"></a>
   <img src="https://img.shields.io/badge/Python-3.9+-blue.svg?style=flat-square" alt="Python">
   <img src="https://img.shields.io/badge/API-OpenAI_Compatible-412991?style=flat-square" alt="OpenAI API">
   <img src="https://img.shields.io/badge/Dual_Realm-Intl_&_CN-0DBD8B?style=flat-square" alt="Dual Realm">
@@ -30,16 +30,16 @@ This project is for protocol research and personal use only. Prefer the official
 
 ## 核心特性
 
-- **标准 API 兼容**：将 WorkBuddy（国际版/国内版）与 CodeArts 封装为标准 OpenAI 格式（Chat Completions / Responses），无缝支持 Codex、Claude Code、NextChat 等各类客户端。
+- **标准 API 兼容**：将 Yike（国际版/国内版）与 CodeArts 封装为标准 OpenAI 格式（Chat Completions / Responses），无缝支持 Codex、Claude Code、NextChat 等各类客户端。
 - **开箱即用与多端部署**：便携版免装环境（Windows 自带精简运行时），支持 Docker、NAS（群晖/飞牛）一键部署及 OpenWrt 路由器固件。
 - **多账号池与出口隔离**：支持浏览器 OAuth 快速导入、每账号独立出口代理槽绑定、设备指纹隔离、自动故障转移与配额轮转。
 - **自动化福利与签到**：内置国内版全套成长任务、加油站签到与猫猫旅行，支持国际版每日活跃会话与 CodeArts 自动签到。
 - **可视化管理看板**：提供 Web 仪表盘，支持实时请求日志、Token/积分透视、多 API Key 权限分发（模型/账号白名单）与额度护栏。
-- **一键工作台启动**：`start-workbuddy-all.bat` 先用 `--probe-only` 检查端口上的实例是否健康，未运行才拉起网关并打开 WorkBuddy 工作台，避免重复启动或误连陌生服务。
+- **一键工作台启动**：`start-yike-all.bat` 先用 `--probe-only` 检查端口上的实例是否健康，未运行才拉起网关并打开 Yike 工作台，避免重复启动或误连陌生服务。
 
 ### 社区 Rust 版本
 
-[YTjungle666/workbuddy2api-hub](https://github.com/YTjungle666/workbuddy2api-hub) 是社区独立维护的 Rust 重写分支。网关后端与启动器均使用 Rust 实现，提供单文件静态二进制，不依赖 Python 运行时；功能以上游 `v2.0.1` 为对齐基线。它不是本仓库的官方发布物，问题反馈与版本更新请前往对应仓库。
+[YTjungle666/yike2api-hub](https://github.com/YTjungle666/yike2api-hub) 是社区独立维护的 Rust 重写分支。网关后端与启动器均使用 Rust 实现，提供单文件静态二进制，不依赖 Python 运行时；功能以上游 `v2.0.1` 为对齐基线。它不是本仓库的官方发布物，问题反馈与版本更新请前往对应仓库。
 
 > ⚡ **Vibe Coding 产物**：本项目为 100% Vibe Coding 协同产物——人类开发者提出架构与业务意图，AI 助手端到端完成逆向分析、链路调度、WAF 指纹脱敏与界面编写。
 
@@ -82,20 +82,20 @@ This project is for protocol research and personal use only. Prefer the official
 
 ```bash
 # 官方源（直连 GitHub 环境）：
-curl -fsSL https://raw.githubusercontent.com/ardeyouxipianyi/workbuddy2api-hub/main/quick-deploy.sh | bash
+curl -fsSL https://raw.githubusercontent.com/ardeyouxipianyi/yike2api-hub/main/quick-deploy.sh | bash
 
 # 国内网络 / NAS 加速：
-curl -fsSL https://gh-proxy.com/https://raw.githubusercontent.com/ardeyouxipianyi/workbuddy2api-hub/main/quick-deploy.sh | sudo bash
+curl -fsSL https://gh-proxy.com/https://raw.githubusercontent.com/ardeyouxipianyi/yike2api-hub/main/quick-deploy.sh | sudo bash
 ```
 
-> 公网部署或配合反向代理：在管道前指定 `WB_DEPLOY_MODE=public bash`，并搭配 Nginx / Caddy / Cloudflare Tunnel 配置 TLS。
+> 公网部署或配合反向代理：在管道前指定 `YK_DEPLOY_MODE=public bash`，并搭配 Nginx / Caddy / Cloudflare Tunnel 配置 TLS。
 
 **方式二：单文件 Docker Compose**
 
 ```yaml
 services:
   wb-proxy:
-    image: ghcr.io/ardeyouxipianyi/workbuddy2api-hub:latest
+    image: ghcr.io/ardeyouxipianyi/yike2api-hub:latest
     container_name: wb-proxy
     restart: unless-stopped
     ports:
@@ -112,18 +112,18 @@ services:
 更新镜像：`docker compose pull && docker compose up -d`。
 
 Docker 镜像在构建阶段已经编译好当前架构的 Go/uTLS 桥，容器内不需要 Go。
-未设置 `WB_TLS_FINGERPRINT` 时默认 `auto`；如需彻底关闭桥，可加
-`- WB_TLS_FINGERPRINT=python`，卷中的账号、设置和用量不会因此改变。
+未设置 `YK_TLS_FINGERPRINT` 时默认 `auto`；如需彻底关闭桥，可加
+`- YK_TLS_FINGERPRINT=python`，卷中的账号、设置和用量不会因此改变。
 
 ### 3. 启动入口：优先用 `-m`
 
-同一份代码、同一个账号池，`python3 wb_proxy.py` 与 `python3 -m wb_proxy` 的常驻内存差 **47-54 MB**
+同一份代码、同一个账号池，`python3 yk_proxy.py` 与 `python3 -m yk_proxy` 的常驻内存差 **47-54 MB**
 （Windows 11 / aarch64、Python 3.12-3.14 四套环境实测一致，见 #702）。成因仍在排查，
 但只要换成 `-m` 就能拿到这段收益——512 MB 的设备上约 10%。
 
 ```bash
-cd /path/to/workbuddy2api-hub        # 必须先进入 wb_proxy.py 所在目录
-python3 -m wb_proxy --port 8788
+cd /path/to/yike2api-hub        # 必须先进入 yk_proxy.py 所在目录
+python3 -m yk_proxy --port 8788
 ```
 
 `-m` 把**当前目录**放进 `sys.path`，而脚本方式放的是脚本所在目录，所以务必先 `cd`。
@@ -132,7 +132,7 @@ Windows / macOS 的 `start-wb-proxy.*` 启动脚本暂未改动。
 
 ### 4. TLS 出站桥（默认 `auto`）
 
-从本版本起，未显式配置 TLS 模式的安装默认使用 `WB_TLS_FINGERPRINT=auto`：
+从本版本起，未显式配置 TLS 模式的安装默认使用 `YK_TLS_FINGERPRINT=auto`：
 网关会先尝试随包 Go/uTLS 桥；桥二进制缺失、架构不支持、启动失败、桥进程运行中
 退出，或当前请求使用自定义 CA / 不兼容代理时，自动回退 Python/OpenSSL。
 回退只发生在当前进程内，不会反复拉起失败的桥，也不会改变原来的代理出口和证书
@@ -141,14 +141,14 @@ Windows / macOS 的 `start-wb-proxy.*` 启动脚本暂未改动。
 需要强制指定时：
 
 ```sh
-WB_TLS_FINGERPRINT=python   # 强制 Python/OpenSSL
-WB_TLS_FINGERPRINT=node     # 强制桥；桥不可用时报明确错误
+YK_TLS_FINGERPRINT=python   # 强制 Python/OpenSSL
+YK_TLS_FINGERPRINT=node     # 强制桥；桥不可用时报明确错误
 ```
 
-`node` 模式下不要设置 `WB_TLS_BRIDGE=off`，否则会按显式关闭桥处理而走 Python。
-OpenWrt 使用 `uci set workbuddy2api.main.tls_mode='auto'`、`'node'` 或 `'python'`。
+`node` 模式下不要设置 `YK_TLS_BRIDGE=off`，否则会按显式关闭桥处理而走 Python。
+OpenWrt 使用 `uci set yike2api.main.tls_mode='auto'`、`'node'` 或 `'python'`。
 实际模式、最近路线和回退原因可在 `/health`、`/settings` 及面板网络设置中查看。
-降级到不识别 `auto` 的旧版本前，请临时设置 `WB_TLS_FINGERPRINT=python`。
+降级到不识别 `auto` 的旧版本前，请临时设置 `YK_TLS_FINGERPRINT=python`。
 逐路径头顺序、代理/桥头隔离和未修改项见
 [`docs/OUTBOUND-HEADER-AUDIT.md`](docs/OUTBOUND-HEADER-AUDIT.md)。
 
@@ -198,7 +198,7 @@ export OPENAI_API_KEY="你在看板设置中添加并绑定的API_Key"
 
 网关支持实验性 Messages 协议适配，因长会话缓存命中率差异，默认关闭：
 ```bash
-# 网关端设置 WB_ENABLE_ANTHROPIC_MESSAGES=1 开启后生效：
+# 网关端设置 YK_ENABLE_ANTHROPIC_MESSAGES=1 开启后生效：
 export ANTHROPIC_BASE_URL="http://127.0.0.1:8788"
 export ANTHROPIC_API_KEY="你在看板设置中添加并绑定的API_Key"
 ```
@@ -211,15 +211,15 @@ export ANTHROPIC_API_KEY="你在看板设置中添加并绑定的API_Key"
 |---|---|---|
 | `PORT` | `8788` | 网关监听端口 |
 | `API_KEY` | 自动生成 | 初始 API Key（看板配置多 Key 后优先由看板管理） |
-| `WB_DEPLOY_MODE` | `lan` | 部署模式：`lan`（0.0.0.0）、`local`（127.0.0.1）、`public` |
-| `WB_MAX_PAYLOAD_BYTES` | `16777216` | 单请求体上限（字节，默认 16MB，支持 1–256 MB） |
-| `WB_ENABLE_ANTHROPIC_MESSAGES` | `0` | 是否开启实验性 Anthropic Messages 协议转换 |
-| `WB_BACKGROUND_MODEL_TARGET` | 留空 | 后台模型别名改写目标（如 DSH 客户端自动映射） |
-| `WB_CA_BUNDLE` | 留空 | 自签根证书路径（供抓包调试或中间代理使用） |
-| `WB_CN_CHAT_UPSTREAM` | 官方默认 | 国内版出站代理地址 |
-| `WB_IDENTITY_OS` | 宿主系统 | 仅 CLI 身份：覆盖 `x-stainless-os`（如 `Linux` / `Windows`） |
-| `WB_IDENTITY_ARCH` | 宿主架构 | 仅 CLI 身份：覆盖 `x-stainless-arch`（如 `x64` / `arm64`） |
-| `WB_IDENTITY_NODE_VERSION` | 官方默认 | 仅 CLI 身份：覆盖 `x-stainless-runtime-version` |
+| `YK_DEPLOY_MODE` | `lan` | 部署模式：`lan`（0.0.0.0）、`local`（127.0.0.1）、`public` |
+| `YK_MAX_PAYLOAD_BYTES` | `16777216` | 单请求体上限（字节，默认 16MB，支持 1–256 MB） |
+| `YK_ENABLE_ANTHROPIC_MESSAGES` | `0` | 是否开启实验性 Anthropic Messages 协议转换 |
+| `YK_BACKGROUND_MODEL_TARGET` | 留空 | 后台模型别名改写目标（如 DSH 客户端自动映射） |
+| `YK_CA_BUNDLE` | 留空 | 自签根证书路径（供抓包调试或中间代理使用） |
+| `YK_CN_CHAT_UPSTREAM` | 官方默认 | 国内版出站代理地址 |
+| `YK_IDENTITY_OS` | 宿主系统 | 仅 CLI 身份：覆盖 `x-stainless-os`（如 `Linux` / `Windows`） |
+| `YK_IDENTITY_ARCH` | 宿主架构 | 仅 CLI 身份：覆盖 `x-stainless-arch`（如 `x64` / `arm64`） |
+| `YK_IDENTITY_NODE_VERSION` | 官方默认 | 仅 CLI 身份：覆盖 `x-stainless-runtime-version` |
 
 遇到上游 `400 / 11-128` 时，先按 [`docs/TROUBLESHOOTING-11-128.md`](docs/TROUBLESHOOTING-11-128.md) 收集同一请求的
 身份、最小请求和提示词对照结果；不要先轮换账号。
@@ -265,20 +265,20 @@ python tests/run_all.py realm      # 只跑名字里含 realm 的
 在协议逆向、风控规避、任务链路与工程化设计过程中，本项目参考、吸纳并致谢以下优秀开源项目与技术成果（排名不分先后）：
 
 ### 核心逆向与协议参考
-- **[Sliverkiss/workbuddy2api](https://github.com/Sliverkiss/workbuddy2api)**：成长任务逆向、设备指纹派生（`derive_id`）、调度器（`Scheduler`）与 `reasoning_content` 回填设计；
-- **[L0NE-6/WorkBuddy-Daily](https://github.com/L0NE-6/WorkBuddy-Daily)**：国内版微信小程序专属事件指纹与动态专家深链任务模型；
-- **[88lin/workbuddy-auto-signin](https://github.com/88lin/workbuddy-auto-signin)**：猫猫日常旅行与成长能量开盲盒（Buddy 盲盒）安全生命周期；
-- **[linguo2625469/workbuddy2api-panel](https://github.com/linguo2625469/workbuddy2api-panel)**：国内版连登管家闭环逻辑与轻量对话活跃上报事件；
-- **[misakano7545/workbuddy2api-panel](https://github.com/misakano7545/workbuddy2api-panel)**：Go/uTLS Node/OpenSSL ClientHello 指纹参数与桥接实现参考（18 Cipher、10 Extension、无 ALPN）；
-- **[Zhengyuuuui/workbuddy2api](https://github.com/Zhengyuuuui/workbuddy2api)**：国际版 11140 账号封禁识别、冷却规避与故障排查清单；
-- **[yuanyuanyuan430/workbuddy2api-hub](https://github.com/yuanyuanyuan430/workbuddy2api-hub)**：国际版 EdgeOne CDN 证书错配排查与活跃上报优雅降级方案；
-- **[CangShui/workbuddy-cliproxy-fix](https://github.com/CangShui/workbuddy-cliproxy-fix)** & **[lovingfish/workbuddy-cliproxy](https://github.com/lovingfish/workbuddy-cliproxy)**：早期客户端代理修复与网关通信原型；
+- **[Sliverkiss/yike2api](https://github.com/Sliverkiss/yike2api)**：成长任务逆向、设备指纹派生（`derive_id`）、调度器（`Scheduler`）与 `reasoning_content` 回填设计；
+- **[L0NE-6/Yike-Daily](https://github.com/L0NE-6/Yike-Daily)**：国内版微信小程序专属事件指纹与动态专家深链任务模型；
+- **[88lin/yike-auto-signin](https://github.com/88lin/yike-auto-signin)**：猫猫日常旅行与成长能量开盲盒（Buddy 盲盒）安全生命周期；
+- **[linguo2625469/yike2api-panel](https://github.com/linguo2625469/yike2api-panel)**：国内版连登管家闭环逻辑与轻量对话活跃上报事件；
+- **[misakano7545/yike2api-panel](https://github.com/misakano7545/yike2api-panel)**：Go/uTLS Node/OpenSSL ClientHello 指纹参数与桥接实现参考（18 Cipher、10 Extension、无 ALPN）；
+- **[Zhengyuuuui/yike2api](https://github.com/Zhengyuuuui/yike2api)**：国际版 11140 账号封禁识别、冷却规避与故障排查清单；
+- **[yuanyuanyuan430/yike2api-hub](https://github.com/yuanyuanyuan430/yike2api-hub)**：国际版 EdgeOne CDN 证书错配排查与活跃上报优雅降级方案；
+- **[CangShui/yike-cliproxy-fix](https://github.com/CangShui/yike-cliproxy-fix)** & **[lovingfish/yike-cliproxy](https://github.com/lovingfish/yike-cliproxy)**：早期客户端代理修复与网关通信原型；
 - **[mmqz/cpa-multi-plugins](https://github.com/mmqz/cpa-multi-plugins)**：多插件管理与出站调度结构参考；
-- **[ardeyouxipianyi/workbuddy2api](https://github.com/ardeyouxipianyi/workbuddy2api)**：国内版早期分发包逆向分析与出站 User-Agent 规范；
+- **[ardeyouxipianyi/yike2api](https://github.com/ardeyouxipianyi/yike2api)**：国内版早期分发包逆向分析与出站 User-Agent 规范；
 
 ### 工程化与生态基础
-- **[aodianjun/workbuddy2api-hub](https://github.com/aodianjun/workbuddy2api-hub)**：OpenWrt 路由器打包配方（`.ipk` / `.apk`）与系统服务支持；
-- **[YTjungle666/workbuddy2api-hub](https://github.com/YTjungle666/workbuddy2api-hub)**：社区维护的 Rust 后端与启动器重写分支，提供无 Python 运行时依赖的单文件静态二进制；
+- **[aodianjun/yike2api-hub](https://github.com/aodianjun/yike2api-hub)**：OpenWrt 路由器打包配方（`.ipk` / `.apk`）与系统服务支持；
+- **[YTjungle666/yike2api-hub](https://github.com/YTjungle666/yike2api-hub)**：社区维护的 Rust 后端与启动器重写分支，提供无 Python 运行时依赖的单文件静态二进制；
 - **[astral-sh/python-build-standalone](https://github.com/astral-sh/python-build-standalone)**：Windows 便携版免安装精简独立 Python 运行时构建基石；
 - **[deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness)**：DSH 客户端协议与提示词指纹清洗规避参考。
 
@@ -293,7 +293,7 @@ python tests/run_all.py realm      # 只跑名字里含 realm 的
 ## ⭐ Star 趋势
 
 <p align="center">
-  <a href="https://star-history.com/#ardeyouxipianyi/workbuddy2api-hub&Date">
-    <img src="https://api.star-history.com/svg?repos=ardeyouxipianyi/workbuddy2api-hub&type=Date" alt="Star History Chart" width="760">
+  <a href="https://star-history.com/#ardeyouxipianyi/yike2api-hub&Date">
+    <img src="https://api.star-history.com/svg?repos=ardeyouxipianyi/yike2api-hub&type=Date" alt="Star History Chart" width="760">
   </a>
 </p>

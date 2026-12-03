@@ -10,12 +10,12 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 # One private directory tree, removed when this process exits. It holds the
 # per-section settings/account stores below and the USAGE_DIR the suite hands to
-# wb_proxy, so two runs of it cannot share a directory and a run leaves nothing
+# yk_proxy, so two runs of it cannot share a directory and a run leaves nothing
 # behind in the checkout.
 _TMP = tempfile.TemporaryDirectory(prefix="wb-slots-")
 atexit.register(_TMP.cleanup)
 
-import wb_settings as S
+import yk_settings as S
 
 PASS = FAIL = 0
 
@@ -100,7 +100,7 @@ check("empty id -> None", S.find_proxy_slot(d, "") is None)
 
 print()
 print("[5] Account: proxySlot persisted, proxy is resolved runtime value")
-import wb_accounts as A
+import yk_accounts as A
 
 d2 = os.path.join(_TMP.name, "account")
 S.set_proxy_slots(d2, [{"id": "slot-1", "name": "one", "url": "http://slot:1"}])
@@ -108,7 +108,7 @@ S.set_proxy_slots(d2, [{"id": "slot-1", "name": "one", "url": "http://slot:1"}])
 acc = A.Account(
     {
         "uid": "u-1",
-        "domain": "www.workbuddy.ai",
+        "domain": "www.yike.ai",
         "realm": "intl",
         "proxySlot": "slot-1",
         "proxy": "http://legacy:9",
@@ -149,7 +149,7 @@ check("re-enabled slot wins again", acc.proxy == "http://slot:1", acc.proxy)
 acc_nolegacy = A.Account(
     {
         "uid": "u-2",
-        "domain": "www.workbuddy.ai",
+        "domain": "www.yike.ai",
         "realm": "intl",
         "proxySlot": "slot-1",
     }
@@ -193,8 +193,8 @@ print("[8] proxy_slots_view counts only enabled accounts")
 import importlib
 
 os.environ["ACCOUNTS_DIR"] = d2
-os.environ["WB_PROXY_USAGE_DIR"] = os.path.join(_TMP.name, "usage")
-P = importlib.import_module("wb_proxy")
+os.environ["YK_PROXY_USAGE_DIR"] = os.path.join(_TMP.name, "usage")
+P = importlib.import_module("yk_proxy")
 P.ACCOUNTS_DIR = d2
 P.POOL = pool
 S.set_proxy_slots(d2, [{"id": "slot-2", "name": "two", "url": "http://slot:2"}])
@@ -243,7 +243,7 @@ S.set_proxy_slots(d3, [{"id": "slot-1", "name": "one", "url": "http://slot:1"}])
 mig = A.Account(
     {
         "uid": "u-mig",
-        "domain": "www.workbuddy.ai",
+        "domain": "www.yike.ai",
         "realm": "intl",
         "proxySlot": "slot-1",
         "enabled": False,
@@ -269,7 +269,7 @@ print("[11] selecting direct clears a stale legacy proxy")
 d4 = os.path.join(_TMP.name, "direct")
 S.set_proxy_slots(d4, [{"id": "slot-1", "name": "one", "url": "http://slot:1"}])
 stale = A.Account({
-    "uid": "u-stale", "domain": "www.workbuddy.ai", "realm": "intl",
+    "uid": "u-stale", "domain": "www.yike.ai", "realm": "intl",
     "proxy": "http://stale-host:17901",
 })
 pool4 = A.AccountPool(d4, log=lambda m: None)
@@ -290,7 +290,7 @@ check(
 print()
 print("[12] binding a slot keeps the legacy proxy as a fallback")
 fresh = A.Account({
-    "uid": "u-fallback", "domain": "www.workbuddy.ai", "realm": "intl",
+    "uid": "u-fallback", "domain": "www.yike.ai", "realm": "intl",
     "proxy": "http://fallback:9",
 })
 pool4.add(fresh)

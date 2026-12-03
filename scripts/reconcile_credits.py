@@ -28,7 +28,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from wb_accounts import Account  # noqa: E402
+from yk_accounts import Account  # noqa: E402
 
 ACCOUNTS_DIR = os.path.join(ROOT, "accounts")
 BASELINE = os.path.join(ROOT, "usage", "credit-baseline.json")

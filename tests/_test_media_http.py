@@ -71,10 +71,10 @@ class _Instance(object):
         self.env = dict(os.environ)
         self.env.update({
             "ACCOUNTS_DIR": os.path.join(root, "accounts"),
-            "WB_PROXY_USAGE_DIR": os.path.join(root, "usage"),
-            "WB_PROXY_CATALOG_DIR": os.path.join(root, "catalog"),
-            "WB_MEDIA_DIR": os.path.join(root, "media"),
-            "WB_PROXY_LOGS_DIR": os.path.join(root, "logs"),
+            "YK_PROXY_USAGE_DIR": os.path.join(root, "usage"),
+            "YK_PROXY_CATALOG_DIR": os.path.join(root, "catalog"),
+            "YK_MEDIA_DIR": os.path.join(root, "media"),
+            "YK_PROXY_LOGS_DIR": os.path.join(root, "logs"),
             "PYTHONIOENCODING": "utf-8",
         })
         for name in ("accounts", "usage", "catalog", "media", "logs"):
@@ -86,7 +86,7 @@ class _Instance(object):
 
     def start(self):
         self.proc = spawn_managed(
-            [sys.executable, "wb_proxy.py", "--port", str(self.port),
+            [sys.executable, "yk_proxy.py", "--port", str(self.port),
              "--api-key", API_KEY],
             cwd=ROOT, env=self.env,
             stdout=subprocess_devnull(), stderr=subprocess_devnull())

@@ -1,6 +1,6 @@
 """Anthropic Messages HTTP surface: routing, auth, translation, streaming.
 
-Runs a real gateway process-in-thread against a mock WorkBuddy upstream so
+Runs a real gateway process-in-thread against a mock Yike upstream so
 the whole path is exercised - do_POST routing, the Anthropic error envelope,
 request translation, the SSE event sequence and the usage rows - with no
 network access and no real accounts.
@@ -27,12 +27,12 @@ WORK = tempfile.mkdtemp(prefix="anthropic-http-")
 ACCOUNTS = os.path.join(WORK, "accounts")
 os.makedirs(ACCOUNTS, exist_ok=True)
 os.environ["ACCOUNTS_DIR"] = ACCOUNTS
-os.environ["WB_PROXY_USAGE_DIR"] = os.path.join(WORK, "usage")
-os.makedirs(os.environ["WB_PROXY_USAGE_DIR"], exist_ok=True)
+os.environ["YK_PROXY_USAGE_DIR"] = os.path.join(WORK, "usage")
+os.makedirs(os.environ["YK_PROXY_USAGE_DIR"], exist_ok=True)
 os.environ["HOME"] = WORK
 os.environ["USERPROFILE"] = WORK
-os.environ["WB_PROXY_KEY"] = "TESTKEY"
-os.environ.pop("WB_ENABLE_ANTHROPIC_MESSAGES", None)
+os.environ["YK_PROXY_KEY"] = "TESTKEY"
+os.environ.pop("YK_ENABLE_ANTHROPIC_MESSAGES", None)
 
 
 def jwt(uid="acct-http-1"):
@@ -50,9 +50,9 @@ with open(os.path.join(ACCOUNTS, "acct1.json"), "w", encoding="utf-8") as fh:
         "refreshToken": "",
         "expiresAt": int(time.time()) + 86400 * 30,
         "realm": "intl",
-        "domain": "www.workbuddy.ai",
+        "domain": "www.yike.ai",
         "platform": "CLI",
-        "product": "workbuddy",
+        "product": "yike",
         "enabled": True,
     }, fh)
 
@@ -123,13 +123,13 @@ class MockUpstream(BaseHTTPRequestHandler):
 upstream = ThreadingHTTPServer(("127.0.0.1", UPSTREAM_PORT), MockUpstream)
 threading.Thread(target=upstream.serve_forever, daemon=True).start()
 
-import wb_identity
-import wb_proxy as P
+import yk_identity
+import yk_proxy as P
 
-_ENDPOINTS = dict(wb_identity._ENDPOINTS)
+_ENDPOINTS = dict(yk_identity._ENDPOINTS)
 for key in list(_ENDPOINTS):
     _ENDPOINTS[key] = ("http://127.0.0.1:%d" % UPSTREAM_PORT, _ENDPOINTS[key][1])
-wb_identity._ENDPOINTS.update(_ENDPOINTS)
+yk_identity._ENDPOINTS.update(_ENDPOINTS)
 
 GATEWAY_PORT = life.free_port()
 
@@ -140,7 +140,7 @@ class Args(object):
     api_key = "TESTKEY"
     system_prompt = "You are a helpful assistant."
     user_agent = None
-    usage_dir = os.environ["WB_PROXY_USAGE_DIR"]
+    usage_dir = os.environ["YK_PROXY_USAGE_DIR"]
     accounts_dir = ACCOUNTS
     import_desktop = False
     lan = False
@@ -250,13 +250,13 @@ try:
         check("blocked %s -> non-retryable Anthropic 400" % path,
               code == 400 and payload.get("type") == "error"
               and error.get("type") == "invalid_request_error"
-              and "WB_ENABLE_ANTHROPIC_MESSAGES" in error.get("message", ""),
+              and "YK_ENABLE_ANTHROPIC_MESSAGES" in error.get("message", ""),
               (code, payload))
     check("disabled requests never reach the upstream", not MOCK["requests"],
           MOCK["requests"])
 
     # Existing protocol tests below explicitly exercise the risky opt-in path.
-    os.environ["WB_ENABLE_ANTHROPIC_MESSAGES"] = "1"
+    os.environ["YK_ENABLE_ANTHROPIC_MESSAGES"] = "1"
 
     print("[1] auth uses the Anthropic error envelope")
     code, headers, body = request(
@@ -427,7 +427,7 @@ try:
 
     print()
     print("[7] usage rows are recorded for the messages route")
-    usage_log = os.path.join(os.environ["WB_PROXY_USAGE_DIR"], "usage.jsonl")
+    usage_log = os.path.join(os.environ["YK_PROXY_USAGE_DIR"], "usage.jsonl")
     rows = []
     if os.path.exists(usage_log):
         with open(usage_log, encoding="utf-8") as fh:

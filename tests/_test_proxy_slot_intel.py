@@ -18,9 +18,9 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_ipintel as I
-import wb_proxy as proxy
-import wb_settings as S
+import yk_ipintel as I
+import yk_proxy as proxy
+import yk_settings as S
 
 PASS = FAIL = 0
 
@@ -298,13 +298,13 @@ with mock.patch.multiple(proxy, ACCOUNTS_DIR=d2, POOL=None):
     check("the view labels the slot by that name",
           saved["slots"][0]["label"] == "我的美国出口", saved["slots"][0])
 
-    os.environ["WB_PROXY_DISCOVER_PORTS"] = "17901"
+    os.environ["YK_PROXY_DISCOVER_PORTS"] = "17901"
     try:
         with mock.patch.object(proxy, "probe_proxy_intel",
                                lambda url, timeout=12: dict(PROBE)):
             status, found = FakeRequest()._handle_proxy_slots("/proxy/discover", {})
     finally:
-        os.environ.pop("WB_PROXY_DISCOVER_PORTS", None)
+        os.environ.pop("YK_PROXY_DISCOVER_PORTS", None)
 
     candidates = found["candidates"]
     check("discovery reports one candidate per configured port",

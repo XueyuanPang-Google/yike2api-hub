@@ -41,11 +41,11 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _TMP = tempfile.mkdtemp(prefix="wb-remaining-order-")
 ACCOUNTS_DIR = os.environ["ACCOUNTS_DIR"] = os.path.join(_TMP, "accounts")
-os.environ["WB_PROXY_USAGE_DIR"] = _TMP
+os.environ["YK_PROXY_USAGE_DIR"] = _TMP
 os.makedirs(os.environ["ACCOUNTS_DIR"], exist_ok=True)
 
-import wb_accounts
-import wb_proxy as P
+import yk_accounts
+import yk_proxy as P
 
 MODEL = "deepseek-v4.1-flash"
 MODEL_B = "hy4"
@@ -164,8 +164,8 @@ def reload_checkpoint_cache():
 
 
 def cache_env(min_bytes=None, min_seconds=None):
-    for name, value in (("WB_USAGE_CACHE_MIN_BYTES", min_bytes),
-                        ("WB_USAGE_CACHE_MIN_SECONDS", min_seconds)):
+    for name, value in (("YK_USAGE_CACHE_MIN_BYTES", min_bytes),
+                        ("YK_USAGE_CACHE_MIN_SECONDS", min_seconds)):
         if value is None:
             os.environ.pop(name, None)
         else:
@@ -173,7 +173,7 @@ def cache_env(min_bytes=None, min_seconds=None):
 
 
 def account(uid, nickname="", realm="intl"):
-    return wb_accounts.Account({"uid": uid, "nickname": nickname,
+    return yk_accounts.Account({"uid": uid, "nickname": nickname,
                                 "accessToken": "t", "realm": realm})
 
 
@@ -572,14 +572,14 @@ import io, json, os, sys, time as _t
 FROZEN = __FROZEN__
 _t.time = lambda: FROZEN
 sys.path.insert(0, __ROOT__)
-import wb_accounts
-import wb_proxy as P
+import yk_accounts
+import yk_proxy as P
 
 class _Pool(object):
     accounts = [
-        wb_accounts.Account({"uid": uid, "accessToken": "t", "realm": realm})
+        yk_accounts.Account({"uid": uid, "accessToken": "t", "realm": realm})
         for uid, realm in json.load(
-            io.open(os.environ["WB_CHILD_ACCOUNTS"], encoding="utf-8"))]
+            io.open(os.environ["YK_CHILD_ACCOUNTS"], encoding="utf-8"))]
 
 P.POOL = _Pool()
 folded = {"n": 0}
@@ -591,7 +591,7 @@ def counting(row, state):
 
 P._fold_remaining = counting
 payload = P.remaining_usage(ttl=0)
-with io.open(os.environ["WB_CHILD_OUT"], "w", encoding="utf-8",
+with io.open(os.environ["YK_CHILD_OUT"], "w", encoding="utf-8",
              newline="\n") as fh:
     json.dump({"payload": payload, "folded": folded["n"]}, fh,
               ensure_ascii=False)
@@ -609,8 +609,8 @@ print("child ok")
             os.unlink(dest)
         env = dict(os.environ)
         env["PYTHONPATH"] = root
-        env["WB_CHILD_ACCOUNTS"] = accounts_file
-        env["WB_CHILD_OUT"] = dest
+        env["YK_CHILD_ACCOUNTS"] = accounts_file
+        env["YK_CHILD_OUT"] = dest
         done = subprocess.run([sys.executable, script], cwd=root, env=env,
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                               timeout=300)

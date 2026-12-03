@@ -26,10 +26,10 @@ from _isolated_dirs import isolated_data_dirs  # noqa: E402  (its own data root)
 
 _TMP = isolated_data_dirs("wb-web-cleanup-")
 
-import wb_accounts, wb_settings  # noqa: E402
+import yk_accounts, yk_settings  # noqa: E402
 
 UID = "c90a4e93-edad-42fe-aa3a-133fb27cf6b6"
-CREATE_URL = "https://www.workbuddy.ai/console/as/conversations/"
+CREATE_URL = "https://www.yike.ai/console/as/conversations/"
 
 
 class Response(object):
@@ -110,7 +110,7 @@ def active_limit_error(conversation_id="conv-1"):
 
 class CleanupTests(unittest.TestCase):
     def account(self, name=None, retry=None):
-        acc = wb_accounts.Account({"uid": UID, "realm": "intl",
+        acc = yk_accounts.Account({"uid": UID, "realm": "intl",
                                    "accessToken": "dummy-token",
                                    "lastDailyChat": None})
         if name is not None:
@@ -121,8 +121,8 @@ class CleanupTests(unittest.TestCase):
 
     def run_web(self, stub, turn=None, acc=None):
         acc = acc or self.account()
-        real_urlopen = wb_accounts.urlopen
-        real_turn = wb_accounts.wb_webagent.run_turn
+        real_urlopen = yk_accounts.urlopen
+        real_turn = yk_accounts.yk_webagent.run_turn
 
         def fake_turn(*_args, **_kwargs):
             out = {"ok": True, "status": "completed", "events": 5, "chunks": 2,
@@ -130,13 +130,13 @@ class CleanupTests(unittest.TestCase):
             out.update(turn or {})
             return out
 
-        wb_accounts.urlopen = stub
-        wb_accounts.wb_webagent.run_turn = fake_turn
+        yk_accounts.urlopen = stub
+        yk_accounts.yk_webagent.run_turn = fake_turn
         try:
             return acc.daily_chat_web()
         finally:
-            wb_accounts.urlopen = real_urlopen
-            wb_accounts.wb_webagent.run_turn = real_turn
+            yk_accounts.urlopen = real_urlopen
+            yk_accounts.yk_webagent.run_turn = real_turn
 
     # -- 正常一轮：收尾但不删 ------------------------------------------------
     def test_a_finished_turn_stops_the_conversation(self):
@@ -244,7 +244,7 @@ class CleanupTests(unittest.TestCase):
         self.assertFalse(res.get("ok"))
         self.assertFalse(res.get("retryable"), "腾不出名额时不该再拿重试次数撞墙")
         self.assertIn("上限", res.get("error", ""))
-        self.assertIn("workbuddy.ai", res.get("error", ""))
+        self.assertIn("yike.ai", res.get("error", ""))
 
     def test_the_limit_error_is_not_retried_by_the_outer_loop(self):
         directory = os.path.join(_TMP.name, "limit-retry")
@@ -263,11 +263,11 @@ class CleanupTests(unittest.TestCase):
 
     # -- 错误可读性 ----------------------------------------------------------
     def test_the_limit_detector_matches_code_and_message(self):
-        self.assertTrue(wb_accounts._active_conversation_limit(429, '{"code":10105}'))
-        self.assertTrue(wb_accounts._active_conversation_limit(
+        self.assertTrue(yk_accounts._active_conversation_limit(429, '{"code":10105}'))
+        self.assertTrue(yk_accounts._active_conversation_limit(
             429, "you have reached the maximum number of active conversations(10)"))
-        self.assertFalse(wb_accounts._active_conversation_limit(429, '{"code":14003}'))
-        self.assertFalse(wb_accounts._active_conversation_limit(500, '{"code":10105}'))
+        self.assertFalse(yk_accounts._active_conversation_limit(429, '{"code":14003}'))
+        self.assertFalse(yk_accounts._active_conversation_limit(500, '{"code":10105}'))
 
     def test_a_successful_turn_is_not_reported_as_failed_by_cleanup(self):
         """收尾接口挂了也不能把已经跑完的一轮改判成失败。"""
@@ -280,7 +280,7 @@ class CleanupTests(unittest.TestCase):
         """一轮卡在 socket 上时 finally 永远跑不到，登记表让别的线程替它收尾。"""
         stub = WebStub()
         acc = self.account()
-        wb_accounts.web_live_register(acc.uid, "conv-stuck", "m1")
+        yk_accounts.web_live_register(acc.uid, "conv-stuck", "m1")
         try:
             reclaimed = self._with_stub(stub, lambda: acc.web_conversation_reclaim(0))
             self.assertEqual(reclaimed, 1)
@@ -288,51 +288,51 @@ class CleanupTests(unittest.TestCase):
                              [CREATE_URL + "conv-stuck/stop"])
             self.assertEqual([r.full_url for r in stub.actions("delete")],
                              [CREATE_URL + "conv-stuck/delete"])
-            self.assertEqual(wb_accounts.web_live_snapshot(acc.uid), [],
+            self.assertEqual(yk_accounts.web_live_snapshot(acc.uid), [],
                              "收过尾的会话要从登记表里摘掉，别被反复重收")
         finally:
-            wb_accounts.web_live_unregister(acc.uid, "conv-stuck")
+            yk_accounts.web_live_unregister(acc.uid, "conv-stuck")
 
     def test_failed_reclaim_keeps_the_entry_for_the_next_attempt(self):
         """收尾请求失败不能先摘登记：那会把唯一的回收线索丢掉。"""
         stub = WebStub(action_error=OSError("cleanup endpoint down"))
         acc = self.account()
-        wb_accounts.web_live_register(acc.uid, "conv-retry", "m1")
+        yk_accounts.web_live_register(acc.uid, "conv-retry", "m1")
         try:
             reclaimed = self._with_stub(stub, lambda: acc.web_conversation_reclaim(0))
             self.assertEqual(reclaimed, 0)
             self.assertEqual([i["conversation"] for i in
-                              wb_accounts.web_live_snapshot(acc.uid)],
+                              yk_accounts.web_live_snapshot(acc.uid)],
                              ["conv-retry"])
 
             stub.action_error = None
             reclaimed = self._with_stub(stub, lambda: acc.web_conversation_reclaim(0))
             self.assertEqual(reclaimed, 1)
-            self.assertEqual(wb_accounts.web_live_snapshot(acc.uid), [])
+            self.assertEqual(yk_accounts.web_live_snapshot(acc.uid), [])
         finally:
-            wb_accounts.web_live_unregister(acc.uid, "conv-retry")
+            yk_accounts.web_live_unregister(acc.uid, "conv-retry")
 
     def test_reclaim_ignores_a_round_that_is_still_within_its_budget(self):
         stub = WebStub()
         acc = self.account()
-        wb_accounts.web_live_register(acc.uid, "conv-young", "m1")
+        yk_accounts.web_live_register(acc.uid, "conv-young", "m1")
         try:
             reclaimed = self._with_stub(stub, lambda: acc.web_conversation_reclaim(600))
             self.assertEqual(reclaimed, 0, "还没跑过头的一轮不能被抢收")
             self.assertEqual(stub.actions("stop"), [])
         finally:
-            wb_accounts.web_live_unregister(acc.uid, "conv-young")
+            yk_accounts.web_live_unregister(acc.uid, "conv-young")
 
     def test_reclaim_only_touches_the_given_account(self):
         stub = WebStub()
         acc = self.account()
-        wb_accounts.web_live_register("other-uid", "conv-other", "m1")
+        yk_accounts.web_live_register("other-uid", "conv-other", "m1")
         try:
             reclaimed = self._with_stub(stub, lambda: acc.web_conversation_reclaim(0))
             self.assertEqual(reclaimed, 0)
             self.assertEqual(stub.calls, [])
         finally:
-            wb_accounts.web_live_unregister("other-uid", "conv-other")
+            yk_accounts.web_live_unregister("other-uid", "conv-other")
 
     def test_sweep_orphans_stops_only_old_daily_activity_conversations(self):
         """上一个进程留下的活跃会话：只停「我们建的」且够老的，别人的不碰。"""
@@ -340,7 +340,7 @@ class CleanupTests(unittest.TestCase):
         now = datetime.datetime.now(datetime.timezone.utc)
         old = (now - datetime.timedelta(hours=2)).isoformat()
         fresh = (now - datetime.timedelta(seconds=30)).isoformat()
-        prompt = wb_accounts.DAILY_CHAT_WEB_PROMPT
+        prompt = yk_accounts.DAILY_CHAT_WEB_PROMPT
         stub = WebStub(conversations=[
             {"id": "old-mine", "name": prompt, "status": "working", "createdAt": old},
             {"id": "fresh-mine", "name": prompt, "status": "working", "createdAt": fresh},
@@ -363,44 +363,44 @@ class CleanupTests(unittest.TestCase):
         try:
             res = self.run_web(stub, acc=acc)
         finally:
-            wb_accounts.web_live_unregister(acc.uid, "conv-left")
+            yk_accounts.web_live_unregister(acc.uid, "conv-left")
         self.assertTrue(res.get("ok"), res)
         self.assertIn(CREATE_URL + "conv-left/stop",
                       [r.full_url for r in stub.actions("stop")])
 
     def register_stale(self, uid, conversation, age=3600):
         """登记一条「已经跑过头」的会话（模拟卡死那一路留下的登记）。"""
-        wb_accounts.web_live_register(uid, conversation, "m1")
-        with wb_accounts._WEB_LIVE_LOCK:
-            wb_accounts._WEB_LIVE[(str(uid), str(conversation))]["started"] = time.time() - age
+        yk_accounts.web_live_register(uid, conversation, "m1")
+        with yk_accounts._WEB_LIVE_LOCK:
+            yk_accounts._WEB_LIVE[(str(uid), str(conversation))]["started"] = time.time() - age
 
     def test_the_registry_cannot_grow_without_bound(self):
         """没人调 reclaim 的部署里，登记表也不能无限长。"""
         acc = self.account()
         try:
             self.register_stale(acc.uid, "conv-ancient",
-                                age=wb_accounts.WEB_LIVE_REGISTRY_TTL + 60)
-            wb_accounts.web_live_register(acc.uid, "conv-new", "m1")
-            kept = [i["conversation"] for i in wb_accounts.web_live_snapshot(acc.uid)]
+                                age=yk_accounts.WEB_LIVE_REGISTRY_TTL + 60)
+            yk_accounts.web_live_register(acc.uid, "conv-new", "m1")
+            kept = [i["conversation"] for i in yk_accounts.web_live_snapshot(acc.uid)]
             self.assertEqual(kept, ["conv-new"],
                              "超过 TTL 的旧条目在注册新条目时被丢掉")
 
-            for index in range(wb_accounts.WEB_LIVE_REGISTRY_MAX + 10):
-                wb_accounts.web_live_register("bulk-uid", "conv-%03d" % index, "m1")
-            self.assertLessEqual(len(wb_accounts.web_live_snapshot()),
-                                 wb_accounts.WEB_LIVE_REGISTRY_MAX,
+            for index in range(yk_accounts.WEB_LIVE_REGISTRY_MAX + 10):
+                yk_accounts.web_live_register("bulk-uid", "conv-%03d" % index, "m1")
+            self.assertLessEqual(len(yk_accounts.web_live_snapshot()),
+                                 yk_accounts.WEB_LIVE_REGISTRY_MAX,
                                  "条数硬上限：再多也只留这么多")
         finally:
-            with wb_accounts._WEB_LIVE_LOCK:
-                wb_accounts._WEB_LIVE.clear()
+            with yk_accounts._WEB_LIVE_LOCK:
+                yk_accounts._WEB_LIVE.clear()
 
     def _with_stub(self, stub, fn):
-        real_urlopen = wb_accounts.urlopen
-        wb_accounts.urlopen = stub
+        real_urlopen = yk_accounts.urlopen
+        yk_accounts.urlopen = stub
         try:
             return fn()
         finally:
-            wb_accounts.urlopen = real_urlopen
+            yk_accounts.urlopen = real_urlopen
 
 
 if __name__ == "__main__":

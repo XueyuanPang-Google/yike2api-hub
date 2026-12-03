@@ -7,8 +7,8 @@ generation, automations - to its own hard-coded models. Those requests arrive
 on this gateway under the same key as normal traffic, so on a shared key they
 keep burning paid credits even when a free model is selected in the UI.
 
-``WB_BACKGROUND_MODEL_NAMES`` (comma list, default covers the known set) marks
-the models to intercept; ``WB_BACKGROUND_MODEL_TARGET`` (default
+``YK_BACKGROUND_MODEL_NAMES`` (comma list, default covers the known set) marks
+the models to intercept; ``YK_BACKGROUND_MODEL_TARGET`` (default
 ``deepseek-v4.1-flash``) is the free replacement. The rewrite happens at the
 single POST dispatch point, before any account is chosen, so both OpenAI-shaped
 routes and the Anthropic-shaped one are covered.
@@ -23,25 +23,25 @@ import unittest
 
 _startup_dir = tempfile.TemporaryDirectory(prefix="bg-model-alias-")
 os.environ["ACCOUNTS_DIR"] = _startup_dir.name
-os.environ["WB_PROXY_USAGE_DIR"] = _startup_dir.name
+os.environ["YK_PROXY_USAGE_DIR"] = _startup_dir.name
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_proxy
+import yk_proxy
 
 
 class BackgroundModelAliasTests(unittest.TestCase):
     """The rewrite must be narrow: listed models only, everything else intact."""
 
     def setUp(self):
-        self._saved_names = wb_proxy.BACKGROUND_MODEL_NAMES
-        self._saved_target = wb_proxy.BACKGROUND_MODEL_TARGET
+        self._saved_names = yk_proxy.BACKGROUND_MODEL_NAMES
+        self._saved_target = yk_proxy.BACKGROUND_MODEL_TARGET
 
     def tearDown(self):
-        wb_proxy.BACKGROUND_MODEL_NAMES = self._saved_names
-        wb_proxy.BACKGROUND_MODEL_TARGET = self._saved_target
+        yk_proxy.BACKGROUND_MODEL_NAMES = self._saved_names
+        yk_proxy.BACKGROUND_MODEL_TARGET = self._saved_target
 
     def _apply(self, payload):
-        wb_proxy._apply_background_model_alias(payload)
+        yk_proxy._apply_background_model_alias(payload)
         return payload
 
     def test_listed_models_are_redirected_only_for_background_metadata(self):
@@ -76,9 +76,9 @@ class BackgroundModelAliasTests(unittest.TestCase):
 
     def test_non_dict_payload_is_ignored(self):
         # The dispatch point forwards whatever it parsed; it must never raise.
-        wb_proxy._apply_background_model_alias(None)
-        wb_proxy._apply_background_model_alias("not-a-body")
-        wb_proxy._apply_background_model_alias(["also", "not", "a-body"])
+        yk_proxy._apply_background_model_alias(None)
+        yk_proxy._apply_background_model_alias("not-a-body")
+        yk_proxy._apply_background_model_alias(["also", "not", "a-body"])
 
     def test_other_body_fields_survive_the_rewrite(self):
         body = self._apply({"model": "gpt-5.6-terra", "stream": True,
@@ -98,8 +98,8 @@ class BackgroundModelAliasTests(unittest.TestCase):
             for m in "Model-A, model-b".split(",")
             if m.strip()
         )
-        wb_proxy.BACKGROUND_MODEL_NAMES = names
-        wb_proxy.BACKGROUND_MODEL_TARGET = "some-free-model"
+        yk_proxy.BACKGROUND_MODEL_NAMES = names
+        yk_proxy.BACKGROUND_MODEL_TARGET = "some-free-model"
         body = self._apply({"model": "MODEL-B",
                             "client_metadata": {"request_kind": "memory"}})
         self.assertEqual(body["model"], "some-free-model")

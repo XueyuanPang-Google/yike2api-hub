@@ -2,7 +2,7 @@
 
 > 状态：**方案稿，未实现、未提交**。写成 `docs/MEDIA-PLAN.md` 是为了将来直接当 PR 描述的基础。
 > 基线：main @ `a797c1d`（v1.10.0）；本机实例在 8788 运行中（PID 21336），3 个 cn 账号。
-> 参考实现：`dsh-connect-workbuddy`（DSH 插件，MIT）的 `workbuddy_draw_image` / `workbuddy_draw_video`。
+> 参考实现：`dsh-connect-yike`（DSH 插件，MIT）的 `yike_draw_image` / `yike_draw_video`。
 
 ## 0. 一句话
 
@@ -59,13 +59,13 @@
 ## 3. 代码结构
 
 ```
-wb_media.py          纯逻辑：目录投影、常量、body 构造、响应解析、参数校验、错误分类（零 I/O）
-wb_media_client.py   出站：generate_image / edit_image / submit_video / poll_video_task / download_video
-wb_media_tasks.py    任务表 + worker 线程 + 产物目录 + 签名下载 token
-wb_proxy.py          接入：路由、开关、usage 记账、面板状态
+yk_media.py          纯逻辑：目录投影、常量、body 构造、响应解析、参数校验、错误分类（零 I/O）
+yk_media_client.py   出站：generate_image / edit_image / submit_video / poll_video_task / download_video
+yk_media_tasks.py    任务表 + worker 线程 + 产物目录 + 签名下载 token
+yk_proxy.py          接入：路由、开关、usage 记账、面板状态
 ```
 
-### 3.1 `wb_media.py`（约 400 行，纯 stdlib）
+### 3.1 `yk_media.py`（约 400 行，纯 stdlib）
 
 ```python
 TAG_TEXT_TO_IMAGE  = "text-to-image"
@@ -95,7 +95,7 @@ class MediaError(Exception): code
 - `check_size` 本地拦 419 万像素（dsh 只在工具描述里写，靠模型自觉；网关面对的是程序，必须硬拦）
 - `maxPromptLength` 从该模型的 `videoGeneration` 取，不再写死 2500
 
-### 3.2 `wb_media_client.py`（约 350 行）
+### 3.2 `yk_media_client.py`（约 350 行）
 
 ```python
 def generate_image(account, body, timeout=180, signal=None)   # POST {chat_base}/v2/images/generations
@@ -105,12 +105,12 @@ def poll_video_task(account, task_id, interval=5, timeout=600)  # 循环 POST /v
 def download_video(url, dest, timeout=120)                    # GET COS 签名 URL → 本地 .mp4
 ```
 
-- 出站统一走 `wb_accounts.urlopen(req, timeout=..., proxy=account.proxy)`（保留代理/egress 一致性）
+- 出站统一走 `yk_accounts.urlopen(req, timeout=..., proxy=account.proxy)`（保留代理/egress 一致性）
 - 错误分类：`MediaError` 携带 `code` 与 `status`，供上层决定换号/冷却，**不抛裸异常**
 
-### 3.3 `Account.headers(purpose="media")`（wb_accounts.py 内新增一个分支）
+### 3.3 `Account.headers(purpose="media")`（yk_accounts.py 内新增一个分支）
 
-照抄 `purpose="billing"` 那一支（`User-Agent: WorkBuddy/<ver>`、`Origin`/`Referer`、`X-Requested-With`、
+照抄 `purpose="billing"` 那一支（`User-Agent: Yike/<ver>`、`Origin`/`Referer`、`X-Requested-With`、
 `X-CodeBuddy-Request: 1`、`Accept-Language`、`X-Enterprise-Id`/`X-No-Enterprise-Id`、
 cn 加 `X-Product: SaaS`、cn 加 `X-Device-Token`），**另加会话三件套**（`X-Conversation-Id` /
 `X-Conversation-Request-Id` / `X-Conversation-Message-Id`，每请求现生成 UUIDv7）——
@@ -119,7 +119,7 @@ dsh 的生图头就是这么组的（它复用 CLI 的会话 UUID 逻辑）。
 新增设置 `media_identity`：`"desktop"`（默认）| `"cli"`。P0 若桌面形状不通，改这一项即切，
 不动代码路径。
 
-### 3.4 `wb_media_tasks.py`（约 300 行）
+### 3.4 `yk_media_tasks.py`（约 300 行）
 
 ```python
 class MediaTaskStore:
@@ -135,7 +135,7 @@ class MediaTaskStore:
 - 任务态：`queued → running → completed | failed | rejected | lost`；`error` 字段存上游原文
 - 产物：`media/out/<task_id>.mp4`，7 天机会式清理（写新任务后顺手清）
 
-### 3.5 `wb_proxy.py` 接入点（5 处，都不改 chat 路径）
+### 3.5 `yk_proxy.py` 接入点（5 处，都不改 chat 路径）
 
 1. `do_GET`：`/v1/media/models`、`/v1/videos/{id}`、`/v1/videos/{id}/content`、`/v1/media/tasks`
 2. `do_POST`：`/v1/images/generations`、`/v1/images/edits`、`/v1/videos/generations`；
@@ -193,7 +193,7 @@ POST /v1/images/generations
 
 ## 7. 开关（默认关，行为不变）
 
-`wb_settings` 新增，全部有默认值、老安装不受影响：
+`yk_settings` 新增，全部有默认值、老安装不受影响：
 
 | 键 | 默认 | 说明 |
 | --- | --- | --- |
@@ -204,15 +204,15 @@ POST /v1/images/generations
 | `media_video_max_concurrent` | `1` | 同账号同时进行的视频任务上限 |
 | `media_video_max_seconds` | `15` | 本地上限，取目录 `maxSeconds` 与它的小值 |
 
-环境变量镜像：`WB_MEDIA_ENABLED=1` 可临时覆盖（CI/冒烟用），优先级低于面板设置。
+环境变量镜像：`YK_MEDIA_ENABLED=1` 可临时覆盖（CI/冒烟用），优先级低于面板设置。
 
 ## 8. 阶段与 PR 拆分
 
 | 阶段 | 内容 | 交付 | 风险 |
 | --- | --- | --- | --- |
 | **P0** 取证 | `scripts/probe_media.py`：真打 1 次 `1024x1024`（花 ~5.71 积分）+ 1 次 `seconds=1` 的错误视频提交（不花钱）+ 读 intl 目录 | 一份实测记录（头是否 200、credit 数值、错误信封） | 5.71 积分；**决定后面所有形状** |
-| **P1** PR | `wb_media.py` + `wb_media_client.py` + 生图两条路由 + 目录内存缓存 + usage 记账 + 开关 + 单测 | feat PR，可独立回滚 | 低（同步请求） |
-| **P2** PR | `wb_media_tasks.py` + 视频三条路由 + 学区间 + 下载令牌 + 单测 | feat PR | 中（后台线程/状态机） |
+| **P1** PR | `yk_media.py` + `yk_media_client.py` + 生图两条路由 + 目录内存缓存 + usage 记账 + 开关 + 单测 | feat PR，可独立回滚 | 低（同步请求） |
+| **P2** PR | `yk_media_tasks.py` + 视频三条路由 + 学区间 + 下载令牌 + 单测 | feat PR | 中（后台线程/状态机） |
 | **P3** 可选 | 面板「能力」栏（开关 + 目录清单 + 任务列表）、multipart edits、多参考图、key 级每日配额 | 独立 PR | 低 |
 
 P1/P2 分开是为了满足「一个 PR 一件事」：生图与生视频的回滚面完全不同。
@@ -230,8 +230,8 @@ P1/P2 分开是为了满足「一个 PR 一件事」：生图与生视频的回�
 
 ## 10. 风险与未知（不猜，列出来）
 
-1. **桌面身份是否被媒体端点接受** —— 未知。dsh 用的是 CLI 身份实测过；本仓库账号 `product=workbuddy`。
-   P0 第一件事就是验它。不通 → `media_identity=cli`（需确认 CLI 头在 cn 端点也 200，`wb_identity` 已有该身份）。
+1. **桌面身份是否被媒体端点接受** —— 未知。dsh 用的是 CLI 身份实测过；本仓库账号 `product=yike`。
+   P0 第一件事就是验它。不通 → `media_identity=cli`（需确认 CLI 头在 cn 端点也 200，`yk_identity` 已有该身份）。
 2. **4K / 2K 目录里有，实际可能降级** —— dsh 实测只出 1280×720 / 1344×768。目录写 4K 不等于给你 4K。
    文档与面板都得写「以实际产物为准」，别承诺 1080P。
 3. **minimax `audioMode: always-on`** —— `enable_audio:false` 可能被忽略，别在 UI 上承诺「无音轨」。
@@ -246,7 +246,7 @@ P1/P2 分开是为了满足「一个 PR 一件事」：生图与生视频的回�
 ## 11. 需要拍板的三件事
 
 1. **默认值**：`media_enabled` 默认关我坚持（花钱能力不能升级附赠）。你要是想一上线就能用，
-   改成 `WB_MEDIA_ENABLED=1` 环境变量，但面板默认关。
+   改成 `YK_MEDIA_ENABLED=1` 环境变量，但面板默认关。
 2. **P0 要不要现在就花那 5.71 积分**：不跑就只能按 dsh 的形状写，头一错整条链要返工。
 3. **视频 API 形状**：现在是异步任务 + 轮询（贴合上游），代价是客户端要会轮询。
    要不要同时给 `?wait=1` 阻塞式（最长 600s 占一个线程）——我倾向给，但默认关。

@@ -39,12 +39,12 @@ USAGE_DIR = os.path.join(_TMP, "usage")
 ACCOUNTS_DIR = os.path.join(_TMP, "accounts")
 os.makedirs(USAGE_DIR, exist_ok=True)
 os.makedirs(ACCOUNTS_DIR, exist_ok=True)
-os.environ["WB_PROXY_USAGE_DIR"] = USAGE_DIR
+os.environ["YK_PROXY_USAGE_DIR"] = USAGE_DIR
 os.environ["ACCOUNTS_DIR"] = ACCOUNTS_DIR
 # 不写 checkpoint：本套件只测读取路径，别让落盘状态掺进来。
-os.environ["WB_USAGE_CACHE"] = "0"
+os.environ["YK_USAGE_CACHE"] = "0"
 
-import wb_proxy as P
+import yk_proxy as P
 
 P.ACCOUNTS_DIR = ACCOUNTS_DIR
 P.POOL = None                     # 归属只走行自己的字段，可确定

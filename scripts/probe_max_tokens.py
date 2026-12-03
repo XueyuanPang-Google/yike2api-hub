@@ -22,8 +22,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_probes
-import wb_settings
+import yk_probes
+import yk_settings
 
 
 def main(argv=None):
@@ -32,7 +32,7 @@ def main(argv=None):
     parser.add_argument("--model", nargs="+", required=True,
                         help="one or more model ids to probe")
     parser.add_argument("--base-url",
-                        default=os.environ.get("WB_PROBE_BASE")
+                        default=os.environ.get("YK_PROBE_BASE")
                         or "http://127.0.0.1:8788")
     parser.add_argument("--api-key", default="")
     parser.add_argument("--accounts-dir",
@@ -48,14 +48,14 @@ def main(argv=None):
     api_key = args.api_key
     if not api_key and not args.dry_run:
         try:
-            api_key, _generated = wb_settings.ensure_launcher_key(args.accounts_dir)
+            api_key, _generated = yk_settings.ensure_launcher_key(args.accounts_dir)
         except Exception:
             api_key = ""
     out_dir = args.output_dir or args.accounts_dir
     failed = 0
     for model in args.model:
         try:
-            result = wb_probes.probe_model(
+            result = yk_probes.probe_model(
                 args.base_url, api_key, model, max_tokens=args.max_tokens,
                 timeout=args.timeout, dry_run=args.dry_run)
         except Exception as exc:
@@ -63,7 +63,7 @@ def main(argv=None):
             print(json.dumps({model: {"error": str(exc)[:300]}}, ensure_ascii=False))
             continue
         if not args.dry_run:
-            wb_probes.save_probe(out_dir, model, result)
+            yk_probes.save_probe(out_dir, model, result)
         print(json.dumps({model: result}, ensure_ascii=False))
     return 1 if failed else 0
 

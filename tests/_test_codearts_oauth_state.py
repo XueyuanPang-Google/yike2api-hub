@@ -22,7 +22,7 @@ from _isolated_dirs import isolated_data_dirs  # noqa: E402
 _TMP = isolated_data_dirs("wb-codearts-oauth-state-")
 ACCOUNTS = os.environ["ACCOUNTS_DIR"]
 
-import wb_codearts as C  # noqa: E402
+import yk_codearts as C  # noqa: E402
 
 PASS = FAIL = 0
 

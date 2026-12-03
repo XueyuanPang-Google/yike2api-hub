@@ -41,15 +41,15 @@ USAGE_DIR = os.path.join(_TMP, "usage")
 ACCOUNTS_DIR = os.path.join(_TMP, "accounts")
 os.makedirs(USAGE_DIR, exist_ok=True)
 os.makedirs(ACCOUNTS_DIR, exist_ok=True)
-os.environ["WB_PROXY_USAGE_DIR"] = USAGE_DIR
+os.environ["YK_PROXY_USAGE_DIR"] = USAGE_DIR
 os.environ["ACCOUNTS_DIR"] = ACCOUNTS_DIR
 
-import wb_proxy as P
+import yk_proxy as P
 
 P.ACCOUNTS_DIR = ACCOUNTS_DIR
 P.POOL = None                     # 归属只走行自己的字段/模型前缀，可确定
 P.CURRENT_REALM = "intl"
-os.environ["WB_USAGE_CACHE"] = "0"    # 本套件只测这两个读者，别让落盘掺进来
+os.environ["YK_USAGE_CACHE"] = "0"    # 本套件只测这两个读者，别让落盘掺进来
 
 LOG = P.USAGE_LOG
 PASS = FAIL = 0
@@ -742,7 +742,7 @@ P.perf_stats(5000, realm="all")
 tag2 = P.perf_stats_etag(5000, realm="all")
 check("重建后 ETag 变、缓存命中时不变", tag1 and tag2 and tag1 != tag2,
       (tag1, tag2))
-P._STATS_TTL = float(os.environ.get("WB_STATS_TTL", 15))
+P._STATS_TTL = float(os.environ.get("YK_STATS_TTL", 15))
 
 # 状态数有上限（用户来回切窗口不会无限堆积）
 reset_state()

@@ -18,7 +18,7 @@
 
 | 层 | 手段 | 能证明什么 | 不能证明什么 | 进 CI |
 | --- | --- | --- | --- | --- |
-| **L0 纯逻辑** | `tools`：直接调 `wb_media` 函数 | 目录投影、请求体分支、参数校验、响应解析、状态映射 | 任何网络行为 | ✅ |
+| **L0 纯逻辑** | `tools`：直接调 `yk_media` 函数 | 目录投影、请求体分支、参数校验、响应解析、状态映射 | 任何网络行为 | ✅ |
 | **L1 出站替身** | `_test_media_client`：`urlopen` 与 DNS 全替身 | 端点、头、错误分类、轮询状态机、输入图归一、SSRF 判据 | 上游真实接受我们的请求体 | ✅ |
 | **L2 路由替身** | `_test_media_routes`：`Handler` 子类不碰 socket | 开关、参数闸门、选号/换号、预算预检、记账、错误码映射 | 真实分发（白名单、体上限、鉴权顺序） | ✅ |
 | **L2.5 任务表** | `_test_media_tasks`：同步驱动 worker | 状态机、落盘、签名、清理、重启语义 | 真实线程调度 | ✅ |
@@ -88,8 +88,8 @@ python tests/_test_media_http.py       # 自带 free_port + 临时 ACCOUNTS_DIR
 
 ```python
 _TMP = isolated_data_dirs("wb-media-http-")     # tests/_isolated_dirs.py
-os.environ["WB_MEDIA_ENABLED"] = "1"            # 只覆盖总闸，不覆盖限额
-proc = spawn_managed([sys.executable, "wb_proxy.py", "--port", str(port)], ...)
+os.environ["YK_MEDIA_ENABLED"] = "1"            # 只覆盖总闸，不覆盖限额
+proc = spawn_managed([sys.executable, "yk_proxy.py", "--port", str(port)], ...)
 # 轮询 /health 直到 ok
 ```
 
@@ -99,7 +99,7 @@ proc = spawn_managed([sys.executable, "wb_proxy.py", "--port", str(port)], ...)
 | --- | --- | --- | --- |
 | H1 | `POST /v1/images/generations` 无 key（配置了 key 时） | **401** 且 body 是 OpenAI 错误信封 | 鉴权在参数校验之前 |
 | H2 | 同上，带 key，`media_enabled=false` | **404** | 关着就是不存在 |
-| H3 | `WB_MEDIA_ENABLED=1`，body `{}` | **400** 且提到 `prompt` | 参数闸门 |
+| H3 | `YK_MEDIA_ENABLED=1`，body `{}` | **400** 且提到 `prompt` | 参数闸门 |
 | H4 | body `{"prompt":"x","size":"4096x4096"}` | **400** 且提到 `4.19 MP` | 尺寸本地拦 |
 | H5 | body `{"prompt":"x","n":4}` | **400** 且提到「一次生成一张图」 | 批量拒绝 |
 | H6 | body `{"prompt":"x","image":"/etc/passwd"}`（edits） | **400** 且提到「服务器」 | 本地路径拒绝（G3 的安全面） |
@@ -116,13 +116,13 @@ proc = spawn_managed([sys.executable, "wb_proxy.py", "--port", str(port)], ...)
 
 ```python
 # 4 个槽，同时发 6 个"会卡住"的请求
-# 用 monkeypatch 把 wb_media_client.generate_image 换成 sleep(2) 的假函数——
-# 这需要实例内可控，所以做成环境变量钩子：WB_MEDIA_TEST_HANG_SECONDS
+# 用 monkeypatch 把 yk_media_client.generate_image 换成 sleep(2) 的假函数——
+# 这需要实例内可控，所以做成环境变量钩子：YK_MEDIA_TEST_HANG_SECONDS
 # 期望：4 个 200/502，2 个 503 且带 "media slots busy"
 #      并发期间 /health 的 inflight 峰值 == 4；结束后回 0（槽不泄漏）
 ```
 
-> **需要一处实现改动**：为了可测并发，加一个**只在 `WB_MEDIA_SELFTEST=1` 时生效**的
+> **需要一处实现改动**：为了可测并发，加一个**只在 `YK_MEDIA_SELFTEST=1` 时生效**的
 > 钩子，把出站调用换成本地 sleep。生产路径一个字不变，测试里却能真的把槽占满。
 > 这比"读信号量私有字段"可靠，也比"起 6 个真请求"省积分。
 
@@ -169,7 +169,7 @@ python scripts/probe_media.py --all --yes        # 明确提示预估成本后�
 实现要点（已落地）：
 - 默认 dry-run，不加 `--yes` 不花钱，且会先打印预估消耗
 - 每次打印 `credit` 与累计消耗
-- 只读 `wb_accounts` 的凭据，不落盘、不打印 token
+- 只读 `yk_accounts` 的凭据，不落盘、不打印 token
 - 结论写成 JSON（贴进 PR）
 
 ## 7. 安全专项
@@ -240,7 +240,7 @@ python scripts/check_clean_checkout.py
 
 # 3) 套件计数与清单
 python tests/_test_release_engineering.py      # README 套件数 == 实际
-python tests/_test_release_assets.py           # portable.txt 列全 wb_*.py
+python tests/_test_release_assets.py           # portable.txt 列全 yk_*.py
 
 # 4) 新套件单跑
 python tests/run_all.py media
@@ -264,7 +264,7 @@ python scripts/probe_media.py --image --yes     # 5.71 积分
 | --- | --- | --- |
 | 当前 | L0 / L1 / L2 / L2.5 —— 207 条 | 已完成 |
 | commit 6 之后 | §4 的 C1–C3 三条单点证据、L3 的 H1–H14 | 视频路由接线 |
-| commit 6 之后 | §5.3 并发（含 `WB_MEDIA_SELFTEST` 钩子）、§5.4 worker | 同上 |
+| commit 6 之后 | §5.3 并发（含 `YK_MEDIA_SELFTEST` 钩子）、§5.4 worker | 同上 |
 | commit 7/8 之后 | UI 侧：`_test_media_page.js`（容器/状态色/无 HMAC/开关 payload） | 面板 |
 | 提 PR 前 | §6 的 V1–V4（人工跑一次，结果贴 PR） | 真账号 |
 

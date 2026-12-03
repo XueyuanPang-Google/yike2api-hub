@@ -1,10 +1,10 @@
-# WorkBuddy2API-Hub Docker Compose
+# Yike2API-Hub Docker Compose
 # 部署：docker compose up -d
 # 更新：docker compose pull && docker compose up -d
 services:
   wb-proxy:
     # 追最新稳定版用 :latest；想固定版本可换成具体版本号（如 :v1.6.11）
-    image: ghcr.io/ardeyouxipianyi/workbuddy2api-hub:latest
+    image: ghcr.io/ardeyouxipianyi/yike2api-hub:latest
     container_name: wb-proxy
     restart: unless-stopped
     # Defaults to root (0:0), i.e. the historical behaviour. To run as your own
@@ -23,7 +23,7 @@ services:
       - TZ=Asia/Shanghai
       # 默认 auto：镜像内 Go/uTLS 桥可用则使用，不可用则自动回退 Python/OpenSSL。
       # 彻底关闭桥时改为 python；强制桥（失败即报错）时改为 node。
-      # - WB_TLS_FINGERPRINT=python
+      # - YK_TLS_FINGERPRINT=python
     volumes:
       # 持久化数据目录：升级与重建容器时绝不丢失配置与用量
       - ./accounts:/app/accounts

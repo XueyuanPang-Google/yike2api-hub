@@ -51,18 +51,18 @@ USAGE_DIR = os.path.join(_TMP, "usage")
 ACCOUNTS_DIR = os.path.join(_TMP, "accounts")
 os.makedirs(USAGE_DIR, exist_ok=True)
 os.makedirs(ACCOUNTS_DIR, exist_ok=True)
-os.environ["WB_PROXY_USAGE_DIR"] = USAGE_DIR
+os.environ["YK_PROXY_USAGE_DIR"] = USAGE_DIR
 os.environ["ACCOUNTS_DIR"] = ACCOUNTS_DIR
 
 import time as _time
 _time.time = lambda: FROZEN
 
-import wb_proxy as P
-import wb_pricing
+import yk_proxy as P
+import yk_pricing
 
 P.ACCOUNTS_DIR = ACCOUNTS_DIR
-wb_pricing.set_data_dir(USAGE_DIR)
-wb_pricing.set_settings_dir(ACCOUNTS_DIR)
+yk_pricing.set_data_dir(USAGE_DIR)
+yk_pricing.set_settings_dir(ACCOUNTS_DIR)
 
 USAGE_LOG = P.USAGE_LOG
 # checkpoint 在 v4 里一类一份文件：这里给出合并视图与按类读写，用例里
@@ -190,7 +190,7 @@ PRICING = {
     },
 }
 PRICING_FILE = os.path.join(_TMP, "pricing.json")
-os.environ["WB_PRICING_FILE"] = PRICING_FILE
+os.environ["YK_PRICING_FILE"] = PRICING_FILE
 _MTIME = [FROZEN - 1000000.0]
 
 
@@ -217,10 +217,10 @@ def append_log(rows):
 # 开关与重启
 # --------------------------------------------------------------------------
 def cache_env(enabled=None, min_bytes=None, min_seconds=None, days=None):
-    for name, value in (("WB_USAGE_CACHE", enabled),
-                        ("WB_USAGE_CACHE_MIN_BYTES", min_bytes),
-                        ("WB_USAGE_CACHE_MIN_SECONDS", min_seconds),
-                        ("WB_USAGE_DAY_BUCKETS", days)):
+    for name, value in (("YK_USAGE_CACHE", enabled),
+                        ("YK_USAGE_CACHE_MIN_BYTES", min_bytes),
+                        ("YK_USAGE_CACHE_MIN_SECONDS", min_seconds),
+                        ("YK_USAGE_DAY_BUCKETS", days)):
         if value is None:
             os.environ.pop(name, None)
         else:
@@ -432,7 +432,7 @@ def direct_adopt_snapshot():
     with P._usage_snap_state_lock:
         ok = P._usage_cache_adopt_snapshot(
             None, state, P._usage_log_key(),
-            P._pricing_inputs(P.wb_pricing.pricing_enabled()), P._realm_inputs())
+            P._pricing_inputs(P.yk_pricing.pricing_enabled()), P._realm_inputs())
     return ok, state
 
 
@@ -885,7 +885,7 @@ check("step=60：切片直接调用与整段扫描逐字节一致",
       first_diff(canon(min_scan), canon(min_slice or {})))
 
 print()
-print("[9] 开关：WB_USAGE_DAY_BUCKETS=0 时闭窗口与改动前逐字节一致")
+print("[9] 开关：YK_USAGE_DAY_BUCKETS=0 时闭窗口与改动前逐字节一致")
 cache_env_off()
 restart()
 check("关掉日桶：日/小时闭窗口与基线一致",

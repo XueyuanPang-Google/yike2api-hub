@@ -21,9 +21,9 @@ from _isolated_dirs import isolated_data_dirs    # noqa: E402
 
 _TMP = isolated_data_dirs("wb-reserve-free-")
 
-import wb_accounts      # noqa: E402
-import wb_settings      # noqa: E402
-import wb_proxy as P    # noqa: E402
+import yk_accounts      # noqa: E402
+import yk_settings      # noqa: E402
+import yk_proxy as P    # noqa: E402
 
 FREE = "deepseek-v4.1-flash"
 PAID = "gpt-6-astra"
@@ -31,7 +31,7 @@ UNKNOWN = "brand-new-model"
 
 
 def account(uid, remain, realm="intl", free=()):
-    entry = wb_accounts.Account({
+    entry = yk_accounts.Account({
         "uid": uid,
         "accessToken": "token-%s" % uid,
         "realm": realm,
@@ -43,7 +43,7 @@ def account(uid, remain, realm="intl", free=()):
 
 
 def reserve_pool(directory, accounts, values=1, free_models=None):
-    pool = wb_accounts.AccountPool(directory, log=lambda _m: None)
+    pool = yk_accounts.AccountPool(directory, log=lambda _m: None)
     pool.accounts = accounts
     pool.apply_reserve_credits(values, free_models)
     return pool
@@ -105,7 +105,7 @@ class AccountReserveFreeModelTests(unittest.TestCase):
         self.assertTrue(acc.reserve_blocked(FREE))
 
     def test_unknown_balance_stays_usable(self):
-        acc = wb_accounts.Account({"uid": "uid-unknown-balance",
+        acc = yk_accounts.Account({"uid": "uid-unknown-balance",
                                    "accessToken": "t", "realm": "intl"})
         acc.reserve_credits = 10
         self.assertFalse(acc.reserve_blocked())
@@ -133,7 +133,7 @@ class PoolReserveFreeModelTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="reserve-free-pick-") as directory:
             empty = account("uid-empty", 0, free={FREE})
             rich = account("uid-rich", 100, free={FREE})
-            pool = wb_accounts.AccountPool(directory, log=lambda _m: None)
+            pool = yk_accounts.AccountPool(directory, log=lambda _m: None)
             pool.accounts = [empty, rich]
             pool.apply_reserve_credits(1)
             for _ in range(4):
@@ -142,7 +142,7 @@ class PoolReserveFreeModelTests(unittest.TestCase):
             self.assertEqual(pool.count_ready(realm="intl", model=PAID), 1)
             disabled = account("uid-disabled", 0, free={FREE})
             disabled.enabled = False
-            free_pool = wb_accounts.AccountPool(directory, log=lambda _m: None)
+            free_pool = yk_accounts.AccountPool(directory, log=lambda _m: None)
             free_pool.accounts = [empty, disabled]
             free_pool.apply_reserve_credits(1)
             picked = free_pool.pick(realm="intl", model=FREE)
@@ -195,16 +195,16 @@ class ProxyWiringTests(unittest.TestCase):
         self.calls = []
         P.POOL = self._Pool(self.calls)
         P.ACCOUNTS_DIR = os.environ["ACCOUNTS_DIR"]
-        wb_settings.set_limit(P.ACCOUNTS_DIR, "reserve_credits", "global", 0)
+        yk_settings.set_limit(P.ACCOUNTS_DIR, "reserve_credits", "global", 0)
         self.addCleanup(self._restore)
 
     def _restore(self):
-        wb_settings.set_limit(P.ACCOUNTS_DIR, "reserve_credits", "global", 0)
+        yk_settings.set_limit(P.ACCOUNTS_DIR, "reserve_credits", "global", 0)
         P.POOL = self.old_pool
         P.ACCOUNTS_DIR = self.old_dir
 
     def test_positive_reserve_publishes_the_realm_free_table(self):
-        wb_settings.set_limit(P.ACCOUNTS_DIR, "reserve_credits", "global", 5)
+        yk_settings.set_limit(P.ACCOUNTS_DIR, "reserve_credits", "global", 5)
         reads = []
         view = {"intl": {FREE}, "cn": set()}
 
@@ -241,8 +241,8 @@ class ProxyWiringTests(unittest.TestCase):
         self.assertIsNone(self.calls[-1][1])
 
     def test_dispatch_refreshes_the_guard(self):
-        wb_settings.set_limit(P.ACCOUNTS_DIR, "reserve_credits", "global", 5)
-        pool = wb_accounts.AccountPool(P.ACCOUNTS_DIR, log=lambda _m: None)
+        yk_settings.set_limit(P.ACCOUNTS_DIR, "reserve_credits", "global", 5)
+        pool = yk_accounts.AccountPool(P.ACCOUNTS_DIR, log=lambda _m: None)
         parked = account("uid-parked", 0)
         parked.enabled = False
         pool.accounts = [parked]

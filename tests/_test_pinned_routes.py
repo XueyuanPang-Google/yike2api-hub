@@ -15,12 +15,12 @@ from _isolated_dirs import isolated_data_dirs  # noqa: E402
 
 _TMP = isolated_data_dirs("wb-pinned-")
 
-import wb_accounts  # noqa: E402
-import wb_proxy as P  # noqa: E402
+import yk_accounts  # noqa: E402
+import yk_proxy as P  # noqa: E402
 
 
 def make_account(uid, nickname="", realm="intl", enabled=True):
-    return wb_accounts.Account({
+    return yk_accounts.Account({
         "uid": uid, "accessToken": "t-" + uid, "realm": realm,
         "nickname": nickname, "enabled": enabled,
     })
@@ -68,7 +68,7 @@ class PinnedRouteTests(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory(prefix="pinned-")
         self.addCleanup(self._tmp.cleanup)
         self.directory = self._tmp.name
-        self.pool = wb_accounts.AccountPool(self.directory)
+        self.pool = yk_accounts.AccountPool(self.directory)
         self.pool.accounts = [make_account("abcdef123456", "alpha"),
                               make_account("abcdef999999", "beta")]
         P.reset_restriction_state()
@@ -78,7 +78,7 @@ class PinnedRouteTests(unittest.TestCase):
                 CURRENT_REALM="intl",
                 fetch_models=lambda realm=None: [
                     ("m1", {"name": "M1"}), ("m2", {"name": "M2"})]),
-            mock.patch.object(P.wb_modelsdev, "refresh_async",
+            mock.patch.object(P.yk_modelsdev, "refresh_async",
                               lambda *a, **k: None),
         ]
         for patch in self.patches:
@@ -158,7 +158,7 @@ class PinnedRouteTests(unittest.TestCase):
                 req.full_url, 403, "Forbidden", {},
                 io.BytesIO(b'{"code":11140,"msg":"request illegal"}'))
 
-        with mock.patch.object(P.wb_accounts, "urlopen", fake_urlopen):
+        with mock.patch.object(P.yk_accounts, "urlopen", fake_urlopen):
             with self.assertRaises(P.ContentRejected):
                 P.open_upstream({"model": "gpt-6.1-sol",
                                  "messages": [{"role": "user", "content": "hi"}]},

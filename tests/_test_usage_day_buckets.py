@@ -17,7 +17,7 @@ PR #189 把 all-time 半变成按字节偏移的增量折叠，落盘 checkpoint
     出错，一律退回整段扫描，结果正确；
   * 时间序列：日桶/小时桶切片与整段扫描逐字节一致（连 credits 前 50 条
     也一样）；夏令时让日长不再是 86400 秒时自动退回扫描；
-  * 开关：WB_USAGE_DAY_BUCKETS=0 时窗口路径与改动前逐字节一致（旧口径）。
+  * 开关：YK_USAGE_DAY_BUCKETS=0 时窗口路径与改动前逐字节一致（旧口径）。
 
 降级用例沿用 _test_usage_aggregate_cache.py 的写法：先给「应当被拒绝」的
 那份状态加一个一眼可见的标记（poison），再做变异。标记没被采用就说明校验
@@ -48,18 +48,18 @@ USAGE_DIR = os.path.join(_TMP, "usage")
 ACCOUNTS_DIR = os.path.join(_TMP, "accounts")
 os.makedirs(USAGE_DIR, exist_ok=True)
 os.makedirs(ACCOUNTS_DIR, exist_ok=True)
-os.environ["WB_PROXY_USAGE_DIR"] = USAGE_DIR
+os.environ["YK_PROXY_USAGE_DIR"] = USAGE_DIR
 os.environ["ACCOUNTS_DIR"] = ACCOUNTS_DIR
 
 import time as _time
 _time.time = lambda: FROZEN
 
-import wb_proxy as P
-import wb_pricing
+import yk_proxy as P
+import yk_pricing
 
 P.ACCOUNTS_DIR = ACCOUNTS_DIR
-wb_pricing.set_data_dir(USAGE_DIR)
-wb_pricing.set_settings_dir(ACCOUNTS_DIR)
+yk_pricing.set_data_dir(USAGE_DIR)
+yk_pricing.set_settings_dir(ACCOUNTS_DIR)
 
 USAGE_LOG = P.USAGE_LOG
 # v4 布局：一类状态一份文件（usage-aggregate-cache-<kind>.json）。
@@ -195,7 +195,7 @@ PRICING = {
     },
 }
 PRICING_FILE = os.path.join(_TMP, "pricing.json")
-os.environ["WB_PRICING_FILE"] = PRICING_FILE
+os.environ["YK_PRICING_FILE"] = PRICING_FILE
 _MTIME = [FROZEN - 1000000.0]
 
 
@@ -219,15 +219,15 @@ def append_log(rows):
 
 
 # --------------------------------------------------------------------------
-# 开关（WB_USAGE_CACHE = checkpoint；WB_USAGE_DAY_BUCKETS = 日桶）
+# 开关（YK_USAGE_CACHE = checkpoint；YK_USAGE_DAY_BUCKETS = 日桶）
 # --------------------------------------------------------------------------
 def cache_env(enabled=None, min_bytes=None, min_seconds=None, days=None,
               keep=None):
-    for name, value in (("WB_USAGE_CACHE", enabled),
-                        ("WB_USAGE_CACHE_MIN_BYTES", min_bytes),
-                        ("WB_USAGE_CACHE_MIN_SECONDS", min_seconds),
-                        ("WB_USAGE_DAY_BUCKETS", days),
-                        ("WB_USAGE_DAY_KEEP_DAYS", keep)):
+    for name, value in (("YK_USAGE_CACHE", enabled),
+                        ("YK_USAGE_CACHE_MIN_BYTES", min_bytes),
+                        ("YK_USAGE_CACHE_MIN_SECONDS", min_seconds),
+                        ("YK_USAGE_DAY_BUCKETS", days),
+                        ("YK_USAGE_DAY_KEEP_DAYS", keep)):
         if value is None:
             os.environ.pop(name, None)
         else:
@@ -321,10 +321,10 @@ import time as _t
 FROZEN = __FROZEN__
 _t.time = lambda: FROZEN
 sys.path.insert(0, __ROOT__)
-import wb_proxy as P
-import wb_pricing
-wb_pricing.set_data_dir(P.USAGE_DIR)
-wb_pricing.set_settings_dir(P.ACCOUNTS_DIR)
+import yk_proxy as P
+import yk_pricing
+yk_pricing.set_data_dir(P.USAGE_DIR)
+yk_pricing.set_settings_dir(P.ACCOUNTS_DIR)
 
 
 def window_start(name):
@@ -348,7 +348,7 @@ for name in ("today", "week", "month"):
 out["snap_all"] = P._usage_snapshot_uncached()
 out["an_all"] = P._compute_usage_analytics_uncached()
 out["byacct"] = P._usage_by_account_uncached()
-with open(os.environ["WB_CHILD_OUT"], "w", encoding="utf-8") as fh:
+with open(os.environ["YK_CHILD_OUT"], "w", encoding="utf-8") as fh:
     json.dump({"checkpointed": P._usage_cache_checkpointed, "results": out}, fh,
               ensure_ascii=False)
 print("child ok")
@@ -364,7 +364,7 @@ def run_child(extra_env=None):
         os.unlink(dest)
     env = dict(os.environ)
     env["PYTHONPATH"] = ROOT
-    env["WB_CHILD_OUT"] = dest
+    env["YK_CHILD_OUT"] = dest
     env.update(extra_env or {})
     done = subprocess.run([sys.executable, CHILD_SCRIPT], cwd=ROOT, env=env,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -940,7 +940,7 @@ print()
 print("[10] 浮点口径：价不是二进制精确值时，只有浮点求和顺序的差异")
 # 0.1 这类价不是二进制精确数：多天窗口「按日相加」与「逐行相加」会有末位
 # 差。这里把它钉成「只有浮点累加器允许 <=1e-9 相对误差，其余逐字节相同」
-# ——这是日桶推导的固有代价（逐行顺序无法从日聚合还原），见 wb_proxy.py
+# ——这是日桶推导的固有代价（逐行顺序无法从日聚合还原），见 yk_proxy.py
 # 里「按日分桶」一节的说明。
 write_pricing({**PRICING, "models": {
     **PRICING["models"],
@@ -975,7 +975,7 @@ check("单天窗口：非精确价也逐字节一致（桶只有一个，求和�
 write_pricing(PRICING)
 
 print()
-print("[11] 开关：WB_USAGE_DAY_BUCKETS=0 时与改动前逐字节一致")
+print("[11] 开关：YK_USAGE_DAY_BUCKETS=0 时与改动前逐字节一致")
 cache_env(enabled=1, min_bytes=10 ** 9, min_seconds=10 ** 9, days=0)
 restart()
 live()
@@ -991,7 +991,7 @@ restart()
 check("关掉日桶：结果与基线一致", canon(live()) == GOLDEN,
       first_diff(GOLDEN, canon(live())))
 cache_env(days=None)
-# 打开日桶但 checkpoint 关掉（WB_USAGE_CACHE=0）：日桶仍然工作、结果与基线
+# 打开日桶但 checkpoint 关掉（YK_USAGE_CACHE=0）：日桶仍然工作、结果与基线
 # 一致——两个开关互不依赖。
 cache_env(enabled=0, min_bytes=0, min_seconds=0)
 restart()

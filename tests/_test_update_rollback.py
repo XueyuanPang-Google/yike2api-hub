@@ -18,14 +18,14 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_settings as S
-import wb_update_portable as U
-import wb_update_request as R
+import yk_settings as S
+import yk_update_portable as U
+import yk_update_request as R
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _OPS_SPEC = importlib.util.spec_from_file_location(
-    "wb_systemd_updater_rollback",
-    os.path.join(ROOT, "ops", "aliyun", "workbuddy2api-hub-updater.py"))
+    "yk_systemd_updater_rollback",
+    os.path.join(ROOT, "ops", "aliyun", "yike2api-hub-updater.py"))
 OPS = importlib.util.module_from_spec(_OPS_SPEC)
 _OPS_SPEC.loader.exec_module(OPS)
 
@@ -48,11 +48,11 @@ def read(path):
 def make_install(d, version="2.0.0"):
     """A minimal app root that looks like an installed gateway."""
     root = os.path.join(d, "app")
-    write(os.path.join(root, "wb_proxy.py"), proxy_source(version))
+    write(os.path.join(root, "yk_proxy.py"), proxy_source(version))
     write(os.path.join(root, "dashboard.html"), "<html>%s</html>" % version)
     write(os.path.join(root, "release-manifest.json"),
           json.dumps({"version": version, "root": ".",
-                      "files": ["wb_proxy.py", "dashboard.html"]}))
+                      "files": ["yk_proxy.py", "dashboard.html"]}))
     return root
 
 
@@ -63,10 +63,10 @@ def make_backup(root, dir_version, content_version, files=None, absent=None,
     `dir_version` is the folder suffix (the update it was taken for); the files
     inside carry `content_version`, the version a restore lands on.
     """
-    files = files or ["wb_proxy.py", "dashboard.html"]
+    files = files or ["yk_proxy.py", "dashboard.html"]
     absent = absent or []
     backup = os.path.join(root, "updates", U.BACKUP_PREFIX + dir_version)
-    write(os.path.join(backup, "wb_proxy.py"), proxy_source(content_version))
+    write(os.path.join(backup, "yk_proxy.py"), proxy_source(content_version))
     write(os.path.join(backup, "dashboard.html"), "<html>%s</html>" % content_version)
     for rel in absent:
         pass
@@ -136,7 +136,7 @@ class BackupInspectionTests(unittest.TestCase):
     def test_a_backup_whose_metadata_disagrees_with_its_folder_is_rejected(self):
         backup = make_backup(self.root, "2.0.0", "1.0.0")
         write(os.path.join(backup, "backup.json"),
-              json.dumps({"version": "9.9.9", "saved": ["wb_proxy.py",
+              json.dumps({"version": "9.9.9", "saved": ["yk_proxy.py",
                                                         "dashboard.html"],
                           "absent": []}))
         entries = U.list_backups(self.root)
@@ -145,14 +145,14 @@ class BackupInspectionTests(unittest.TestCase):
 
     def test_a_backup_without_a_readable_version_is_rejected(self):
         backup = make_backup(self.root, "2.0.0", "1.0.0")
-        write(os.path.join(backup, "wb_proxy.py"), "# no version here\n")
+        write(os.path.join(backup, "yk_proxy.py"), "# no version here\n")
         entries = U.list_backups(self.root)
         self.assertFalse(entries[0]["complete"])
         self.assertIn("没有可识别的版本", entries[0]["reason"])
 
     def test_a_file_count_that_disagrees_with_the_manifest_is_rejected(self):
         make_backup(self.root, "2.0.0", "1.0.0",
-                    manifest_files=["wb_proxy.py", "dashboard.html", "extra.py"])
+                    manifest_files=["yk_proxy.py", "dashboard.html", "extra.py"])
         entries = U.list_backups(self.root)
         self.assertFalse(entries[0]["complete"])
         self.assertIn("manifest", entries[0]["reason"])
@@ -165,7 +165,7 @@ class BackupInspectionTests(unittest.TestCase):
 
     def test_an_incomplete_backup_is_never_found(self):
         backup = make_backup(self.root, "2.0.0", "1.0.0")
-        os.remove(os.path.join(backup, "wb_proxy.py"))
+        os.remove(os.path.join(backup, "yk_proxy.py"))
         self.assertIsNone(U.find_backup(self.root, "1.0.0"))
 
 
@@ -234,7 +234,7 @@ class RollbackTests(unittest.TestCase):
 
     def test_a_rollback_restores_the_backed_up_version(self):
         self.assertEqual(self._run(), 0)
-        self.assertIn("1.0.0", read(os.path.join(self.root, "wb_proxy.py")))
+        self.assertIn("1.0.0", read(os.path.join(self.root, "yk_proxy.py")))
         self.assertEqual(self._state()["state"], "restored")
         self.assertEqual(self._state()["version"], "1.0.0")
 
@@ -275,12 +275,12 @@ class RollbackTests(unittest.TestCase):
         state = self._state()
         self.assertEqual(state["state"], "failed")
         self.assertIn("已恢复到回退前的版本", state["message"])
-        self.assertIn("2.0.0", read(os.path.join(self.root, "wb_proxy.py")))
+        self.assertIn("2.0.0", read(os.path.join(self.root, "yk_proxy.py")))
         self.assertGreaterEqual(calls["n"], 2)
 
     def test_rollback_cleans_the_download_folder_and_prunes(self):
         make_backup(self.root, "3.0.0", "2.0.0")
-        write(os.path.join(self.root, "updates", "1.0.0", "workbuddy2api-hub-v1.0.0.zip"),
+        write(os.path.join(self.root, "updates", "1.0.0", "yike2api-hub-v1.0.0.zip"),
               "zip")
         self._run(keep_backups=1)
         self.assertFalse(os.path.isdir(os.path.join(self.root, "updates", "1.0.0")))
@@ -479,7 +479,7 @@ class SystemdBackupInventoryTests(unittest.TestCase):
         import shutil
         shutil.rmtree(self.d, ignore_errors=True)
 
-    def _backup(self, name, version, files=("wb_proxy.py", "dashboard.html"),
+    def _backup(self, name, version, files=("yk_proxy.py", "dashboard.html"),
                 drop=None):
         path = os.path.join(self.backup_root, name)
         for rel in files:
@@ -672,7 +672,7 @@ class RetentionApplyTests(unittest.TestCase):
         os.utime(os.path.join(base, "backup-2.0.0"), (now - 200, now - 200))
         os.utime(os.path.join(base, "backup-3.0.0"), (now - 100, now - 100))
         # A failed rollback leaves this transient copy behind.
-        write(os.path.join(base, U.SAFETY_DIR, "wb_proxy.py"), proxy_source("3.0.0"))
+        write(os.path.join(base, U.SAFETY_DIR, "yk_proxy.py"), proxy_source("3.0.0"))
 
     def tearDown(self):
         import shutil
@@ -681,7 +681,7 @@ class RetentionApplyTests(unittest.TestCase):
     def _apply(self, keep):
         with mock.patch.object(R, "_systemd_enabled", return_value=False), \
                 mock.patch.object(R, "__file__",
-                                  os.path.join(self.root, "wb_update_request.py")):
+                                  os.path.join(self.root, "yk_update_request.py")):
             return R.apply_keep_backups(keep)
 
     def test_zero_drops_every_folder_and_the_stale_safety_copy(self):

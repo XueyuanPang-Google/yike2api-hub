@@ -10,7 +10,7 @@
     建任务之前退回）
 
 做法：把 `accounts/` **复制**一份到临时目录，起一个隔离实例（独立端口、独立
-usage/catalog/media 目录、`WB_MEDIA_ENABLED=1`），然后用真实 HTTP 调网关自己的接口。
+usage/catalog/media 目录、`YK_MEDIA_ENABLED=1`），然后用真实 HTTP 调网关自己的接口。
 用副本的原因：实例可能会刷新 token、写回凭证档，不该碰你的原件。
 
 用法：
@@ -76,16 +76,16 @@ class Instance(object):
         env = dict(os.environ)
         env.update({
             "ACCOUNTS_DIR": self.accounts,
-            "WB_PROXY_USAGE_DIR": os.path.join(self.tmp, "usage"),
-            "WB_PROXY_CATALOG_DIR": os.path.join(self.tmp, "catalog"),
-            "WB_MEDIA_DIR": os.path.join(self.tmp, "media"),
-            "WB_PROXY_LOGS_DIR": os.path.join(self.tmp, "logs"),
-            "WB_MEDIA_ENABLED": "1",
+            "YK_PROXY_USAGE_DIR": os.path.join(self.tmp, "usage"),
+            "YK_PROXY_CATALOG_DIR": os.path.join(self.tmp, "catalog"),
+            "YK_MEDIA_DIR": os.path.join(self.tmp, "media"),
+            "YK_PROXY_LOGS_DIR": os.path.join(self.tmp, "logs"),
+            "YK_MEDIA_ENABLED": "1",
             "PYTHONIOENCODING": "utf-8",
         })
         self._log_file = open(self.log_path, "w", encoding="utf-8", errors="replace")
         self.proc = subprocess.Popen(
-            [sys.executable, os.path.join(ROOT, "wb_proxy.py"),
+            [sys.executable, os.path.join(ROOT, "yk_proxy.py"),
              "--port", str(self.port), "--api-key", KEY],
             cwd=ROOT, env=env, stdout=self._log_file, stderr=subprocess.STDOUT)
         deadline = time.time() + timeout

@@ -33,9 +33,9 @@ from _isolated_dirs import isolated_data_dirs  # noqa: E402  (its own data root)
 
 _TMP = isolated_data_dirs("wb-update-check-")
 
-import wb_proxy as proxy  # noqa: E402
-import wb_settings  # noqa: E402
-import wb_updates  # noqa: E402
+import yk_proxy as proxy  # noqa: E402
+import yk_settings  # noqa: E402
+import yk_updates  # noqa: E402
 
 CURRENT = "1.6.17"
 
@@ -45,7 +45,7 @@ def release(tag, **overrides):
         "tag_name": tag,
         "draft": False,
         "prerelease": False,
-        "html_url": "https://github.com/ardeyouxipianyi/workbuddy2api-hub/releases/tag/" + tag,
+        "html_url": "https://github.com/ardeyouxipianyi/yike2api-hub/releases/tag/" + tag,
         "published_at": "2026-10-08T00:00:00Z",
     }
     entry.update(overrides)
@@ -70,7 +70,7 @@ class FakeFetcher(object):
 
 
 def tag_url(tag):
-    return ("https://github.com/ardeyouxipianyi/workbuddy2api-hub"
+    return ("https://github.com/ardeyouxipianyi/yike2api-hub"
             "/releases/tag/" + tag)
 
 
@@ -93,7 +93,7 @@ class Redirected(object):
 def checker(directory, fetcher, **kwargs):
     kwargs.setdefault("first_delay", 0)
     kwargs.setdefault("poll_seconds", 0.01)
-    return wb_updates.UpdateChecker(current_version=CURRENT,
+    return yk_updates.UpdateChecker(current_version=CURRENT,
                                     settings_dir=directory,
                                     fetcher=fetcher, **kwargs)
 
@@ -101,18 +101,18 @@ def checker(directory, fetcher, **kwargs):
 class SettingsContractTests(unittest.TestCase):
     def test_missing_key_reads_as_off(self):
         with tempfile.TemporaryDirectory(prefix="upd-set-") as d:
-            self.assertFalse(wb_settings.update_check_enabled(d))
+            self.assertFalse(yk_settings.update_check_enabled(d))
             with mock.patch.object(proxy, "ACCOUNTS_DIR", d):
                 self.assertFalse(proxy.runtime_settings_view()["update_check_enabled"])
 
     def test_enable_and_disable_round_trip(self):
         with tempfile.TemporaryDirectory(prefix="upd-set-") as d:
-            self.assertTrue(wb_settings.set_update_check_enabled(d, True))
-            self.assertTrue(wb_settings.update_check_enabled(d))
-            with open(wb_settings.settings_path(d), encoding="utf-8") as fh:
+            self.assertTrue(yk_settings.set_update_check_enabled(d, True))
+            self.assertTrue(yk_settings.update_check_enabled(d))
+            with open(yk_settings.settings_path(d), encoding="utf-8") as fh:
                 self.assertIs(json.load(fh)["update_check_enabled"], True)
-            self.assertFalse(wb_settings.set_update_check_enabled(d, False))
-            self.assertFalse(wb_settings.update_check_enabled(d))
+            self.assertFalse(yk_settings.set_update_check_enabled(d, False))
+            self.assertFalse(yk_settings.update_check_enabled(d))
             with mock.patch.object(proxy, "ACCOUNTS_DIR", d):
                 self.assertFalse(proxy.runtime_settings_view()["update_check_enabled"])
 
@@ -120,40 +120,40 @@ class SettingsContractTests(unittest.TestCase):
         # A hand-edited "yes" or 1 must not start a daily outbound request.
         for value in ("yes", 1, "true", [1], {"on": True}):
             with tempfile.TemporaryDirectory(prefix="upd-set-") as d:
-                wb_settings.save(d, {"update_check_enabled": value})
-                self.assertFalse(wb_settings.update_check_enabled(d), value)
+                yk_settings.save(d, {"update_check_enabled": value})
+                self.assertFalse(yk_settings.update_check_enabled(d), value)
 
     def test_update_check_proxy_slot_round_trip_and_empty_clears(self):
         with tempfile.TemporaryDirectory(prefix="upd-proxy-") as d:
-            wb_settings.set_proxy_slots(d, [
+            yk_settings.set_proxy_slots(d, [
                 {"id": "slot-1", "name": "Tokyo", "url": "http://127.0.0.1:7890"},
             ])
-            self.assertEqual(wb_settings.update_check_proxy_slot(d), "")
-            wb_settings.set_update_check_proxy_slot(d, "slot-1")
-            self.assertEqual(wb_settings.update_check_proxy_slot(d), "slot-1")
+            self.assertEqual(yk_settings.update_check_proxy_slot(d), "")
+            yk_settings.set_update_check_proxy_slot(d, "slot-1")
+            self.assertEqual(yk_settings.update_check_proxy_slot(d), "slot-1")
             with mock.patch.object(proxy, "ACCOUNTS_DIR", d):
                 view = proxy.runtime_settings_view()
             self.assertEqual(view["update_check_proxy_slot"], "slot-1")
             self.assertEqual(view["update_check_proxy_slots"],
                              [{"id": "slot-1", "label": "Tokyo", "enabled": True}])
-            wb_settings.set_update_check_proxy_slot(d, "")
-            self.assertEqual(wb_settings.update_check_proxy_slot(d), "")
-            with open(wb_settings.settings_path(d), encoding="utf-8") as fh:
+            yk_settings.set_update_check_proxy_slot(d, "")
+            self.assertEqual(yk_settings.update_check_proxy_slot(d), "")
+            with open(yk_settings.settings_path(d), encoding="utf-8") as fh:
                 self.assertNotIn("update_check_proxy_slot", json.load(fh))
 
 
 class UpdateProxyTests(unittest.TestCase):
     def _checker(self, directory):
-        return wb_updates.UpdateChecker(
+        return yk_updates.UpdateChecker(
             current_version=CURRENT, settings_dir=directory, fetcher=None,
             first_delay=0, poll_seconds=0.01)
 
     def test_a_proxy_slot_routes_the_real_fetcher(self):
         with tempfile.TemporaryDirectory(prefix="upd-proxy-") as d:
-            wb_settings.set_proxy_slots(d, [
+            yk_settings.set_proxy_slots(d, [
                 {"id": "slot-1", "name": "Tokyo", "url": "http://127.0.0.1:7890"},
             ])
-            wb_settings.set_update_check_proxy_slot(d, "slot-1")
+            yk_settings.set_update_check_proxy_slot(d, "slot-1")
             seen = []
 
             class Opener(object):
@@ -165,7 +165,7 @@ class UpdateProxyTests(unittest.TestCase):
                 seen.append(("opener", proxy_url))
                 return Opener()
 
-            with mock.patch.object(wb_updates, "_opener", opener):
+            with mock.patch.object(yk_updates, "_opener", opener):
                 status = self._checker(d).check(manual=True)
             self.assertEqual(status["last_error"], "")
             self.assertEqual(status["latest_version"], "1.6.20")
@@ -178,8 +178,8 @@ class UpdateProxyTests(unittest.TestCase):
         ):
             with self.subTest(slot_id=slot_id):
                 with tempfile.TemporaryDirectory(prefix="upd-proxy-") as d:
-                    wb_settings.set_proxy_slots(d, slots)
-                    wb_settings.set_update_check_proxy_slot(d, slot_id)
+                    yk_settings.set_proxy_slots(d, slots)
+                    yk_settings.set_update_check_proxy_slot(d, slot_id)
                     seen = []
 
                     class Opener(object):
@@ -190,7 +190,7 @@ class UpdateProxyTests(unittest.TestCase):
                         seen.append(proxy_url)
                         return Opener()
 
-                    with mock.patch.object(wb_updates, "_opener", opener):
+                    with mock.patch.object(yk_updates, "_opener", opener):
                         self._checker(d).check(manual=True)
                     # Direct mode deliberately uses urlopen, keeping the
                     # existing socket-level test seam patchable.
@@ -199,10 +199,10 @@ class UpdateProxyTests(unittest.TestCase):
     def test_proxy_credentials_never_reach_the_settings_view(self):
         with tempfile.TemporaryDirectory(prefix="upd-proxy-") as d:
             secret = "user:password"
-            wb_settings.set_proxy_slots(d, [
+            yk_settings.set_proxy_slots(d, [
                 {"id": "slot-1", "name": "Auth", "url": "http://%s@127.0.0.1:7890" % secret},
             ])
-            wb_settings.set_update_check_proxy_slot(d, "slot-1")
+            yk_settings.set_update_check_proxy_slot(d, "slot-1")
             with mock.patch.object(proxy, "ACCOUNTS_DIR", d):
                 payload = json.dumps(proxy.runtime_settings_view())
             self.assertNotIn(secret, payload)
@@ -210,33 +210,33 @@ class UpdateProxyTests(unittest.TestCase):
 
 class VersionComparisonTests(unittest.TestCase):
     def test_plain_semver_parses_with_or_without_the_v(self):
-        self.assertEqual(wb_updates.parse_version("v1.2.3"), (1, 2, 3))
-        self.assertEqual(wb_updates.parse_version("1.2.3"), (1, 2, 3))
-        self.assertEqual(wb_updates.parse_version(" v10.0.4 "), (10, 0, 4))
+        self.assertEqual(yk_updates.parse_version("v1.2.3"), (1, 2, 3))
+        self.assertEqual(yk_updates.parse_version("1.2.3"), (1, 2, 3))
+        self.assertEqual(yk_updates.parse_version(" v10.0.4 "), (10, 0, 4))
 
     def test_unorderable_tags_are_rejected(self):
         for tag in ("v1.2", "v1.2.3.4", "v1.2.3-rc1", "nightly", "", None, "v1.x.3"):
-            self.assertIsNone(wb_updates.parse_version(tag), tag)
+            self.assertIsNone(yk_updates.parse_version(tag), tag)
 
     def test_is_newer_orders_three_parts(self):
-        self.assertTrue(wb_updates.is_newer("1.6.18", "1.6.17"))
-        self.assertTrue(wb_updates.is_newer("v1.7.0", "1.6.99"))
-        self.assertTrue(wb_updates.is_newer("2.0.0", "1.99.99"))
-        self.assertFalse(wb_updates.is_newer("1.6.17", "1.6.17"))
-        self.assertFalse(wb_updates.is_newer("1.6.16", "1.6.17"))
-        self.assertFalse(wb_updates.is_newer("garbage", "1.6.17"))
+        self.assertTrue(yk_updates.is_newer("1.6.18", "1.6.17"))
+        self.assertTrue(yk_updates.is_newer("v1.7.0", "1.6.99"))
+        self.assertTrue(yk_updates.is_newer("2.0.0", "1.99.99"))
+        self.assertFalse(yk_updates.is_newer("1.6.17", "1.6.17"))
+        self.assertFalse(yk_updates.is_newer("1.6.16", "1.6.17"))
+        self.assertFalse(yk_updates.is_newer("garbage", "1.6.17"))
 
 
 class ReleasePickingTests(unittest.TestCase):
     def test_newer_stable_release_wins(self):
-        picked = wb_updates.pick_latest([release("v1.6.18")], CURRENT)
+        picked = yk_updates.pick_latest([release("v1.6.18")], CURRENT)
         self.assertEqual(picked["version"], "1.6.18")
         self.assertTrue(picked["newer"])
         self.assertTrue(picked["url"].startswith("https://github.com/"))
 
     def test_same_and_older_releases_are_not_an_update(self):
         for tag in ("v1.6.17", "v1.6.16", "v1.0.0"):
-            self.assertFalse(wb_updates.pick_latest([release(tag)], CURRENT)["newer"], tag)
+            self.assertFalse(yk_updates.pick_latest([release(tag)], CURRENT)["newer"], tag)
 
     def test_drafts_and_prereleases_are_ignored(self):
         document = [
@@ -244,11 +244,11 @@ class ReleasePickingTests(unittest.TestCase):
             release("v8.8.8", prerelease=True),
             release("v1.6.18"),
         ]
-        self.assertEqual(wb_updates.pick_latest(document, CURRENT)["version"], "1.6.18")
+        self.assertEqual(yk_updates.pick_latest(document, CURRENT)["version"], "1.6.18")
 
     def test_only_drafts_and_prereleases_means_no_known_latest(self):
         document = [release("v9.9.9", draft=True), release("v8.8.8", prerelease=True)]
-        self.assertIsNone(wb_updates.pick_latest(document, CURRENT))
+        self.assertIsNone(yk_updates.pick_latest(document, CURRENT))
 
     def test_malformed_entries_are_skipped_not_fatal(self):
         document = [
@@ -261,20 +261,20 @@ class ReleasePickingTests(unittest.TestCase):
             {"tag_name": "v1.6.18", "draft": "yes-please"},
             release("v1.6.19"),
         ]
-        self.assertEqual(wb_updates.pick_latest(document, CURRENT)["version"], "1.6.19")
+        self.assertEqual(yk_updates.pick_latest(document, CURRENT)["version"], "1.6.19")
 
     def test_the_highest_version_wins_not_the_first(self):
         document = [release("v1.6.18"), release("v1.9.0"), release("v1.7.5")]
-        self.assertEqual(wb_updates.pick_latest(document, CURRENT)["version"], "1.9.0")
+        self.assertEqual(yk_updates.pick_latest(document, CURRENT)["version"], "1.9.0")
 
     def test_a_non_list_document_picks_nothing(self):
         for document in ({}, {"releases": []}, "text", None):
-            self.assertIsNone(wb_updates.pick_latest(document, CURRENT), document)
+            self.assertIsNone(yk_updates.pick_latest(document, CURRENT), document)
 
     def test_release_url_is_restricted_to_github_https(self):
         for bad in ("javascript:alert(1)", "http://github.com/x", "data:text/html,x", ""):
-            self.assertEqual(wb_updates.safe_url(bad), "", bad)
-        self.assertEqual(wb_updates.safe_url("https://github.com/a/b"),
+            self.assertEqual(yk_updates.safe_url(bad), "", bad)
+        self.assertEqual(yk_updates.safe_url("https://github.com/a/b"),
                          "https://github.com/a/b")
 
 
@@ -291,7 +291,7 @@ class CheckBehaviourTests(unittest.TestCase):
 
     def test_enabled_mode_respects_the_24h_gate(self):
         with tempfile.TemporaryDirectory(prefix="upd-run-") as d:
-            wb_settings.set_update_check_enabled(d, True)
+            yk_settings.set_update_check_enabled(d, True)
             fetcher = FakeFetcher([release("v1.6.18")])
             checker_ = checker(d, fetcher)
             first = checker_.check()
@@ -304,11 +304,11 @@ class CheckBehaviourTests(unittest.TestCase):
 
     def test_the_window_opens_after_a_day(self):
         with tempfile.TemporaryDirectory(prefix="upd-run-") as d:
-            wb_settings.set_update_check_enabled(d, True)
+            yk_settings.set_update_check_enabled(d, True)
             fetcher = FakeFetcher([release("v1.6.18")])
             checker_ = checker(d, fetcher)
             checker_.check()
-            checker_._last_attempt = time.time() - wb_updates.SCHEDULED_INTERVAL_SECONDS - 1
+            checker_._last_attempt = time.time() - yk_updates.SCHEDULED_INTERVAL_SECONDS - 1
             self.assertTrue(checker_.due())
             checker_.check()
             self.assertEqual(len(fetcher.calls), 2)
@@ -327,7 +327,7 @@ class CheckBehaviourTests(unittest.TestCase):
 
     def test_scheduled_pass_with_nothing_newer_reports_false(self):
         with tempfile.TemporaryDirectory(prefix="upd-run-") as d:
-            wb_settings.set_update_check_enabled(d, True)
+            yk_settings.set_update_check_enabled(d, True)
             fetcher = FakeFetcher([release("v1.6.17"), release("v1.6.10")])
             status = checker(d, fetcher).check()
             self.assertEqual(len(fetcher.calls), 1)
@@ -337,7 +337,7 @@ class CheckBehaviourTests(unittest.TestCase):
 
     def test_cadence_survives_a_restart(self):
         with tempfile.TemporaryDirectory(prefix="upd-run-") as d:
-            wb_settings.set_update_check_enabled(d, True)
+            yk_settings.set_update_check_enabled(d, True)
             fetcher = FakeFetcher([release("v1.6.18")])
             checker(d, fetcher).check()
             # A new process reads the stored attempt time, so a restart is not
@@ -360,8 +360,8 @@ class StartupCheckTests(unittest.TestCase):
 
     def _restarted(self, directory, fetcher):
         """A checker that just came up after a check an hour ago."""
-        wb_settings.set_update_check_enabled(directory, True)
-        wb_settings.record_update_check(directory, at=time.time() - 3600,
+        yk_settings.set_update_check_enabled(directory, True)
+        yk_settings.record_update_check(directory, at=time.time() - 3600,
                                         success=True, latest_version="1.6.18")
         return checker(directory, fetcher)
 
@@ -405,8 +405,8 @@ class StartupCheckTests(unittest.TestCase):
         # executor's own restart lands well inside any sane floor, and the panel
         # needs the tag right then.
         with tempfile.TemporaryDirectory(prefix="upd-boot-") as d:
-            wb_settings.set_update_check_enabled(d, True)
-            wb_settings.record_update_check(d, at=time.time() - 20,
+            yk_settings.set_update_check_enabled(d, True)
+            yk_settings.record_update_check(d, at=time.time() - 20,
                                             success=True, latest_version="1.6.18")
             fetcher = FakeFetcher([release("v1.6.18")])
             worker = checker(d, fetcher)
@@ -416,11 +416,11 @@ class StartupCheckTests(unittest.TestCase):
             self.assertNotIn("skipped", status)
 
     def _spent_budget(self, directory, count=6, age=60):
-        wb_settings.set_update_check_enabled(directory, True)
-        wb_settings.record_update_check(directory, at=time.time() - 3600,
+        yk_settings.set_update_check_enabled(directory, True)
+        yk_settings.record_update_check(directory, at=time.time() - 3600,
                                         success=True, latest_version="1.6.18")
         for index in range(count):
-            wb_settings.record_startup_check(directory, at=time.time() - age - index)
+            yk_settings.record_startup_check(directory, at=time.time() - age - index)
 
     def test_the_budget_caps_a_crash_restart_loop(self):
         # Six startups in an hour is a broken deployment, not a normal one: the
@@ -435,7 +435,7 @@ class StartupCheckTests(unittest.TestCase):
 
     def test_the_budget_frees_up_after_the_window(self):
         with tempfile.TemporaryDirectory(prefix="upd-boot-") as d:
-            self._spent_budget(d, age=wb_updates.STARTUP_CHECK_WINDOW_SECONDS + 100)
+            self._spent_budget(d, age=yk_updates.STARTUP_CHECK_WINDOW_SECONDS + 100)
             fetcher = FakeFetcher([release("v1.6.18")])
             worker = checker(d, fetcher)
             worker.check(manual=False, startup=True)
@@ -445,7 +445,7 @@ class StartupCheckTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="upd-boot-") as d:
             worker = self._restarted(d, FakeFetcher([release("v1.6.18")]))
             worker.check(manual=False, startup=True)
-            stamps = wb_settings.update_check_state(d)["startup_checks"]
+            stamps = yk_settings.update_check_state(d)["startup_checks"]
             self.assertEqual(len(stamps), 1, "the pass is recorded for the next boot")
             # A second boot reads it back and spends the second unit.
             again = checker(d, FakeFetcher([release("v1.6.18")]))
@@ -465,9 +465,9 @@ class StartupCheckTests(unittest.TestCase):
     def test_the_ledger_stays_bounded(self):
         with tempfile.TemporaryDirectory(prefix="upd-boot-") as d:
             for index in range(40):
-                wb_settings.record_startup_check(d, at=time.time() - index)
-            stamps = wb_settings.update_check_state(d)["startup_checks"]
-            self.assertLessEqual(len(stamps), wb_settings.STARTUP_CHECK_STAMPS_KEPT)
+                yk_settings.record_startup_check(d, at=time.time() - index)
+            stamps = yk_settings.update_check_state(d)["startup_checks"]
+            self.assertLessEqual(len(stamps), yk_settings.STARTUP_CHECK_STAMPS_KEPT)
             self.assertEqual(stamps, sorted(stamps))
 
     def test_the_worker_checks_once_when_it_starts(self):
@@ -495,7 +495,7 @@ class FailureHandlingTests(unittest.TestCase):
     def test_http_error_is_reported_without_the_body(self):
         with tempfile.TemporaryDirectory(prefix="upd-fail-") as d:
             error = urllib.error.HTTPError(
-                wb_updates.RELEASES_URL, 403, "rate limited",
+                yk_updates.RELEASES_URL, 403, "rate limited",
                 {"X-Secret-Header": "leak-me"}, None)
             _fetcher, status = self._failing(d, error)
             self.assertEqual(status["last_error"], "HTTP 403")
@@ -523,7 +523,7 @@ class FailureHandlingTests(unittest.TestCase):
 
     def test_a_failed_check_keeps_the_last_known_answer(self):
         with tempfile.TemporaryDirectory(prefix="upd-fail-") as d:
-            wb_settings.set_update_check_enabled(d, True)
+            yk_settings.set_update_check_enabled(d, True)
             checker_ = checker(d, FakeFetcher([release("v1.6.18")]))
             checker_.check()
             checker_._fetch = FakeFetcher(error=urllib.error.URLError("down"))
@@ -538,7 +538,7 @@ class FailureHandlingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="upd-fail-") as d:
             error = urllib.error.URLError("failed for https://api.github.com/x?token=" + marker)
             checker(d, FakeFetcher(error=error)).check(manual=True)
-            with open(wb_settings.settings_path(d), encoding="utf-8") as fh:
+            with open(yk_settings.settings_path(d), encoding="utf-8") as fh:
                 raw = fh.read()
         self.assertNotIn(marker, raw)
         self.assertNotIn("api.github.com", raw)
@@ -546,9 +546,9 @@ class FailureHandlingTests(unittest.TestCase):
 
     def test_only_operational_fields_are_persisted(self):
         with tempfile.TemporaryDirectory(prefix="upd-fail-") as d:
-            wb_settings.set_update_check_enabled(d, True)
+            yk_settings.set_update_check_enabled(d, True)
             checker(d, FakeFetcher([release("v1.6.18")])).check()
-            with open(wb_settings.settings_path(d), encoding="utf-8") as fh:
+            with open(yk_settings.settings_path(d), encoding="utf-8") as fh:
                 stored = json.load(fh)
         self.assertEqual(sorted(stored["update_check"]),
                          ["last_attempt", "last_success", "latest_version"])
@@ -557,7 +557,7 @@ class FailureHandlingTests(unittest.TestCase):
     def test_a_failed_attempt_is_not_recorded_as_a_success(self):
         with tempfile.TemporaryDirectory(prefix="upd-fail-") as d:
             checker(d, FakeFetcher(error=urllib.error.URLError("down"))).check(manual=True)
-            state = wb_settings.update_check_state(d)
+            state = yk_settings.update_check_state(d)
         self.assertGreater(state["last_attempt"], 0)
         self.assertEqual(state["last_success"], 0.0)
         self.assertEqual(state["latest_version"], "")
@@ -575,7 +575,7 @@ class QuotaFallbackTests(unittest.TestCase):
 
         def urlopen(request, timeout=None):
             calls.append(request)
-            if request.full_url == wb_updates.RELEASES_URL:
+            if request.full_url == yk_updates.RELEASES_URL:
                 raise api_error or urllib.error.HTTPError(
                     request.full_url, 403, "rate limited", {}, None)
             if isinstance(web, Exception):
@@ -587,8 +587,8 @@ class QuotaFallbackTests(unittest.TestCase):
     def test_an_api_quota_error_falls_back_to_the_web_endpoint(self):
         with tempfile.TemporaryDirectory(prefix="upd-quota-") as d:
             urlopen, calls = self._stub(Redirected(tag_url("v1.6.20")))
-            with mock.patch.object(wb_updates.urllib.request, "urlopen", urlopen):
-                status = checker(d, wb_updates.fetch_releases).check(manual=True)
+            with mock.patch.object(yk_updates.urllib.request, "urlopen", urlopen):
+                status = checker(d, yk_updates.fetch_releases).check(manual=True)
             self.assertEqual(len(calls), 2, "the API goes first, the web endpoint second")
             self.assertEqual(status["last_error"], "")
             self.assertEqual(status["latest_version"], "1.6.20")
@@ -601,16 +601,16 @@ class QuotaFallbackTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="upd-quota-") as d:
             urlopen, _calls = self._stub(Redirected(tag_url("v1.6.20")),
                                          api_error=urllib.error.URLError("reset"))
-            with mock.patch.object(wb_updates.urllib.request, "urlopen", urlopen):
-                status = checker(d, wb_updates.fetch_releases).check(manual=True)
+            with mock.patch.object(yk_updates.urllib.request, "urlopen", urlopen):
+                status = checker(d, yk_updates.fetch_releases).check(manual=True)
             self.assertEqual(status["last_error"], "")
             self.assertEqual(status["latest_version"], "1.6.20")
 
     def test_a_failing_fallback_still_reports_the_api_cause(self):
         with tempfile.TemporaryDirectory(prefix="upd-quota-") as d:
             urlopen, _calls = self._stub(urllib.error.URLError("no route"))
-            with mock.patch.object(wb_updates.urllib.request, "urlopen", urlopen):
-                status = checker(d, wb_updates.fetch_releases).check(manual=True)
+            with mock.patch.object(yk_updates.urllib.request, "urlopen", urlopen):
+                status = checker(d, yk_updates.fetch_releases).check(manual=True)
             self.assertEqual(status["last_error"], "HTTP 403")
             self.assertIsNone(status["latest_version"])
 
@@ -623,12 +623,12 @@ class QuotaFallbackTests(unittest.TestCase):
             return io.BytesIO(json.dumps([release("v1.6.20")]).encode("utf-8"))
 
         with tempfile.TemporaryDirectory(prefix="upd-quota-") as d:
-            with mock.patch.dict(os.environ, {wb_updates.TOKEN_ENV: token}):
-                with mock.patch.object(wb_updates.urllib.request, "urlopen", urlopen):
-                    status = checker(d, wb_updates.fetch_releases).check(manual=True)
+            with mock.patch.dict(os.environ, {yk_updates.TOKEN_ENV: token}):
+                with mock.patch.object(yk_updates.urllib.request, "urlopen", urlopen):
+                    status = checker(d, yk_updates.fetch_releases).check(manual=True)
             self.assertEqual(sent[0], "Bearer " + token)
             self.assertEqual(status["latest_version"], "1.6.20")
-            with open(wb_settings.settings_path(d), encoding="utf-8") as fh:
+            with open(yk_settings.settings_path(d), encoding="utf-8") as fh:
                 raw = fh.read()
         self.assertNotIn(token, raw)
 
@@ -656,7 +656,7 @@ class BackgroundWorkerTests(unittest.TestCase):
 
     def test_an_enabled_worker_checks_on_its_own(self):
         with tempfile.TemporaryDirectory(prefix="upd-bg-") as d:
-            wb_settings.set_update_check_enabled(d, True)
+            yk_settings.set_update_check_enabled(d, True)
             fetcher = FakeFetcher([release("v1.6.18")])
             worker = checker(d, fetcher)
             worker.start()
@@ -716,16 +716,16 @@ class RouteTests(unittest.TestCase):
             request = self._save(d, {"update_check_enabled": True})
             self.assertEqual(request.status, 200)
             self.assertIs(request.reply["update_check_enabled"], True)
-            self.assertTrue(wb_settings.update_check_enabled(d))
+            self.assertTrue(yk_settings.update_check_enabled(d))
             request = self._save(d, {"update_check_enabled": False})
-            self.assertFalse(wb_settings.update_check_enabled(d))
+            self.assertFalse(yk_settings.update_check_enabled(d))
 
     def test_settings_save_refuses_a_non_boolean(self):
         with tempfile.TemporaryDirectory(prefix="upd-route-") as d:
             for value in ("false", 0, 1, None, "yes"):
                 request = self._save(d, {"update_check_enabled": value})
                 self.assertEqual(request.status, 400, value)
-            self.assertFalse(wb_settings.update_check_enabled(d))
+            self.assertFalse(yk_settings.update_check_enabled(d))
 
     def test_turning_it_on_wakes_a_parked_worker(self):
         with tempfile.TemporaryDirectory(prefix="upd-route-") as d:
@@ -741,24 +741,24 @@ class RouteTests(unittest.TestCase):
 
     def test_settings_save_validates_and_persists_the_update_proxy_slot(self):
         with tempfile.TemporaryDirectory(prefix="upd-route-") as d:
-            wb_settings.set_proxy_slots(d, [
+            yk_settings.set_proxy_slots(d, [
                 {"id": "slot-1", "name": "Tokyo", "url": "http://127.0.0.1:7890"},
             ])
             request = self._save(d, {"update_check_proxy_slot": "slot-1"})
             self.assertEqual(request.status, 200)
             self.assertEqual(request.reply["update_check_proxy_slot"], "slot-1")
-            self.assertEqual(wb_settings.update_check_proxy_slot(d), "slot-1")
+            self.assertEqual(yk_settings.update_check_proxy_slot(d), "slot-1")
             request = self._save(d, {"update_check_proxy_slot": ""})
             self.assertEqual(request.status, 200)
-            self.assertEqual(wb_settings.update_check_proxy_slot(d), "")
+            self.assertEqual(yk_settings.update_check_proxy_slot(d), "")
             for bad in ("missing", None, 1):
                 request = self._save(d, {"update_check_proxy_slot": bad})
                 self.assertEqual(request.status, 400, bad)
-            self.assertEqual(wb_settings.update_check_proxy_slot(d), "")
+            self.assertEqual(yk_settings.update_check_proxy_slot(d), "")
 
     def test_changing_the_update_proxy_wakes_a_parked_worker(self):
         with tempfile.TemporaryDirectory(prefix="upd-route-") as d:
-            wb_settings.set_proxy_slots(d, [
+            yk_settings.set_proxy_slots(d, [
                 {"id": "slot-1", "name": "Tokyo", "url": "http://127.0.0.1:7890"},
             ])
             worker = checker(d, FakeFetcher([release("v1.6.18")]),
@@ -805,7 +805,7 @@ class RouteTests(unittest.TestCase):
             worker = checker(d, FakeFetcher([release("v1.6.18")]))
             worker.check(manual=True)
             with mock.patch.object(proxy, "UPDATES", worker), \
-                    mock.patch.object(proxy.wb_update_request, "request_install",
+                    mock.patch.object(proxy.yk_update_request, "request_install",
                                       return_value={"state": "queued", "version": "1.6.18"}) as queue:
                 request = self.Request()
                 request._route_update_install()
@@ -882,7 +882,7 @@ class UpdateRouteAccessTests(unittest.TestCase):
 
     def _accounts(self, directory, with_key):
         if with_key:
-            wb_settings.set_api_keys(directory, [
+            yk_settings.set_api_keys(directory, [
                 {"id": "k1", "name": "k", "key": self.KEY, "enabled": True}])
 
     def _dispatch(self, directory, path, headers=None, command="GET",

@@ -38,10 +38,10 @@ from _isolated_dirs import isolated_data_dirs  # noqa: E402  (own data root)
 
 _TMP = isolated_data_dirs("wb-chat-stream-usage-")
 ACCOUNTS = os.environ["ACCOUNTS_DIR"]
-USAGE_DIR = os.environ["WB_PROXY_USAGE_DIR"]
+USAGE_DIR = os.environ["YK_PROXY_USAGE_DIR"]
 os.environ["HOME"] = _TMP.name
 os.environ["USERPROFILE"] = _TMP.name
-os.environ["WB_PROXY_KEY"] = "TESTKEY"
+os.environ["YK_PROXY_KEY"] = "TESTKEY"
 
 MODEL = "deepseek-v4.1-flash"
 
@@ -61,9 +61,9 @@ with open(os.path.join(ACCOUNTS, "acct1.json"), "w", encoding="utf-8") as fh:
         "refreshToken": "",
         "expiresAt": int(time.time()) + 86400 * 30,
         "realm": "intl",
-        "domain": "www.workbuddy.ai",
+        "domain": "www.yike.ai",
         "platform": "CLI",
-        "product": "workbuddy",
+        "product": "yike",
         "enabled": True,
     }, fh)
 
@@ -137,13 +137,13 @@ class MockUpstream(BaseHTTPRequestHandler):
 upstream = ThreadingHTTPServer(("127.0.0.1", UPSTREAM_PORT), MockUpstream)
 threading.Thread(target=upstream.serve_forever, daemon=True).start()
 
-import wb_identity  # noqa: E402
-import wb_proxy as P  # noqa: E402
+import yk_identity  # noqa: E402
+import yk_proxy as P  # noqa: E402
 
-_ENDPOINTS = dict(wb_identity._ENDPOINTS)
+_ENDPOINTS = dict(yk_identity._ENDPOINTS)
 for key in list(_ENDPOINTS):
     _ENDPOINTS[key] = ("http://127.0.0.1:%d" % UPSTREAM_PORT, _ENDPOINTS[key][1])
-wb_identity._ENDPOINTS.update(_ENDPOINTS)
+yk_identity._ENDPOINTS.update(_ENDPOINTS)
 
 GATEWAY_PORT = life.free_port()
 

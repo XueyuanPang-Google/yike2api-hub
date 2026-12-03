@@ -9,11 +9,11 @@ issue #…：DSH 的 pi-ai 适配器只认模型条目里的 `input`（`inputMod
 
 这个套件锁住修复后的契约：
 
-  - `wb_agents.dsh_profile_patches()`   找到各 profile 的 patch 层
-  - `wb_agents._dsh_files()`            patch 存在时写 patch（settings.yaml 仅在已存在时保留）
-  - `wb_agents.dsh_patch_upsert()`      只改 llm-pi-ai / agent-default-model，别处原样保留
-  - `wb_agents._apply_dsh()`            vision 模型写 `input: [text, image]`，纯文本模型不写
-  - `wb_agents.restore()`               恢复 patch 原始字节
+  - `yk_agents.dsh_profile_patches()`   找到各 profile 的 patch 层
+  - `yk_agents._dsh_files()`            patch 存在时写 patch（settings.yaml 仅在已存在时保留）
+  - `yk_agents.dsh_patch_upsert()`      只改 llm-pi-ai / agent-default-model，别处原样保留
+  - `yk_agents._apply_dsh()`            vision 模型写 `input: [text, image]`，纯文本模型不写
+  - `yk_agents.restore()`               恢复 patch 原始字节
 
     python tests/_test_dsh_profile_patch.py
 """
@@ -28,7 +28,7 @@ import threading
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_agents as A
+import yk_agents as A
 
 PASS = FAIL = 0
 
@@ -199,7 +199,7 @@ check("settings.yaml 没有被顺手创建",
 with open(os.path.join(home3, ".dsh", ".credentials.yaml"),
           encoding="utf-8") as fh:
     cred = fh.read()
-check("凭据写进 .credentials.yaml", "WB_PROXY_API_KEY: k-patch" in cred, cred)
+check("凭据写进 .credentials.yaml", "YK_PROXY_API_KEY: k-patch" in cred, cred)
 
 before = read(patch3)
 A.integrate(acct, "dsh", "http://gw:1", "k-patch", model="m-vision",
@@ -261,15 +261,15 @@ patch_r = write_patch(home_r, PATCH)
 A.integrate(acct_r, "dsh", "http://gw:1", "k", model="m-vision",
             models=MODELS, home=home_r)
 text_r = read(patch_r)
-wb_block = provider_block(text_r, "wb-proxy")
+yk_block = provider_block(text_r, "wb-proxy")
 qwen_block = provider_block(text_r, "qwen-token-plan-cn")
-check("wb-proxy 条目写入 retryPolicy", "retryPolicy:" in wb_block, wb_block)
+check("wb-proxy 条目写入 retryPolicy", "retryPolicy:" in yk_block, yk_block)
 check("mode / maxRetries 落到 YAML",
-      "mode: normal" in wb_block and "maxRetries: 8" in wb_block, wb_block)
+      "mode: normal" in yk_block and "maxRetries: 8" in yk_block, yk_block)
 check("backoff 三个字段都写",
-      "initialDelayMs: 2000" in wb_block
-      and "maxDelayMs: 30000" in wb_block
-      and "jitterRatio: 0.1" in wb_block, wb_block)
+      "initialDelayMs: 2000" in yk_block
+      and "maxDelayMs: 30000" in yk_block
+      and "jitterRatio: 0.1" in yk_block, yk_block)
 check("其它 provider 不受影响", "retryPolicy" not in qwen_block, qwen_block)
 check("retryPolicy 不落到别的 loader 条目",
       text_r.count("retryPolicy:") == 1, text_r.count("retryPolicy:"))

@@ -31,8 +31,8 @@ from _isolated_dirs import isolated_data_dirs  # noqa: E402
 
 _TMP = isolated_data_dirs("wb-web-retry-backoff-")
 
-import wb_accounts  # noqa: E402
-import wb_settings  # noqa: E402
+import yk_accounts  # noqa: E402
+import yk_settings  # noqa: E402
 
 ACCOUNTS = os.path.join(_TMP.name, "accounts")
 
@@ -49,8 +49,8 @@ def make_account(name, rounds=None, models=None):
     if models is None and rounds:
         models = ["cand-%d" % i for i in range(rounds)]
     if models is not None:
-        wb_settings.set_daily_chat_models(directory, models)
-    return wb_accounts.Account(
+        yk_settings.set_daily_chat_models(directory, models)
+    return yk_accounts.Account(
         {"uid": "u1", "realm": "intl", "accessToken": "t"},
         path=os.path.join(directory, "acc.json"))
 
@@ -67,9 +67,9 @@ class RetryBackoffTests(unittest.TestCase):
         patches = [mock.patch.object(acc, "_daily_chat_web_once", side_effect=fake),
                    mock.patch.object(time, "sleep", side_effect=sleeps.append)]
         if base is not None:
-            patches.append(mock.patch.object(wb_accounts, "WEB_RETRY_BACKOFF", base))
+            patches.append(mock.patch.object(yk_accounts, "WEB_RETRY_BACKOFF", base))
         if cap is not None:
-            patches.append(mock.patch.object(wb_accounts, "WEB_RETRY_BACKOFF_MAX", cap))
+            patches.append(mock.patch.object(yk_accounts, "WEB_RETRY_BACKOFF_MAX", cap))
         for p in patches:
             p.start()
         try:
@@ -81,7 +81,7 @@ class RetryBackoffTests(unittest.TestCase):
 
     def test_create_failures_sleep_between_rounds(self):
         acc = make_account("create")
-        expected = max(wb_accounts.WEB_MIN_ROUNDS,
+        expected = max(yk_accounts.WEB_MIN_ROUNDS,
                        len(acc.daily_chat_candidates()))
         sleeps, rounds, res = self.run_rounds(acc, [CREATE_FAIL] * 3)
         self.assertFalse(res["ok"])
@@ -136,7 +136,7 @@ class RetryBackoffTests(unittest.TestCase):
 
     def test_zero_base_disables_the_backoff(self):
         acc = make_account("disabled")
-        expected = max(wb_accounts.WEB_MIN_ROUNDS,
+        expected = max(yk_accounts.WEB_MIN_ROUNDS,
                        len(acc.daily_chat_candidates()))
         sleeps, rounds, _res = self.run_rounds(acc, [CREATE_FAIL] * 3, base=0.0)
         self.assertEqual(len(rounds), expected)
@@ -168,18 +168,18 @@ class RetryBackoffSettingTests(unittest.TestCase):
 
     def test_setting_overrides_the_builtin_default(self):
         acc = make_account("setting-2")
-        expected = max(wb_accounts.WEB_MIN_ROUNDS,
+        expected = max(yk_accounts.WEB_MIN_ROUNDS,
                        len(acc.daily_chat_candidates()))
-        wb_settings.set_daily_chat_web_retry_backoff(
+        yk_settings.set_daily_chat_web_retry_backoff(
             os.path.dirname(acc.path), 2)
         sleeps, _rounds, _res = self.run_rounds(acc, [CREATE_FAIL] * 3)
         self.assertEqual(sleeps, [2.0, 4.0][:expected - 1])
 
     def test_setting_zero_disables_the_backoff(self):
         acc = make_account("setting-0")
-        expected = max(wb_accounts.WEB_MIN_ROUNDS,
+        expected = max(yk_accounts.WEB_MIN_ROUNDS,
                        len(acc.daily_chat_candidates()))
-        wb_settings.set_daily_chat_web_retry_backoff(
+        yk_settings.set_daily_chat_web_retry_backoff(
             os.path.dirname(acc.path), 0)
         sleeps, rounds, _res = self.run_rounds(acc, [CREATE_FAIL] * 3)
         self.assertEqual(len(rounds), expected)
@@ -188,9 +188,9 @@ class RetryBackoffSettingTests(unittest.TestCase):
     def test_setting_larger_than_the_cap_is_not_clamped_away(self):
         # 单次上限取 max(30, base)，否则操作者把基数调大后会被悄悄压回去。
         acc = make_account("setting-40")
-        expected = max(wb_accounts.WEB_MIN_ROUNDS,
+        expected = max(yk_accounts.WEB_MIN_ROUNDS,
                        len(acc.daily_chat_candidates()))
-        wb_settings.set_daily_chat_web_retry_backoff(
+        yk_settings.set_daily_chat_web_retry_backoff(
             os.path.dirname(acc.path), 40)
         sleeps, _rounds, _res = self.run_rounds(acc, [CREATE_FAIL] * 3)
         self.assertEqual(sleeps, [40.0, 40.0][:expected - 1])
@@ -198,25 +198,25 @@ class RetryBackoffSettingTests(unittest.TestCase):
     def test_unset_setting_falls_back_to_the_builtin_default(self):
         acc = make_account("setting-unset")
         self.assertEqual(acc.daily_chat_web_retry_backoff(),
-                         wb_accounts.WEB_RETRY_BACKOFF)
+                         yk_accounts.WEB_RETRY_BACKOFF)
 
     def test_hand_edited_values_fall_back_to_the_default(self):
         directory = os.path.join(ACCOUNTS, "setting-bad")
         os.makedirs(directory, exist_ok=True)
         for bad in (-1, 9999, True, "5", 2.5, None):
-            with mock.patch.object(wb_settings, "load",
+            with mock.patch.object(yk_settings, "load",
                                    return_value={"daily_chat_web_retry_backoff": bad}):
                 self.assertEqual(
-                    wb_settings.daily_chat_web_retry_backoff(directory, default=7), 7)
+                    yk_settings.daily_chat_web_retry_backoff(directory, default=7), 7)
 
     def test_setter_rejects_out_of_range_values(self):
         directory = os.path.join(ACCOUNTS, "setting-reject")
         os.makedirs(directory, exist_ok=True)
         for bad in (-1, 61, 2.5, True, "5"):
             with self.assertRaises(ValueError):
-                wb_settings.set_daily_chat_web_retry_backoff(directory, bad)
-        self.assertEqual(wb_settings.set_daily_chat_web_retry_backoff(directory, 0), 0)
-        self.assertEqual(wb_settings.daily_chat_web_retry_backoff(directory), 0)
+                yk_settings.set_daily_chat_web_retry_backoff(directory, bad)
+        self.assertEqual(yk_settings.set_daily_chat_web_retry_backoff(directory, 0), 0)
+        self.assertEqual(yk_settings.daily_chat_web_retry_backoff(directory), 0)
 
 
 class RealCreateFailureTests(unittest.TestCase):
@@ -244,9 +244,9 @@ class RealCreateFailureTests(unittest.TestCase):
         url = "http://127.0.0.1:%d/console/as/conversations/" % server.server_address[1]
         acc = make_account("real", rounds=2)
         try:
-            with mock.patch.object(wb_accounts, "WEB_CONVERSATIONS_URL", url), \
-                    mock.patch.object(wb_accounts, "WEB_RETRY_BACKOFF", 0.2), \
-                    mock.patch.object(wb_accounts, "WEB_RETRY_BACKOFF_MAX", 0.2):
+            with mock.patch.object(yk_accounts, "WEB_CONVERSATIONS_URL", url), \
+                    mock.patch.object(yk_accounts, "WEB_RETRY_BACKOFF", 0.2), \
+                    mock.patch.object(yk_accounts, "WEB_RETRY_BACKOFF_MAX", 0.2):
                 started = time.monotonic()
                 res = acc._daily_chat_web_upstream()
                 elapsed = time.monotonic() - started

@@ -32,12 +32,12 @@ import unittest.mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _TMP = tempfile.mkdtemp(prefix="wb-price-auto-")
 os.environ["ACCOUNTS_DIR"] = os.path.join(_TMP, "accounts")
-os.environ["WB_PROXY_USAGE_DIR"] = _TMP
+os.environ["YK_PROXY_USAGE_DIR"] = _TMP
 os.makedirs(os.environ["ACCOUNTS_DIR"], exist_ok=True)
 
-import wb_pricing
-import wb_proxy as P
-import wb_settings
+import yk_pricing
+import yk_proxy as P
+import yk_settings
 
 
 def rate(prompt, completion, cache=None):
@@ -71,21 +71,21 @@ class PricingTestCase(unittest.TestCase):
         self.dir = tempfile.mkdtemp(prefix="wb-price-auto-case-")
         self.accounts = os.path.join(self.dir, "accounts")
         os.makedirs(self.accounts, exist_ok=True)
-        self._previous_dir = wb_pricing.data_dir()
-        self._previous_settings = wb_pricing._settings_dir_override
-        wb_pricing.set_data_dir(self.dir)
-        wb_pricing.set_settings_dir(self.accounts)
-        self._fetch = wb_pricing.fetch_openrouter
-        self._live = wb_pricing._live_index["models"]
-        wb_pricing.fetch_openrouter = lambda: dict(OR)
+        self._previous_dir = yk_pricing.data_dir()
+        self._previous_settings = yk_pricing._settings_dir_override
+        yk_pricing.set_data_dir(self.dir)
+        yk_pricing.set_settings_dir(self.accounts)
+        self._fetch = yk_pricing.fetch_openrouter
+        self._live = yk_pricing._live_index["models"]
+        yk_pricing.fetch_openrouter = lambda: dict(OR)
 
     def tearDown(self):
-        wb_pricing.fetch_openrouter = self._fetch
-        wb_pricing.set_settings_dir(self._previous_settings)
-        wb_pricing.set_data_dir(self._previous_dir)
-        wb_pricing.remember_live_index(None)
+        yk_pricing.fetch_openrouter = self._fetch
+        yk_pricing.set_settings_dir(self._previous_settings)
+        yk_pricing.set_data_dir(self._previous_dir)
+        yk_pricing.remember_live_index(None)
         if self._live is not None:
-            wb_pricing.remember_live_index(self._live)
+            yk_pricing.remember_live_index(self._live)
 
     def _lines(self, name):
         path = os.path.join(self.dir, name)
@@ -95,7 +95,7 @@ class PricingTestCase(unittest.TestCase):
             return [line for line in fh.read().splitlines() if line.strip()]
 
     def _refresher(self, interval=5):
-        refresher = wb_pricing.PriceRefresher(interval)
+        refresher = yk_pricing.PriceRefresher(interval)
         refresher.log = lambda msg: None
         return refresher
 
@@ -104,7 +104,7 @@ class UnionInputTests(PricingTestCase):
     """The fetch input is the bundled catalogue plus the live additions."""
 
     def test_the_static_baseline_is_unchanged(self):
-        ids = wb_pricing.hub_model_ids()
+        ids = yk_pricing.hub_model_ids()
         self.assertEqual(len(ids), len(set(ids)))
         self.assertIn("hy4-preview-f", ids)
         # A live-only name must not leak into the baseline; that is the whole
@@ -112,14 +112,14 @@ class UnionInputTests(PricingTestCase):
         self.assertNotIn("glm-5.3-flashx", ids)
 
     def test_extra_ids_are_appended_in_order_without_duplicates(self):
-        static = wb_pricing.hub_model_ids()
-        ids = wb_pricing.priced_model_ids(
+        static = yk_pricing.hub_model_ids()
+        ids = yk_pricing.priced_model_ids(
             ["glm-5.3-flashx", "deepseek-v4.1-flash", "glm-5.3-flashx", "  "])
         self.assertEqual(ids[:len(static)], static)
         self.assertEqual(ids[len(static):], ["glm-5.3-flashx"])
 
     def test_the_snapshot_covers_a_live_only_model(self):
-        doc, unpriced, overridden = wb_pricing.build_snapshot(
+        doc, unpriced, overridden = yk_pricing.build_snapshot(
             OR, None, ["glm-5.3-flashx"])
         self.assertIn("glm-5.3-flashx", doc["models"])
         self.assertEqual(doc["models"]["glm-5.3-flashx"]["or_id"],
@@ -129,10 +129,10 @@ class UnionInputTests(PricingTestCase):
         self.assertNotIn("glm-5.3-flashx", overridden)
 
     def test_a_failed_snapshot_fetch_keeps_previous_prices(self):
-        doc, unpriced, _ov = wb_pricing.build_snapshot(
+        doc, unpriced, _ov = yk_pricing.build_snapshot(
             OR, None, ["glm-5.3-flashx"])
         previous = doc["models"]
-        again, unpriced2, _ov2 = wb_pricing.build_snapshot(
+        again, unpriced2, _ov2 = yk_pricing.build_snapshot(
             None, previous, ["glm-5.3-flashx"])
         self.assertEqual(again["models"]["glm-5.3-flashx"],
                          previous["glm-5.3-flashx"])
@@ -151,7 +151,7 @@ class UnionInputTests(PricingTestCase):
             P.read_cached_remote_catalog = original
         self.assertTrue(ok, message)
         self.assertEqual(refresher.last_extra, 1)
-        _at, assignment = wb_pricing.current_assignment()
+        _at, assignment = yk_pricing.current_assignment()
         self.assertIn("glm-5.3-flashx", assignment)
         self.assertEqual(refresher.last_models, len(assignment))
 
@@ -169,7 +169,7 @@ class UnionInputTests(PricingTestCase):
         self.assertTrue(ok, message)
         self.assertEqual(refresher.last_extra, 0)
         # Coverage is exactly the static baseline - not less than it.
-        static_doc, _unpriced, _ov = wb_pricing.build_snapshot(OR)
+        static_doc, _unpriced, _ov = yk_pricing.build_snapshot(OR)
         self.assertEqual(refresher.last_models, len(static_doc["models"]))
         self.assertGreater(refresher.last_models, 3)
 
@@ -224,7 +224,7 @@ class UnionInputTests(PricingTestCase):
 
         P.curated_live_sources = fake
         try:
-            refresher = wb_pricing.PriceRefresher(5)
+            refresher = yk_pricing.PriceRefresher(5)
             ids = refresher.live_ids()
         finally:
             P.curated_live_sources = original
@@ -234,7 +234,7 @@ class UnionInputTests(PricingTestCase):
     def test_an_extra_id_never_pollutes_the_alias_rows(self):
         # A live catalogue that somehow still names an alias must not get it
         # priced (it cannot match OpenRouter anyway) nor logged as an override.
-        doc, unpriced, overridden = wb_pricing.build_snapshot(
+        doc, unpriced, overridden = yk_pricing.build_snapshot(
             OR, None, list(ALIASES))
         for alias in ALIASES:
             self.assertNotIn(alias, doc["models"])
@@ -244,8 +244,8 @@ class UnionInputTests(PricingTestCase):
 
 
 # Run in a fresh interpreter: set up a gateway standing in for __main__, then
-# import wb_pricing and see what that left in sys.modules. __ROOT__ is the
-# directory wb_pricing itself was imported from, so a mutated copy beside this
+# import yk_pricing and see what that left in sys.modules. __ROOT__ is the
+# directory yk_pricing itself was imported from, so a mutated copy beside this
 # test is the one the probe loads.
 _TWIN_IMPORT_PROBE = '''\
 import sys
@@ -253,7 +253,7 @@ sys.path.insert(0, __ROOT__)
 
 
 class FakeGateway(object):
-    """Stands in for the running `python wb_proxy.py` instance."""
+    """Stands in for the running `python yk_proxy.py` instance."""
 
     VIRTUAL_ALIAS_MODELS = ("default-model", "auto")
 
@@ -263,14 +263,14 @@ class FakeGateway(object):
 
 sys.modules["__main__"] = FakeGateway()
 
-import wb_pricing  # noqa: E402
+import yk_pricing  # noqa: E402
 
 problems = []
-if wb_pricing.gateway_module() is not sys.modules["__main__"]:
+if yk_pricing.gateway_module() is not sys.modules["__main__"]:
     problems.append("gateway_module() did not resolve to the running __main__, "
                     "so this probe is not measuring what it thinks it is")
-if "wb_proxy" in sys.modules:
-    problems.append("importing wb_pricing executed wb_proxy a second time")
+if "yk_proxy" in sys.modules:
+    problems.append("importing yk_pricing executed yk_proxy a second time")
 if problems:
     print("\\n".join(problems))
     raise SystemExit(1)
@@ -280,13 +280,13 @@ if problems:
 class SingleGatewayInstanceTests(PricingTestCase):
     """Pricing must talk to the gateway module the server actually runs.
 
-    The container starts `python wb_proxy.py`, which makes the live instance
-    __main__; a second `import wb_proxy` inside that process has no account
+    The container starts `python yk_proxy.py`, which makes the live instance
+    __main__; a second `import yk_proxy` inside that process has no account
     pool - the live catalogue reads empty, silently - and its own log buffer,
     so pricing lines never reach the panel. Production showed exactly both: a
     refresh reporting no live additions while /v1/models still listed them,
     and an empty log page for the pricing tag. `__main__` stands in for the
-    server here, with wb_proxy imported the ordinary way right beside it.
+    server here, with yk_proxy imported the ordinary way right beside it.
     """
 
     @staticmethod
@@ -319,42 +319,42 @@ class SingleGatewayInstanceTests(PricingTestCase):
 
     def test_the_pricing_lines_reach_the_running_gateway(self):
         fake = self._fake_gateway()
-        refresher = wb_pricing.PriceRefresher(5)
+        refresher = yk_pricing.PriceRefresher(5)
         with unittest.mock.patch.dict(sys.modules, {"__main__": fake}):
             refresher.log("已取价：1 个模型")
-            wb_pricing._log_pricing("按需补价：gpt-6-sol")
+            yk_pricing._log_pricing("按需补价：gpt-6-sol")
         self.assertEqual(fake.lines, [("[定价] 已取价：1 个模型", "pricing"),
                                       ("[定价] 按需补价：gpt-6-sol", "pricing")])
 
     def test_the_alias_set_comes_from_the_running_gateway_too(self):
         fake = self._fake_gateway()
         with unittest.mock.patch.dict(sys.modules, {"__main__": fake}):
-            self.assertEqual(wb_pricing.virtual_alias_names(),
+            self.assertEqual(yk_pricing.virtual_alias_names(),
                              {"default-model", "auto"})
 
     def test_a_stale_second_copy_is_never_preferred(self):
         running, twin = self._fake_gateway(), self._fake_gateway()
         with unittest.mock.patch.dict(sys.modules, {"__main__": running,
-                                                    "wb_proxy": twin}):
-            self.assertIs(wb_pricing.gateway_module(), running)
+                                                    "yk_proxy": twin}):
+            self.assertIs(yk_pricing.gateway_module(), running)
 
     def test_a_plain_process_uses_the_imported_wb_proxy_module(self):
         with unittest.mock.patch.dict(
                 sys.modules, {"__main__": types.ModuleType("__main__")}):
-            self.assertIs(wb_pricing.gateway_module(), P)
+            self.assertIs(yk_pricing.gateway_module(), P)
 
     def test_nothing_imports_wb_proxy_behind_the_resolver(self):
-        """Importing wb_pricing must not bring a second wb_proxy with it.
+        """Importing yk_pricing must not bring a second yk_proxy with it.
 
-        The gateway runs as `python wb_proxy.py`, so the live instance is
-        __main__; any `import wb_proxy` that executes while wb_pricing is being
+        The gateway runs as `python yk_proxy.py`, so the live instance is
+        __main__; any `import yk_proxy` that executes while yk_pricing is being
         imported runs that file a second time and produces the twin with no
         account pool and its own log buffer.
 
-        This used to scan wb_pricing.py for a line starting with
-        "import wb_proxy". A scan can only say the text is there, not when it
+        This used to scan yk_pricing.py for a line starting with
+        "import yk_proxy". A scan can only say the text is there, not when it
         runs: moving the lazy fallback in gateway_module() to module level
-        leaves the line byte-identical, and `from wb_proxy import Handler` is
+        leaves the line byte-identical, and `from yk_proxy import Handler` is
         not that text at all - both recreate the twin while the scan stays
         green. It also went red for a docstring that merely quoted the line.
         Asking a real interpreter what it ended up importing has neither
@@ -362,12 +362,12 @@ class SingleGatewayInstanceTests(PricingTestCase):
         """
         probe = _TWIN_IMPORT_PROBE.replace(
             "__ROOT__",
-            repr(os.path.dirname(os.path.abspath(wb_pricing.__file__))))
+            repr(os.path.dirname(os.path.abspath(yk_pricing.__file__))))
         result = subprocess.run([sys.executable, "-c", probe],
                                 capture_output=True, text=True, timeout=120)
         self.assertEqual(
             result.returncode, 0,
-            "importing wb_pricing pulled in a second wb_proxy:\n"
+            "importing yk_pricing pulled in a second yk_proxy:\n"
             + (result.stdout or "") + (result.stderr or ""))
 
 
@@ -376,81 +376,81 @@ class OnDemandPricingTests(PricingTestCase):
 
     def setUp(self):
         super().setUp()
-        wb_pricing.remember_live_index(OR)
+        yk_pricing.remember_live_index(OR)
 
     def test_a_hit_registers_a_policy_and_returns_its_id(self):
-        pid = wb_pricing.ensure_policy("glm-5.3-flashx")
+        pid = yk_pricing.ensure_policy("glm-5.3-flashx")
         self.assertIsNotNone(pid)
-        policy = wb_pricing.load_policies()[pid]
+        policy = yk_pricing.load_policies()[pid]
         self.assertEqual(policy["model"], "glm-5.3-flashx")
         self.assertEqual(policy["or_id"], "z-ai/glm-5.3-flashx")
         self.assertEqual(policy["via"], "direct")
-        self.assertEqual(wb_pricing.current_policy_id("glm-5.3-flashx"), pid)
+        self.assertEqual(yk_pricing.current_policy_id("glm-5.3-flashx"), pid)
 
     def test_the_write_path_prices_the_first_row_of_a_live_only_model(self):
-        # wb_proxy stamps every row with current_policy_id(model) at write
+        # yk_proxy stamps every row with current_policy_id(model) at write
         # time; that call must mint the price on the spot, from memory only.
-        pid = wb_pricing.current_policy_id("glm-5.3-flashx")
+        pid = yk_pricing.current_policy_id("glm-5.3-flashx")
         self.assertIsNotNone(pid)
         row = {"model": "glm-5.3-flashx", "at": time.time(),
                "cost_policy": pid, "prompt_tokens": 1000000,
                "completion_tokens": 0, "cached_tokens": 0}
-        cost = wb_pricing.cost_for_row(row)
+        cost = yk_pricing.cost_for_row(row)
         self.assertTrue(cost["known"])
-        self.assertAlmostEqual(cost["cny"], 0.2 * wb_pricing.USD_CNY, places=6)
+        self.assertAlmostEqual(cost["cny"], 0.2 * yk_pricing.USD_CNY, places=6)
         self.assertEqual(cost["source"], pid)
 
     def test_the_registered_price_is_what_the_row_is_stamped_with(self):
-        pid = wb_pricing.ensure_policy("glm-5.3-flashx")
+        pid = yk_pricing.ensure_policy("glm-5.3-flashx")
         row = {"model": "glm-5.3-flashx", "at": time.time(),
                "prompt_tokens": 1000000, "completion_tokens": 0,
                "cached_tokens": 0}
-        cost = wb_pricing.cost_for_row(row)
+        cost = yk_pricing.cost_for_row(row)
         self.assertTrue(cost["known"])
-        self.assertAlmostEqual(cost["cny"], 0.2 * wb_pricing.USD_CNY, places=6)
+        self.assertAlmostEqual(cost["cny"], 0.2 * yk_pricing.USD_CNY, places=6)
         self.assertEqual(cost["source"], pid)
 
     def test_a_miss_returns_none_and_writes_nothing(self):
-        self.assertIsNone(wb_pricing.ensure_policy("kimi-k2.8-preview"))
-        self.assertIsNone(wb_pricing.ensure_policy("no-such-model"))
+        self.assertIsNone(yk_pricing.ensure_policy("kimi-k2.8-preview"))
+        self.assertIsNone(yk_pricing.ensure_policy("no-such-model"))
         self.assertEqual(self._lines("pricing-policies.jsonl"), [])
         self.assertEqual(self._lines("pricing-timeline.jsonl"), [])
 
     def test_a_cold_index_degrades_to_none(self):
-        wb_pricing.remember_live_index(None)
-        wb_pricing._live_index.update({"models": None, "by_norm": None, "at": None})
-        self.assertIsNone(wb_pricing.ensure_policy("glm-5.3-flashx"))
+        yk_pricing.remember_live_index(None)
+        yk_pricing._live_index.update({"models": None, "by_norm": None, "at": None})
+        self.assertIsNone(yk_pricing.ensure_policy("glm-5.3-flashx"))
         self.assertEqual(self._lines("pricing-policies.jsonl"), [])
 
     def test_the_second_call_writes_nothing_again(self):
-        first = wb_pricing.ensure_policy("deepseek-r1-0528-lkeap")
-        second = wb_pricing.ensure_policy("deepseek-r1-0528-lkeap")
+        first = yk_pricing.ensure_policy("deepseek-r1-0528-lkeap")
+        second = yk_pricing.ensure_policy("deepseek-r1-0528-lkeap")
         self.assertEqual(first, second)
         self.assertEqual(len(self._lines("pricing-policies.jsonl")), 1)
         self.assertEqual(len(self._lines("pricing-timeline.jsonl")), 1)
 
     def test_a_variant_hit_records_where_the_price_came_from(self):
-        pid = wb_pricing.ensure_policy("deepseek-r1-0528-lkeap")
-        policy = wb_pricing.load_policies()[pid]
+        pid = yk_pricing.ensure_policy("deepseek-r1-0528-lkeap")
+        policy = yk_pricing.load_policies()[pid]
         self.assertEqual(policy["via"], "variant")
         self.assertEqual(policy["inherited_from"], "deepseek-r1-0528")
         self.assertEqual(policy["or_id"], "deepseek/deepseek-r1-0528")
 
     def test_an_inherited_price_still_prices_the_row(self):
-        wb_pricing.ensure_policy("deepseek-v3-1-lkeap")
+        yk_pricing.ensure_policy("deepseek-v3-1-lkeap")
         row = {"model": "deepseek-v3-1-lkeap", "at": time.time(),
                "prompt_tokens": 1000000, "completion_tokens": 0,
                "cached_tokens": 0}
-        cost = wb_pricing.cost_for_row(row)
+        cost = yk_pricing.cost_for_row(row)
         self.assertTrue(cost["known"])
-        self.assertAlmostEqual(cost["cny"], 0.25 * wb_pricing.USD_CNY, places=6)
+        self.assertAlmostEqual(cost["cny"], 0.25 * yk_pricing.USD_CNY, places=6)
 
     def test_concurrent_first_requests_register_once(self):
         results = []
         lock = threading.Lock()
 
         def work():
-            pid = wb_pricing.ensure_policy("glm-5.3-flashx")
+            pid = yk_pricing.ensure_policy("glm-5.3-flashx")
             with lock:
                 results.append(pid)
 
@@ -471,11 +471,11 @@ class OnDemandPricingTests(PricingTestCase):
     def test_an_on_demand_row_keeps_the_other_models_in_force(self):
         # A single-model registration must not shrink the timeline's view of
         # what is in force: it merges into the previous assignment.
-        wb_pricing.record_policies(wb_pricing.build_snapshot(OR)[0])
-        at, before = wb_pricing.current_assignment()
+        yk_pricing.record_policies(yk_pricing.build_snapshot(OR)[0])
+        at, before = yk_pricing.current_assignment()
         self.assertGreater(len(before), 3)
-        wb_pricing.ensure_policy("glm-5.3-flashx")
-        _at, after = wb_pricing.current_assignment()
+        yk_pricing.ensure_policy("glm-5.3-flashx")
+        _at, after = yk_pricing.current_assignment()
         for model in before:
             self.assertEqual(after.get(model), before[model], model)
         self.assertIn("glm-5.3-flashx", after)
@@ -486,7 +486,7 @@ class VariantInheritanceTests(PricingTestCase):
 
     def setUp(self):
         super().setUp()
-        self.by_norm = wb_pricing.index_openrouter(OR)
+        self.by_norm = yk_pricing.index_openrouter(OR)
 
     def test_the_three_suffix_names_inherit_from_their_bases(self):
         for mid, ref in (("deepseek-r1-0528-lkeap", "deepseek/deepseek-r1-0528"),
@@ -494,7 +494,7 @@ class VariantInheritanceTests(PricingTestCase):
                          ("deepseek-v3-0324-lkeap",
                           "deepseek/deepseek-chat-v3-0324")):
             self.assertEqual(
-                wb_pricing.resolve(mid, OR, self.by_norm, variants=True)[0],
+                yk_pricing.resolve(mid, OR, self.by_norm, variants=True)[0],
                 ref, mid)
 
     def test_the_two_names_without_a_counterpart_stay_unpriced(self):
@@ -502,52 +502,52 @@ class VariantInheritanceTests(PricingTestCase):
         # and kimi-k2.8-preview has no suffix to strip. Neither may be guessed.
         for mid in ("kimi-k2-instruct-taiji", "kimi-k2.8-preview"):
             self.assertIsNone(
-                wb_pricing.resolve(mid, OR, self.by_norm, variants=True)[0], mid)
+                yk_pricing.resolve(mid, OR, self.by_norm, variants=True)[0], mid)
 
     def test_a_base_that_is_not_unique_is_not_inherited(self):
         two_vendors = dict(OR)
         two_vendors["othervendor/deepseek-r1-0528"] = rate(0.1, 0.1)
-        by_norm = wb_pricing.index_openrouter(two_vendors)
-        self.assertIsNone(wb_pricing.resolve("deepseek-r1-0528-lkeap",
+        by_norm = yk_pricing.index_openrouter(two_vendors)
+        self.assertIsNone(yk_pricing.resolve("deepseek-r1-0528-lkeap",
                                             two_vendors, by_norm,
                                             variants=True)[0])
 
     def test_a_base_missing_from_the_list_is_not_inherited(self):
-        self.assertIsNone(wb_pricing.resolve(
+        self.assertIsNone(yk_pricing.resolve(
             "glm-5.3-flash-f", OR, self.by_norm, variants=True)[0])
 
     def test_the_uncertain_suffixes_are_not_peeled(self):
         # -f / -dev / -x never strip: hub uses them for its own tiers, and
         # peeling them would silently drop a per-tier price difference.
         for mid in ("hy3-x", "hy4-preview-f", "hy4-preview-dev"):
-            self.assertEqual(list(wb_pricing.variant_bases(mid)), [], mid)
-        self.assertEqual(list(wb_pricing.variant_bases("deepseek-r1-0528-lkeap")),
+            self.assertEqual(list(yk_pricing.variant_bases(mid)), [], mid)
+        self.assertEqual(list(yk_pricing.variant_bases("deepseek-r1-0528-lkeap")),
                          ["deepseek-r1-0528"])
 
     def test_the_switch_off_restores_the_old_behaviour(self):
-        self.assertIsNone(wb_pricing.resolve("deepseek-r1-0528-lkeap", OR,
+        self.assertIsNone(yk_pricing.resolve("deepseek-r1-0528-lkeap", OR,
                                             self.by_norm, variants=False)[0])
-        doc, unpriced, _ov = wb_pricing.build_snapshot(
+        doc, unpriced, _ov = yk_pricing.build_snapshot(
             OR, None, None, variants=False)
         self.assertNotIn("deepseek-r1-0528-lkeap", doc["models"])
         self.assertIn("deepseek-r1-0528-lkeap", unpriced)
-        doc_on, unpriced_on, _ov = wb_pricing.build_snapshot(
+        doc_on, unpriced_on, _ov = yk_pricing.build_snapshot(
             OR, None, None, variants=True)
         self.assertIn("deepseek-r1-0528-lkeap", doc_on["models"])
         self.assertNotIn("deepseek-r1-0528-lkeap", unpriced_on)
 
     def test_the_setting_defaults_to_on_and_is_persisted(self):
-        self.assertTrue(wb_settings.pricing_variant_inherit(self.accounts))
-        self.assertTrue(wb_pricing.variant_inherit_enabled(self.accounts))
-        self.assertFalse(wb_settings.set_pricing_variant_inherit(
+        self.assertTrue(yk_settings.pricing_variant_inherit(self.accounts))
+        self.assertTrue(yk_pricing.variant_inherit_enabled(self.accounts))
+        self.assertFalse(yk_settings.set_pricing_variant_inherit(
             self.accounts, False))
-        self.assertFalse(wb_settings.pricing_variant_inherit(self.accounts))
-        self.assertFalse(wb_pricing.variant_inherit_enabled(self.accounts))
+        self.assertFalse(yk_settings.pricing_variant_inherit(self.accounts))
+        self.assertFalse(yk_pricing.variant_inherit_enabled(self.accounts))
         with open(os.path.join(self.accounts, "settings.json"),
                   encoding="utf-8") as fh:
             self.assertIs(json.load(fh)["pricing_variant_inherit"], False)
-        wb_settings.set_pricing_variant_inherit(self.accounts, True)
-        self.assertTrue(wb_pricing.variant_inherit_enabled(self.accounts))
+        yk_settings.set_pricing_variant_inherit(self.accounts, True)
+        self.assertTrue(yk_pricing.variant_inherit_enabled(self.accounts))
 
     def test_a_settings_file_without_the_key_reads_as_on(self):
         # An install upgraded from a build that never wrote the key keeps the
@@ -555,27 +555,27 @@ class VariantInheritanceTests(PricingTestCase):
         with open(os.path.join(self.accounts, "settings.json"), "w",
                   encoding="utf-8") as fh:
             json.dump({"pricing_refresh_minutes": 5}, fh)
-        self.assertTrue(wb_pricing.variant_inherit_enabled(self.accounts))
+        self.assertTrue(yk_pricing.variant_inherit_enabled(self.accounts))
 
     def test_the_switch_read_is_cached_but_never_goes_stale(self):
         # ensure_policy reads this on every request for an unpriced model, so
         # the read is cached by (path, mtime, size) - an external rewrite (the
         # panel saving settings.json) must still be picked up.
         path = os.path.join(self.accounts, "settings.json")
-        self.assertTrue(wb_pricing.variant_inherit_enabled(self.accounts))
+        self.assertTrue(yk_pricing.variant_inherit_enabled(self.accounts))
         with open(path, "w", encoding="utf-8") as fh:
             json.dump({"pricing_variant_inherit": False}, fh)
-        self.assertFalse(wb_pricing.variant_inherit_enabled(self.accounts))
+        self.assertFalse(yk_pricing.variant_inherit_enabled(self.accounts))
         with open(path, "w", encoding="utf-8") as fh:
             json.dump({"pricing_variant_inherit": True}, fh)
-        self.assertTrue(wb_pricing.variant_inherit_enabled(self.accounts))
+        self.assertTrue(yk_pricing.variant_inherit_enabled(self.accounts))
 
 
 class GapReportTests(PricingTestCase):
     """What the panel shows for models that still have no price."""
 
     def test_the_report_categorises_every_kind(self):
-        items, summary = wb_pricing.gap_items(OR, None, None, variants=True)
+        items, summary = yk_pricing.gap_items(OR, None, None, variants=True)
         by_model = {item["model"]: item for item in items}
         # An alias only shows up here when the catalogue still lists it: the
         # gateway keeps retired alias names in VIRTUAL_ALIAS_MODELS so an old
@@ -598,14 +598,14 @@ class GapReportTests(PricingTestCase):
         self.assertEqual(summary["total"], len(items) - len(reported))
 
     def test_a_variant_that_resolves_is_not_reported_at_all(self):
-        items, _summary = wb_pricing.gap_items(OR, None, None, variants=True)
+        items, _summary = yk_pricing.gap_items(OR, None, None, variants=True)
         reported = {item["model"] for item in items}
         for priced in ("deepseek-r1-0528-lkeap", "deepseek-v3-1-lkeap",
                        "deepseek-v3-0324-lkeap"):
             self.assertNotIn(priced, reported, priced)
 
     def test_with_the_switch_off_the_variant_names_are_reported(self):
-        items, _summary = wb_pricing.gap_items(OR, None, None, variants=False)
+        items, _summary = yk_pricing.gap_items(OR, None, None, variants=False)
         by_model = {item["model"]: item for item in items}
         # kimi-k2-instruct-taiji carries the -taiji suffix: stripping it finds
         # no unique base, so it stays unmatched either way. The test pins that
@@ -616,43 +616,43 @@ class GapReportTests(PricingTestCase):
         self.assertNotIn("deepseek-v4.1-flash-sg", by_model)
 
     def test_candidates_are_suggestions_never_applied(self):
-        cands = wb_pricing.suggest_matches("glm-5.3-flash-20260101", OR)
+        cands = yk_pricing.suggest_matches("glm-5.3-flash-20260101", OR)
         self.assertEqual(cands[0], "z-ai/glm-5.3-flash")
         # Suggesting is all it does: no policy, no override, no price.
-        self.assertIsNone(wb_pricing.ensure_policy("glm-5.3-flash-20260101"))
-        self.assertEqual(wb_pricing.runtime_overrides(), {})
+        self.assertIsNone(yk_pricing.ensure_policy("glm-5.3-flash-20260101"))
+        self.assertEqual(yk_pricing.runtime_overrides(), {})
 
     def test_a_hand_entered_mapping_prices_a_model(self):
-        wb_pricing.remember_live_index(OR)
-        self.assertIsNone(wb_pricing.ensure_policy("kimi-k2.8-preview"))
-        wb_pricing.save_runtime_override("kimi-k2.8-preview",
+        yk_pricing.remember_live_index(OR)
+        self.assertIsNone(yk_pricing.ensure_policy("kimi-k2.8-preview"))
+        yk_pricing.save_runtime_override("kimi-k2.8-preview",
                                         "moonshotai/kimi-k2.6")
-        self.assertEqual(wb_pricing.overrides_path(),
+        self.assertEqual(yk_pricing.overrides_path(),
                          os.path.join(self.dir, "pricing-overrides.json"))
-        by_norm = wb_pricing.index_openrouter(OR)
+        by_norm = yk_pricing.index_openrouter(OR)
         self.assertEqual(
-            wb_pricing.resolve("kimi-k2.8-preview", OR, by_norm)[0],
+            yk_pricing.resolve("kimi-k2.8-preview", OR, by_norm)[0],
             "moonshotai/kimi-k2.6")
-        pid = wb_pricing.ensure_policy("kimi-k2.8-preview")
+        pid = yk_pricing.ensure_policy("kimi-k2.8-preview")
         self.assertIsNotNone(pid)
-        self.assertEqual(wb_pricing.load_policies()[pid]["or_id"],
+        self.assertEqual(yk_pricing.load_policies()[pid]["or_id"],
                          "moonshotai/kimi-k2.6")
 
     def test_a_hand_entered_mapping_that_matches_nothing_is_ignored(self):
-        wb_pricing.save_runtime_override("kimi-k2.8-preview",
+        yk_pricing.save_runtime_override("kimi-k2.8-preview",
                                         "moonshotai/not-in-this-list")
-        by_norm = wb_pricing.index_openrouter(OR)
+        by_norm = yk_pricing.index_openrouter(OR)
         self.assertIsNone(
-            wb_pricing.resolve("kimi-k2.8-preview", OR, by_norm)[0])
+            yk_pricing.resolve("kimi-k2.8-preview", OR, by_norm)[0])
 
     def test_a_mapping_can_be_cleared(self):
-        wb_pricing.save_runtime_override("kimi-k2.8-preview",
+        yk_pricing.save_runtime_override("kimi-k2.8-preview",
                                         "moonshotai/kimi-k2.6")
-        wb_pricing.save_runtime_override("kimi-k2.8-preview", "")
-        self.assertEqual(wb_pricing.runtime_overrides(), {})
-        by_norm = wb_pricing.index_openrouter(OR)
+        yk_pricing.save_runtime_override("kimi-k2.8-preview", "")
+        self.assertEqual(yk_pricing.runtime_overrides(), {})
+        by_norm = yk_pricing.index_openrouter(OR)
         self.assertIsNone(
-            wb_pricing.resolve("kimi-k2.8-preview", OR, by_norm)[0])
+            yk_pricing.resolve("kimi-k2.8-preview", OR, by_norm)[0])
 
     def test_the_report_covers_a_live_only_name_that_could_not_be_priced(self):
         original = P.curated_live_sources
@@ -677,10 +677,10 @@ class GapReportTests(PricingTestCase):
         # A live-only name that did resolve was priced by that very cycle, so
         # it is not a gap at all.
         self.assertNotIn("glm-5.3-flashx", by_model)
-        self.assertIsNotNone(wb_pricing.ensure_policy("glm-5.3-flashx"))
+        self.assertIsNotNone(yk_pricing.ensure_policy("glm-5.3-flashx"))
 
     def test_the_status_payload_carries_the_report(self):
-        wb_pricing.remember_live_index(OR)
+        yk_pricing.remember_live_index(OR)
         refresher = self._refresher()
         refresher.run_once()
         status = refresher.status()
@@ -688,16 +688,16 @@ class GapReportTests(PricingTestCase):
         self.assertIsInstance(status["gaps"], list)
         self.assertIn("variant_inherit", status)
         # The on-demand path is fed by the same fetch that just ran.
-        self.assertTrue(wb_pricing.ensure_policy("glm-5.3-flashx"))
+        self.assertTrue(yk_pricing.ensure_policy("glm-5.3-flashx"))
         models = {item["model"] for item in status["gaps"]}
         self.assertNotIn("glm-5.3-flashx", models)
 
     def test_the_report_never_counts_a_price_that_is_already_stored(self):
-        wb_pricing.remember_live_index(OR)
-        wb_pricing.ensure_policy("kimi-k2.8-preview")
-        wb_pricing.save_runtime_override("kimi-k2.8-preview",
+        yk_pricing.remember_live_index(OR)
+        yk_pricing.ensure_policy("kimi-k2.8-preview")
+        yk_pricing.save_runtime_override("kimi-k2.8-preview",
                                         "moonshotai/kimi-k2.6")
-        wb_pricing.ensure_policy("kimi-k2.8-preview")
+        yk_pricing.ensure_policy("kimi-k2.8-preview")
         refresher = self._refresher()
         items, _summary = refresher.gap_report(ttl=0)
         self.assertNotIn("kimi-k2.8-preview", {i["model"] for i in items})
@@ -748,7 +748,7 @@ class PricingEndpointTests(PricingTestCase):
         self.assertIs(data["pricing_variant_inherit"], False)
         self.assertTrue(data["pricing_refresh_started"])
         self.assertTrue(started.wait(5.0), "the switch must trigger a re-price")
-        self.assertFalse(wb_settings.pricing_variant_inherit(self.accounts))
+        self.assertFalse(yk_settings.pricing_variant_inherit(self.accounts))
 
     def test_the_variant_switch_rejects_a_string(self):
         with unittest.mock.patch.object(P, "ACCOUNTS_DIR", self.accounts):
@@ -757,10 +757,10 @@ class PricingEndpointTests(PricingTestCase):
         self.assertEqual(status, 400)
         # Strictly boolean: a string would read as true and keep the feature
         # on for the one operator trying to turn it off.
-        self.assertTrue(wb_settings.pricing_variant_inherit(self.accounts))
+        self.assertTrue(yk_settings.pricing_variant_inherit(self.accounts))
 
     def test_an_unchanged_switch_does_not_kick_a_refresh(self):
-        wb_settings.set_pricing_variant_inherit(self.accounts, False)
+        yk_settings.set_pricing_variant_inherit(self.accounts, False)
         with unittest.mock.patch.object(P, "ACCOUNTS_DIR", self.accounts), \
                 unittest.mock.patch.object(P, "PRICING", None):
             handler = self._handler({"pricing_variant_inherit": False})
@@ -790,7 +790,7 @@ class PricingEndpointTests(PricingTestCase):
             status, _data = handler._route_pricing_mapping(
                 {"model": "kimi-k2.8-preview", "or_id": ""})
             self.assertEqual(status, 200)
-        self.assertEqual(wb_pricing.runtime_overrides(), {})
+        self.assertEqual(yk_pricing.runtime_overrides(), {})
 
 
 class RouteRegistrationTests(PricingTestCase):
@@ -804,7 +804,7 @@ class RouteRegistrationTests(PricingTestCase):
 
     def test_do_post_routes_the_pricing_writes(self):
         path = os.path.join(os.path.dirname(os.path.dirname(
-            os.path.abspath(__file__))), "wb_proxy.py")
+            os.path.abspath(__file__))), "yk_proxy.py")
         with open(path, encoding="utf-8") as fh:
             source = fh.read()
         body = source.split("def do_POST(self):", 1)[1]

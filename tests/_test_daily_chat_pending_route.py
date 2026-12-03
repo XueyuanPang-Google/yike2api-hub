@@ -13,7 +13,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_proxy
+import yk_proxy
 
 
 class FakeAccount(object):
@@ -54,7 +54,7 @@ class FakePool(object):
 
 
 class RouteTests(unittest.TestCase):
-    class Handler(wb_proxy.Handler):
+    class Handler(yk_proxy.Handler):
         def __init__(self):
             self.captured = None
 
@@ -76,7 +76,7 @@ class RouteTests(unittest.TestCase):
         for target, value in (("POOL", self.pool),
                               ("log", lambda *a, **k: None),
                               ("account_views", lambda realm=None: [])):
-            patcher = mock.patch.object(wb_proxy, target, value)
+            patcher = mock.patch.object(yk_proxy, target, value)
             patcher.start()
             self.addCleanup(patcher.stop)
 

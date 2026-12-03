@@ -23,12 +23,12 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _TMP = tempfile.mkdtemp(prefix="wb-daily-")
 os.environ["ACCOUNTS_DIR"] = os.path.join(_TMP, "accounts")
-os.environ["WB_PROXY_USAGE_DIR"] = _TMP
+os.environ["YK_PROXY_USAGE_DIR"] = _TMP
 os.makedirs(os.environ["ACCOUNTS_DIR"], exist_ok=True)
 
-import wb_accounts
-import wb_settings
-import wb_proxy as P
+import yk_accounts
+import yk_settings
+import yk_proxy as P
 
 
 def row(at, account, total, outcome="completed"):
@@ -51,13 +51,13 @@ class DailyTokenLimitTests(unittest.TestCase):
 
     def test_setting_round_trip(self):
         with tempfile.TemporaryDirectory(prefix="daily-set-") as directory:
-            self.assertEqual(wb_settings.daily_token_limit(directory), 0)
+            self.assertEqual(yk_settings.daily_token_limit(directory), 0)
             self.assertEqual(
-                wb_settings.set_daily_token_limit(directory, 200000000), 200000000)
-            self.assertEqual(wb_settings.daily_token_limit(directory), 200000000)
+                yk_settings.set_daily_token_limit(directory, 200000000), 200000000)
+            self.assertEqual(yk_settings.daily_token_limit(directory), 200000000)
             # Garbage and negatives collapse to "off" instead of raising.
-            self.assertEqual(wb_settings.set_daily_token_limit(directory, -5), 0)
-            self.assertEqual(wb_settings.set_daily_token_limit(directory, "abc"), 0)
+            self.assertEqual(yk_settings.set_daily_token_limit(directory, -5), 0)
+            self.assertEqual(yk_settings.set_daily_token_limit(directory, "abc"), 0)
 
     def test_scan_counts_today_only_and_resumes_incrementally(self):
         midnight = P._local_midnight()
@@ -104,7 +104,7 @@ class DailyTokenLimitTests(unittest.TestCase):
         self.assertEqual(P.daily_tokens_by_account(), {"acct-A": 1001})
 
     def test_guard_blocks_at_threshold_and_needs_a_count(self):
-        account = wb_accounts.Account({"uid": "uid-a", "accessToken": "t"})
+        account = yk_accounts.Account({"uid": "uid-a", "accessToken": "t"})
         account.daily_token_limit = 1000
         self.assertFalse(account.daily_limit_blocked())  # not counted yet
         self.assertTrue(account.ready())
@@ -120,11 +120,11 @@ class DailyTokenLimitTests(unittest.TestCase):
 
     def test_pool_skips_parked_account_and_publishes_state(self):
         with tempfile.TemporaryDirectory(prefix="daily-pool-") as directory:
-            pool = wb_accounts.AccountPool(directory)
+            pool = yk_accounts.AccountPool(directory)
             pool.accounts = [
-                wb_accounts.Account({"uid": "uid-spent", "accessToken": "t",
+                yk_accounts.Account({"uid": "uid-spent", "accessToken": "t",
                                "realm": "intl"}),
-                wb_accounts.Account({"uid": "uid-fresh", "accessToken": "t",
+                yk_accounts.Account({"uid": "uid-fresh", "accessToken": "t",
                                "realm": "intl"}),
             ]
             pool.apply_daily_token_limit(1000, {"uid-spent": 1000, "uid-fresh": 10})
@@ -140,9 +140,9 @@ class DailyTokenLimitTests(unittest.TestCase):
 
     def test_settings_value_reaches_the_pool(self):
         with tempfile.TemporaryDirectory(prefix="daily-reload-") as directory:
-            wb_settings.set_daily_token_limit(directory, 500)
-            pool = wb_accounts.AccountPool(directory)
-            account = wb_accounts.Account({"uid": "uid-one", "accessToken": "t"})
+            yk_settings.set_daily_token_limit(directory, 500)
+            pool = yk_accounts.AccountPool(directory)
+            account = yk_accounts.Account({"uid": "uid-one", "accessToken": "t"})
             account.daily_tokens_today = 600
             pool.accounts = [account]
             self.assertFalse(account.daily_limit_blocked())  # limit not applied yet
@@ -150,17 +150,17 @@ class DailyTokenLimitTests(unittest.TestCase):
             self.assertEqual(account.daily_token_limit, 500)
             self.assertTrue(account.daily_limit_blocked())
 
-            wb_settings.set_daily_token_limit(directory, 0)
+            yk_settings.set_daily_token_limit(directory, 0)
             pool.apply_daily_token_limit()
             self.assertFalse(account.daily_limit_blocked())
 
 
     def test_pool_wide_park_answers_429_with_its_own_message(self):
-        account = wb_accounts.Account({"uid": "uid-spent", "accessToken": "t",
+        account = yk_accounts.Account({"uid": "uid-spent", "accessToken": "t",
                                       "realm": "intl"})
         account.daily_token_limit = 1000
         account.daily_tokens_today = 1000
-        wb_settings.set_daily_token_limit(os.environ["ACCOUNTS_DIR"], 1000)
+        yk_settings.set_daily_token_limit(os.environ["ACCOUNTS_DIR"], 1000)
 
         class Pool(object):
             accounts = [account]
@@ -198,19 +198,19 @@ class DailyTokenLimitTests(unittest.TestCase):
                     target_realm="intl")
         finally:
             P.POOL = old_pool
-            wb_settings.set_daily_token_limit(os.environ["ACCOUNTS_DIR"], 0)
+            yk_settings.set_daily_token_limit(os.environ["ACCOUNTS_DIR"], 0)
         self.assertIn("token limit", str(caught.exception.message))
         self.assertIn("local midnight", str(caught.exception.message))
         self.assertGreaterEqual(caught.exception.wait, 60)
 
     def test_key_scope_uses_only_its_candidates_for_the_park_message(self):
-        spent = wb_accounts.Account({"uid": "uid-spent", "accessToken": "t",
+        spent = yk_accounts.Account({"uid": "uid-spent", "accessToken": "t",
                                      "realm": "intl"})
         spent.daily_token_limit = 1000
         spent.daily_tokens_today = 1000
-        healthy = wb_accounts.Account({"uid": "uid-healthy", "accessToken": "t",
+        healthy = yk_accounts.Account({"uid": "uid-healthy", "accessToken": "t",
                                        "realm": "intl"})
-        wb_settings.set_daily_token_limit(os.environ["ACCOUNTS_DIR"], 1000)
+        yk_settings.set_daily_token_limit(os.environ["ACCOUNTS_DIR"], 1000)
 
         class Pool(object):
             accounts = [spent, healthy]
@@ -251,7 +251,7 @@ class DailyTokenLimitTests(unittest.TestCase):
                     target_realm="intl", allowed_accounts={spent.uid})
         finally:
             P.POOL = old_pool
-            wb_settings.set_daily_token_limit(os.environ["ACCOUNTS_DIR"], 0)
+            yk_settings.set_daily_token_limit(os.environ["ACCOUNTS_DIR"], 0)
         self.assertIn("token limit", str(caught.exception.message))
         self.assertNotIn("no usable account", str(caught.exception.message))
 
@@ -270,9 +270,9 @@ class GuardClearTests(unittest.TestCase):
     """
 
     def _pool(self, directory):
-        account = wb_accounts.Account({"uid": "uid-one", "accessToken": "t",
+        account = yk_accounts.Account({"uid": "uid-one", "accessToken": "t",
                                        "realm": "intl"})
-        pool = wb_accounts.AccountPool(directory)
+        pool = yk_accounts.AccountPool(directory)
         pool.accounts = [account]
         return pool, account
 
@@ -290,7 +290,7 @@ class GuardClearTests(unittest.TestCase):
             old_pool, old_dir = P.POOL, P.ACCOUNTS_DIR
             P.POOL, P.ACCOUNTS_DIR = pool, directory
             try:
-                wb_settings.set_daily_token_limit(directory, 500)
+                yk_settings.set_daily_token_limit(directory, 500)
                 P.apply_daily_guards(refresh=True)
                 self.assertEqual(account.daily_token_limit, 500)
                 self.assertTrue(account.daily_limit_blocked())
@@ -298,7 +298,7 @@ class GuardClearTests(unittest.TestCase):
 
                 # Only the settings file changes here: the account object, and
                 # the non-zero limit it was last given, are the very same ones.
-                wb_settings.set_daily_token_limit(directory, 0)
+                yk_settings.set_daily_token_limit(directory, 0)
                 P.apply_daily_guards(refresh=True)
                 self.assertEqual(account.daily_token_limit, 0)
                 self.assertFalse(account.daily_limit_blocked())
@@ -314,11 +314,11 @@ class GuardClearTests(unittest.TestCase):
             P.POOL, P.ACCOUNTS_DIR = pool, directory
             try:
                 # Distinct digit counts keep each write a different file size,
-                # so wb_settings.load()'s (path, mtime, size) cache cannot hand
+                # so yk_settings.load()'s (path, mtime, size) cache cannot hand
                 # back the previous revision between writes.
-                wb_settings.set_limit(directory, "daily_token_limit", "global", 500)
-                wb_settings.set_limit(directory, "daily_credit_limit", "global", 50)
-                wb_settings.set_limit(directory, "model_daily_token_limit",
+                yk_settings.set_limit(directory, "daily_token_limit", "global", 500)
+                yk_settings.set_limit(directory, "daily_credit_limit", "global", 50)
+                yk_settings.set_limit(directory, "model_daily_token_limit",
                                       "global", 4000)
                 P.apply_daily_guards(refresh=True)
                 self.assertEqual(account.daily_token_limit, 500)
@@ -327,7 +327,7 @@ class GuardClearTests(unittest.TestCase):
 
                 for key in ("daily_token_limit", "daily_credit_limit",
                             "model_daily_token_limit"):
-                    wb_settings.set_limit(directory, key, "global", 0)
+                    yk_settings.set_limit(directory, key, "global", 0)
                 P.apply_daily_guards(refresh=True)
                 self.assertEqual(account.daily_token_limit, 0)
                 self.assertEqual(account.daily_credit_limit, 0)

@@ -18,7 +18,7 @@ import urllib.error
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-import wb_tasks as T  # noqa: E402
+import yk_tasks as T  # noqa: E402
 
 
 class FakeAccount(object):
@@ -168,7 +168,7 @@ class GrowthPrereqTests(unittest.TestCase):
     def test_specs_updated(self):
         self.assertEqual(T.TASK_SPECS["first_buddy"]["kind"], "chat")
         self.assertEqual(T.TASK_SPECS["first_buddy"]["reward"], 300)
-        self.assertTrue(T.TASK_SPECS["wb_wechat_oa_subscribe_task"]["unforgeable"])
+        self.assertTrue(T.TASK_SPECS["yk_wechat_oa_subscribe_task"]["unforgeable"])
 
     def test_travel_without_buddy_is_friendly(self):
         calls = []
@@ -321,7 +321,7 @@ class GrowthPrereqTests(unittest.TestCase):
 
         def fetch(acc):
             status = "completed" if state["completed"] else "accepted"
-            return [_task("WorkBuddy_Valorant", status=status,
+            return [_task("Yike_Valorant", status=status,
                           current=1 if state["completed"] else 0, target=1)]
 
         def report(acc, evs, base=None):
@@ -335,7 +335,7 @@ class GrowthPrereqTests(unittest.TestCase):
         T.claim_task = lambda acc, code: {"ok": True, "credit": 100}
         try:
             earned = T._progress_one(
-                FakeAccount(), _task("WorkBuddy_Valorant", status="accepted"), [], 0)
+                FakeAccount(), _task("Yike_Valorant", status="accepted"), [], 0)
         finally:
             (T.fetch_growth_tasks, T.report_events, T.claim_task) = original
 
@@ -358,7 +358,7 @@ class GrowthPrereqTests(unittest.TestCase):
         task = {
             "task_code": "expert_use_custom",
             "name": "自定义电商专家",
-            "jump_url": "https://www.workbuddy.cn/chat?deeplink=workbuddy%3A%2F%2Fexperts%3FexpertId%3Dex_custom999",
+            "jump_url": "https://www.yike.cn/chat?deeplink=yike%3A%2F%2Fexperts%3FexpertId%3Dex_custom999",
             "status": "accepted",
             "current": 0,
             "target": 1,

@@ -94,10 +94,10 @@ def spawn_gateway(stderr):
     os.makedirs(usage, exist_ok=True)
     port = life.free_port()
     proc = life.spawn_managed(
-        [PY, os.path.join(ROOT, "wb_proxy.py"), "--port", str(port), "--host", "127.0.0.1",
+        [PY, os.path.join(ROOT, "yk_proxy.py"), "--port", str(port), "--host", "127.0.0.1",
          "--accounts-dir", store],
         cwd=ROOT, stdout=subprocess.DEVNULL, stderr=stderr,
-        env=dict(os.environ, WB_PROXY_USAGE_DIR=usage))
+        env=dict(os.environ, YK_PROXY_USAGE_DIR=usage))
     return proc, port, work
 
 
@@ -195,10 +195,10 @@ print("[形态三] 进程内：stderr 由后台写线程承担，请求线程只
 
 unit_dir = tempfile.mkdtemp(prefix="wb-logwriter-")
 os.environ["ACCOUNTS_DIR"] = unit_dir            # 不碰真实账号
-os.environ["WB_PROXY_USAGE_DIR"] = unit_dir
+os.environ["YK_PROXY_USAGE_DIR"] = unit_dir
 sys.path.insert(0, ROOT)
 import threading                                 # noqa: E402
-import wb_proxy                                  # noqa: E402  (真网关的 log() 实现)
+import yk_proxy                                  # noqa: E402  (真网关的 log() 实现)
 
 
 class RecordingStream(object):
@@ -218,10 +218,10 @@ class RecordingStream(object):
 recorder = RecordingStream()
 saved_stderr = sys.stderr
 try:
-    wb_proxy._LOG_STREAM_CLOSED = False          # 从「通道是好的」这个状态开始
+    yk_proxy._LOG_STREAM_CLOSED = False          # 从「通道是好的」这个状态开始
     sys.stderr = recorder
-    wb_proxy.log("形态三：这一行必须由后台写线程落下去")
-    flusher = getattr(wb_proxy, "flush_log_channel", None)
+    yk_proxy.log("形态三：这一行必须由后台写线程落下去")
+    flusher = getattr(yk_proxy, "flush_log_channel", None)
     if flusher is not None:
         flusher(2.0)                             # 等它真的写下去，避免读到「还没写」
 finally:

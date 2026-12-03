@@ -1,16 +1,16 @@
 #!/bin/sh
 # ============================================================================
-# WorkBuddy2API-Hub · OpenWrt 版 —— .ipk 打包脚本（opkg 系，OpenWrt <= 24.10）
+# Yike2API-Hub · OpenWrt 版 —— .ipk 打包脚本（opkg 系，OpenWrt <= 24.10）
 #
 # 用法：
 #   sh wrt/openwrt/build-ipk.sh [--arch <arch>] [--app-src <目录>]
 #                              [--with-bridge | --bridge-bin <目录>]
 #
 # 产物（写到 wrt/ipk/ 目录）：
-#   wrt/ipk/workbuddy2api_<版本>-<发布号>_all.ipk
+#   wrt/ipk/yike2api_<版本>-<发布号>_all.ipk
 #
 # 为什么默认 Architecture: all
-#   默认包全部是脚本：wb_*.py（纯标准库 Python）+ dashboard.html + ash 服务脚本 +
+#   默认包全部是脚本：yk_*.py（纯标准库 Python）+ dashboard.html + ash 服务脚本 +
 #   uci 配置，没有任何架构相关二进制。--with-bridge / --bridge-bin 会额外携带
 #   Linux x86_64、aarch64、armv7 三个静态 Go 二进制，由 Python 按 platform 选择。
 #   这三个之外的架构仍可使用 Python/OpenSSL；不能把这个可选构建说成全硬件支持。
@@ -31,12 +31,12 @@
 #     排序、mtime 统一取 SOURCE_DATE_EPOCH（默认 1700000000，保证可复现）。
 #   * control.tar.gz 里按需放：./control（必需）、./conffiles、./postinst、
 #     ./prerm、./postrm。
-#   * data.tar.gz 里的路径带前缀 ./（如 ./usr/bin/workbuddy2api-warm）。
+#   * data.tar.gz 里的路径带前缀 ./（如 ./usr/bin/yike2api-warm）。
 #
-# 源文件：应用源码（wb_*.py + dashboard.html）与 build-apk.sh 同源——都取自
+# 源文件：应用源码（yk_*.py + dashboard.html）与 build-apk.sh 同源——都取自
 #   --app-src（默认就是本仓库检出），不手工复制内容，也不从网络拉取。元数据
 #   （版本 / 发布号 / 许可 / 维护者 / 依赖 / 描述）从 openwrt/*/Makefile 解析，
-#   避免两处维护；版本号本身以 wb_proxy.py 为准，与 Makefile 对不上就拒绝打包。
+#   避免两处维护；版本号本身以 yk_proxy.py 为准，与 Makefile 对不上就拒绝打包。
 #
 # 幂等：重复运行覆盖 ipk/ 下同名产物；同一份源码 + 同一个 SOURCE_DATE_EPOCH
 #   得到逐字节相同的包。
@@ -50,14 +50,14 @@ usage() {
 
   --arch <arch>    写进 control 的 Architecture 字段与产物文件名（默认 all）。
                    默认纯脚本包用 all 即可；带桥的 all 包只含三个 Linux 目标。
-  --app-src <目录> 含 wb_*.py + dashboard.html 的目录（可选，默认本仓库检出）。
+  --app-src <目录> 含 yk_*.py + dashboard.html 的目录（可选，默认本仓库检出）。
   --with-bridge    用 Go 交叉编译 linux/amd64、linux/arm64、linux/arm(GOARM=7)
                    并放入包内；需要 Go 1.24+ 与 tools/wb-tls-bridge。
   --bridge-bin <目录>
                    不重新编译，直接装入该目录下三个约定文件名的桥二进制。
   -h, --help       显示本帮助
 
-产物: wrt/ipk/workbuddy2api_<版本>-<发布号>_<架构>.ipk
+产物: wrt/ipk/yike2api_<版本>-<发布号>_<架构>.ipk
 EOF
 }
 
@@ -102,7 +102,7 @@ case "$ARCH" in
 esac
 
 # REPO 是 wrt/ 目录（本脚本住在 wrt/openwrt/ 下）：产物落 wrt/ipk，
-# 包目录是 wrt/openwrt/workbuddy2api，应用源码默认取仓库根。
+# 包目录是 wrt/openwrt/yike2api，应用源码默认取仓库根。
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 REPO=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 ROOT=$(CDPATH= cd -- "$REPO/.." && pwd)
@@ -186,27 +186,27 @@ if [ -z "$APP_SRC" ]; then
 	APP_SRC=$(CDPATH= cd -- "$REPO/.." && pwd)
 	echo "    未指定 --app-src，按仓库检出取: $APP_SRC"
 fi
-[ -f "$APP_SRC/wb_proxy.py" ] || {
-	echo "错误: $APP_SRC 里没有 wb_proxy.py（--app-src 应指向含 wb_*.py 的仓库根）" >&2; exit 1; }
+[ -f "$APP_SRC/yk_proxy.py" ] || {
+	echo "错误: $APP_SRC 里没有 yk_proxy.py（--app-src 应指向含 yk_*.py 的仓库根）" >&2; exit 1; }
 [ -f "$APP_SRC/dashboard.html" ] || { echo "错误: $APP_SRC 里没有 dashboard.html" >&2; exit 1; }
-DETECTED_VER="$(sed -n 's/.*server_version = "wb-proxy\/\([0-9.]*\)".*/\1/p' "$APP_SRC/wb_proxy.py" | head -n1)"
-MAKE_VER="$(mk_var "$REPO/openwrt/workbuddy2api/Makefile" PKG_VERSION)"
+DETECTED_VER="$(sed -n 's/.*server_version = "wb-proxy\/\([0-9.]*\)".*/\1/p' "$APP_SRC/yk_proxy.py" | head -n1)"
+MAKE_VER="$(mk_var "$REPO/openwrt/yike2api/Makefile" PKG_VERSION)"
 [ -n "$DETECTED_VER" ] || {
-	echo "错误: 从 $APP_SRC/wb_proxy.py 解析不出 server_version" >&2; exit 1; }
+	echo "错误: 从 $APP_SRC/yk_proxy.py 解析不出 server_version" >&2; exit 1; }
 [ "$DETECTED_VER" = "$MAKE_VER" ] || {
 	echo "错误: 源码版本（$DETECTED_VER）与 Makefile PKG_VERSION（${MAKE_VER:-未知}）不一致。" >&2
-	echo "      升级时请把 wrt/openwrt/workbuddy2api/Makefile 的 PKG_VERSION 改成 $DETECTED_VER。" >&2
+	echo "      升级时请把 wrt/openwrt/yike2api/Makefile 的 PKG_VERSION 改成 $DETECTED_VER。" >&2
 	exit 1
 }
-echo "    源码版本 $DETECTED_VER（$(ls "$APP_SRC"/wb_*.py | wc -l | tr -d ' ') 个 py + dashboard.html）"
+echo "    源码版本 $DETECTED_VER（$(ls "$APP_SRC"/yk_*.py | wc -l | tr -d ' ') 个 py + dashboard.html）"
 
 # ---- 暂存目录 ---------------------------------------------------------------
 
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/build-ipk.XXXXXX")
 trap 'rm -rf "$WORK"' EXIT INT TERM
 
-DATA="$WORK/data-workbuddy2api"
-CTRL="$WORK/control-workbuddy2api"
+DATA="$WORK/data-yike2api"
+CTRL="$WORK/control-yike2api"
 BRIDGE_DIR=""
 BRIDGE_SRC="$ROOT/tools/wb-tls-bridge"
 BRIDGE_LICENSE_NAMES="brotli.txt compress.txt utls.txt x-crypto.txt x-sys.txt"
@@ -281,22 +281,22 @@ install_file() {
 install_bridge_licenses() {
 	for _license in $BRIDGE_LICENSE_NAMES; do
 		install_file "$BRIDGE_SRC/licenses/$_license" "$1" \
-			"usr/share/licenses/workbuddy2api/$_license" 0644
+			"usr/share/licenses/yike2api/$_license" 0644
 	done
 	install_file "$BRIDGE_SRC/README.md" "$1" \
-		usr/share/licenses/workbuddy2api/wb-tls-bridge-README.md 0644
+		usr/share/licenses/yike2api/wb-tls-bridge-README.md 0644
 }
 
 echo "==> 2/4 暂存包内文件"
-PKG="$REPO/openwrt/workbuddy2api"
-install_file "$PKG/files/etc/init.d/workbuddy2api"  "$DATA" etc/init.d/workbuddy2api  0755
-install_file "$PKG/files/etc/config/workbuddy2api"  "$DATA" etc/config/workbuddy2api  0600
-install_file "$PKG/files/usr/bin/workbuddy2api-warm"   "$DATA" usr/bin/workbuddy2api-warm   0755
+PKG="$REPO/openwrt/yike2api"
+install_file "$PKG/files/etc/init.d/yike2api"  "$DATA" etc/init.d/yike2api  0755
+install_file "$PKG/files/etc/config/yike2api"  "$DATA" etc/config/yike2api  0600
+install_file "$PKG/files/usr/bin/yike2api-warm"   "$DATA" usr/bin/yike2api-warm   0755
 # 应用源码：遍历目录，别写死文件名（上游新增模块时不会漏打包）
-for _f in "$APP_SRC"/wb_*.py; do
-	install_file "$_f" "$DATA" "usr/lib/workbuddy2api/$(basename "$_f")" 0644
+for _f in "$APP_SRC"/yk_*.py; do
+	install_file "$_f" "$DATA" "usr/lib/yike2api/$(basename "$_f")" 0644
 done
-install_file "$APP_SRC/dashboard.html" "$DATA" usr/lib/workbuddy2api/dashboard.html 0644
+install_file "$APP_SRC/dashboard.html" "$DATA" usr/lib/yike2api/dashboard.html 0644
 if [ "$BRIDGE_MODE" = none ]; then
 	echo "    uTLS bridge: 未包含（运行时为 auto，缺桥会回退 Python/OpenSSL）"
 else
@@ -308,16 +308,16 @@ else
 		wb-tls-bridge-linux-arm
 	do
 		install_file "$BRIDGE_DIR/$_name" "$DATA" \
-			"usr/lib/workbuddy2api/bin/$_name" 0755
+			"usr/lib/yike2api/bin/$_name" 0755
 	done
 	install_bridge_licenses "$DATA"
 	echo "    uTLS bridge: 已包含 linux/amd64、linux/arm64、linux/arm(GOARM=7)"
-	echo "    许可证: /usr/share/licenses/workbuddy2api/（5 个依赖 + 原项目 README）"
+	echo "    许可证: /usr/share/licenses/yike2api/（5 个依赖 + 原项目 README）"
 fi
 
 mkdir -p "$CTRL"
-write_control "$PKG/Makefile" workbuddy2api net feeds/base/workbuddy2api "" "$CTRL/control"
-printf '/etc/config/workbuddy2api\n' > "$CTRL/conffiles"
+write_control "$PKG/Makefile" yike2api net feeds/base/yike2api "" "$CTRL/control"
+printf '/etc/config/yike2api\n' > "$CTRL/conffiles"
 chmod 0644 "$CTRL/control" "$CTRL/conffiles"
 
 # postinst：与 apk 包语义一致（真 ipk 的标准开头 + default_postinst，再跟自定义代码）。
@@ -330,11 +330,11 @@ cat > "$CTRL/postinst" <<'EOF'
 . ${IPKG_INSTROOT}/lib/functions.sh
 default_postinst $0 $@
 [ -n "${IPKG_INSTROOT}" ] || {
-	mkdir -p /etc/workbuddy2api/accounts /etc/workbuddy2api/usage
-	chmod 700 /etc/workbuddy2api /etc/workbuddy2api/accounts
-	[ -f /etc/config/workbuddy2api ] && chmod 600 /etc/config/workbuddy2api
-	grep -q '^/etc/workbuddy2api$' /etc/sysupgrade.conf 2>/dev/null || \
-		echo '/etc/workbuddy2api' >> /etc/sysupgrade.conf
+	mkdir -p /etc/yike2api/accounts /etc/yike2api/usage
+	chmod 700 /etc/yike2api /etc/yike2api/accounts
+	[ -f /etc/config/yike2api ] && chmod 600 /etc/config/yike2api
+	grep -q '^/etc/yike2api$' /etc/sysupgrade.conf 2>/dev/null || \
+		echo '/etc/yike2api' >> /etc/sysupgrade.conf
 	# 缓存预热：每 2 分钟把面板的贵接口（/usage 汇总、统计页矩阵、analytics/
 	# timeseries 时间窗、面板轮询的 realm 接口）先跑一遍。**缓存命中不会延长
 	# TTL**，条目从上次重建起算过期，所以预热间隔必须显著小于 TTL，否则
@@ -342,12 +342,12 @@ default_postinst $0 $@
 	# 分钟一轮 → 窗口约 6%，而全部命中时一轮只有毫秒级成本）。uci main.warm=0 可关。
 	# 这一行按规范形式重写（老版本装的是 */12，直接 sed 掉，保证升级后也对齐）
 	mkdir -p /etc/crontabs
-	sed -i '/workbuddy2api-warm/d' /etc/crontabs/root 2>/dev/null
-	echo '*/2 * * * * /usr/bin/workbuddy2api-warm --quiet' >> /etc/crontabs/root
+	sed -i '/yike2api-warm/d' /etc/crontabs/root 2>/dev/null
+	echo '*/2 * * * * /usr/bin/yike2api-warm --quiet' >> /etc/crontabs/root
 	/etc/init.d/cron restart >/dev/null 2>&1 || true
 	[ "${PKG_UPGRADE}" = "1" ] || {
-		/etc/init.d/workbuddy2api disable >/dev/null 2>&1
-		/etc/init.d/workbuddy2api stop >/dev/null 2>&1
+		/etc/init.d/yike2api disable >/dev/null 2>&1
+		/etc/init.d/yike2api stop >/dev/null 2>&1
 	}
 }
 # init.d 的 disable/stop 失败不该让 opkg 报 postinst 失败（apk 版没有这行，语义不变）
@@ -363,13 +363,13 @@ default_prerm $0 $@
 EOF
 
 # postrm：清理包自己的文件（与 apk 包的 postrm 一致）；
-# /etc/workbuddy2api（账号/用量）与 /etc/config/workbuddy2api 是用户数据，保留。
+# /etc/yike2api（账号/用量）与 /etc/config/yike2api 是用户数据，保留。
 cat > "$CTRL/postrm" <<'EOF'
 #!/bin/sh
 [ -n "${IPKG_INSTROOT}" ] || {
-	rm -rf /usr/lib/workbuddy2api
-	rm -f /usr/bin/workbuddy2api-warm
-	sed -i '/workbuddy2api-warm/d' /etc/crontabs/root 2>/dev/null
+	rm -rf /usr/lib/yike2api
+	rm -f /usr/bin/yike2api-warm
+	sed -i '/yike2api-warm/d' /etc/crontabs/root 2>/dev/null
 	/etc/init.d/cron restart >/dev/null 2>&1 || true
 }
 EOF
@@ -445,13 +445,13 @@ def make_tar_gz(root, epoch):
                 # Windows 的 NTFS/Git Bash 不保留 chmod 位；按包内约定写权限，
                 # 让同一脚本在 Windows 与 Linux 上生成一致的、可执行的包。
                 executable = (
-                    name in ("./etc/init.d/workbuddy2api",
-                             "./usr/bin/workbuddy2api-warm",
+                    name in ("./etc/init.d/yike2api",
+                             "./usr/bin/yike2api-warm",
                              "./postinst", "./prerm", "./postrm")
                     or "/bin/wb-tls-bridge-linux-" in name
                 )
                 ti.mode = 0o755 if executable else (
-                    0o600 if name == "./etc/config/workbuddy2api" else 0o644)
+                    0o600 if name == "./etc/config/yike2api" else 0o644)
                 with open(full, "rb") as f:
                     tf.addfile(ti, f)
     return buf.getvalue()
@@ -579,7 +579,7 @@ echo "==> 3/4 打包"
 mkdir -p "$REPO/ipk"
 P_VER=$(mk_var "$PKG/Makefile" PKG_VERSION)
 P_REL=$(mk_var "$PKG/Makefile" PKG_RELEASE)
-P_OUT="$REPO/ipk/workbuddy2api_${P_VER}-${P_REL}_${ARCH}.ipk"
+P_OUT="$REPO/ipk/yike2api_${P_VER}-${P_REL}_${ARCH}.ipk"
 $PY "$PY_HELPER" pack "$DATA" "$CTRL" "$P_OUT" "$EPOCH"
 
 echo "==> 4/4 自检"

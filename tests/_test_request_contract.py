@@ -10,9 +10,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from _isolated_dirs import isolated_data_dirs
 
 _TMP = isolated_data_dirs("wb-request-contract-")
-import wb_proxy as P
+import yk_proxy as P
 
-FLAG = "WB_PRESERVE_REQUEST_CONTRACT"
+FLAG = "YK_PRESERVE_REQUEST_CONTRACT"
 SCHEMA = {"type": "object", "properties": {"code": {"type": "integer"}},
           "required": ["code"], "additionalProperties": False}
 CODE = "11" + "-" + "128"

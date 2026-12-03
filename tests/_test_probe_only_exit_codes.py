@@ -34,7 +34,7 @@ sys.path.insert(0, HERE)
 
 import _lifecycle as life            # noqa: E402
 
-PROXY = os.path.join(ROOT, "wb_proxy.py")
+PROXY = os.path.join(ROOT, "yk_proxy.py")
 PASS = 0
 FAIL = 0
 WORK = tempfile.mkdtemp(prefix="wb-probe-only-")
@@ -59,7 +59,7 @@ def probe(port):
     r = subprocess.run([PY, PROXY, "--port", str(port), "--host", "127.0.0.1",
                         "--accounts-dir", ACCOUNTS, "--usage-dir", USAGE, "--probe-only"],
                        cwd=ROOT, capture_output=True, timeout=60,
-                       env=dict(os.environ, WB_PROXY_USAGE_DIR=USAGE))
+                       env=dict(os.environ, YK_PROXY_USAGE_DIR=USAGE))
     out = r.stdout.decode("utf-8", "replace") + r.stderr.decode("utf-8", "replace")
     return r.returncode, out
 
@@ -110,7 +110,7 @@ try:
     proc = life.spawn_managed([PY, PROXY, "--port", str(port), "--host", "127.0.0.1",
                               "--accounts-dir", ACCOUNTS, "--usage-dir", USAGE],
                              cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT,
-                             env=dict(os.environ, WB_PROXY_USAGE_DIR=USAGE))
+                             env=dict(os.environ, YK_PROXY_USAGE_DIR=USAGE))
     ready = False
     for _ in range(60):
         time.sleep(0.5)

@@ -31,8 +31,8 @@ from _isolated_dirs import isolated_data_dirs    # noqa: E402
 
 _TMP = isolated_data_dirs("wb-breaker-fair-")
 
-import wb_accounts as A        # noqa: E402
-import wb_proxy as P           # noqa: E402
+import yk_accounts as A        # noqa: E402
+import yk_proxy as P           # noqa: E402
 
 
 def account(uid="aaaa1111-bbbb-cccc-dddd-eeeeffff0000", realm="intl", **overrides):
@@ -93,7 +93,7 @@ class StrikeWindowTests(unittest.TestCase):
         acc.last_fail_at = time.time() - 86400
         acc.note_failure("HTTP 502")
         acc.note_failure("HTTP 502")
-        self.assertEqual(acc.fails, 3, "WB_FAIL_WINDOW=0 时保持旧的累计语义")
+        self.assertEqual(acc.fails, 3, "YK_FAIL_WINDOW=0 时保持旧的累计语义")
 
     def test_public_exposes_the_ladder(self):
         acc = account()
@@ -258,7 +258,7 @@ class ChatPathTests(unittest.TestCase):
         body = io.BytesIO(b'{"code":11134,"msg":"model unavailable"}')
         failure = urllib.error.HTTPError(
             "https://up", 500, "Internal Server Error", {}, body)
-        with mock.patch.dict(os.environ, {"WB_MODEL_SCOPED_ERRORS_PENALIZE": "1"}):
+        with mock.patch.dict(os.environ, {"YK_MODEL_SCOPED_ERRORS_PENALIZE": "1"}):
             with self.assertRaises(urllib.error.HTTPError):
                 self._run(failure)
         self.assertGreaterEqual(self.account.fails, 1)
@@ -434,7 +434,7 @@ class SoftLadderTests(unittest.TestCase):
         acc.note_soft_rate("HTTP 429 (account soft rate)")
         acc.last_soft_at = time.time() - 86400
         acc.note_soft_rate("HTTP 429 (account soft rate)")
-        self.assertEqual(acc.soft_streak, 2, "WB_FAIL_WINDOW=0 时保持旧的累计语义")
+        self.assertEqual(acc.soft_streak, 2, "YK_FAIL_WINDOW=0 时保持旧的累计语义")
 
 
 class LeftTimeFormatTests(unittest.TestCase):
@@ -497,7 +497,7 @@ class TLSVerifyTests(unittest.TestCase):
         finally:
             A.urlopen = old
         self.assertEqual(len(calls), 1, "证书错误应当一次就停")
-        self.assertIn("WB_CA_BUNDLE", str(ctx.exception))
+        self.assertIn("YK_CA_BUNDLE", str(ctx.exception))
 
     def test_open_upstream_stops_without_charging_the_account(self):
         acc = account()
@@ -516,7 +516,7 @@ class TLSVerifyTests(unittest.TestCase):
                                 target_realm="intl")
         finally:
             P.POOL, A.urlopen = old_pool, old_urlopen
-        self.assertIn("WB_CA_BUNDLE", str(ctx.exception))
+        self.assertIn("YK_CA_BUNDLE", str(ctx.exception))
         self.assertEqual(acc.fails, 0)
         self.assertEqual(acc.cooldown_until, 0.0)
 

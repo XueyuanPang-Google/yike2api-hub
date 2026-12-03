@@ -1,4 +1,4 @@
-"""`start-workbuddy-all.bat` must use the gateway health probe.
+"""`start-yike-all.bat` must use the gateway health probe.
 
 `Get-NetTCPConnection -State Listen` only proves that *something* owns the
 port. A wedged gateway or a foreign service passes that check and the workbench
@@ -6,7 +6,7 @@ then opens against a dead endpoint. Pin the launcher to the existing
 `--probe-only` contract (0 = healthy, 3 = free, 1 = foreign/wedged) and keep
 the launcher in the portable release.
 
-Run with: python tests/_test_workbuddy_all_launcher.py
+Run with: python tests/_test_yike_all_launcher.py
 """
 
 import os
@@ -33,7 +33,7 @@ def read(*parts):
         return fh.read()
 
 
-launcher = read("start-workbuddy-all.bat")
+launcher = read("start-yike-all.bat")
 lower = launcher.lower()
 portable = [line.strip() for line in read("release", "portable.txt").splitlines()
             if line.strip() and not line.lstrip().startswith("#")]
@@ -49,9 +49,9 @@ check("launcher handles the free-port exit code",
 check("launcher rejects foreign or wedged holders",
       ":probe_failed" in lower and "not a healthy" in lower)
 check("launcher ships in the portable release",
-      "start-workbuddy-all.bat" in portable)
+      "start-yike-all.bat" in portable)
 check("README documents the launcher",
-      "start-workbuddy-all.bat" in readme and "probe-only" in readme)
+      "start-yike-all.bat" in readme and "probe-only" in readme)
 
 print()
 print("SUMMARY: PASS=%d FAIL=%d" % (PASS, FAIL))

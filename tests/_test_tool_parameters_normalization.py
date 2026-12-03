@@ -29,7 +29,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from _isolated_dirs import isolated_data_dirs  # noqa: E402
 _TMP = isolated_data_dirs("wb-tool-params-norm-")
 
-import wb_proxy as P
+import yk_proxy as P
 
 PASS = FAIL = 0
 

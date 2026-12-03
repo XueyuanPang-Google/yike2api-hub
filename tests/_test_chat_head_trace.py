@@ -25,7 +25,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-with open(os.path.join(ROOT, "wb_proxy.py"), encoding="utf-8") as fh:
+with open(os.path.join(ROOT, "yk_proxy.py"), encoding="utf-8") as fh:
     SOURCE = fh.read()
 
 

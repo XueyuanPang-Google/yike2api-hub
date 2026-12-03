@@ -1,4 +1,4 @@
-"""模型额度窗口探针（wb_window_probe）的行为约束。
+"""模型额度窗口探针（yk_window_probe）的行为约束。
 
 上游的免费额度窗口按「首次请求」起算：429 给出一个重置时刻，到点之后如果
 没有任何请求，新一轮窗口不会开始，额度一直空转。这个模块把重置时刻持久化
@@ -30,9 +30,9 @@ atexit.register(_startup_dir.cleanup)
 os.environ["ACCOUNTS_DIR"] = _startup_dir.name
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_accounts as accounts
-import wb_settings as settings
-import wb_window_probe as probe
+import yk_accounts as accounts
+import yk_settings as settings
+import yk_window_probe as probe
 
 
 def reset_state():
@@ -304,9 +304,9 @@ class WindowProbeTests(unittest.TestCase):
     # ------------------------------------------------------------ 调度器联动
 
     def test_scheduler_wait_shrinks_for_due_window(self):
-        import wb_scheduler
+        import yk_scheduler
 
-        scheduler = wb_scheduler.Scheduler(FakePool(self.dir, []))
+        scheduler = yk_scheduler.Scheduler(FakePool(self.dir, []))
         self.assertEqual(scheduler._next_wait(), 30.0)
 
         now = time.time()

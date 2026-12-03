@@ -61,7 +61,7 @@ curl -sS -H "Authorization: Bearer <API_KEY>" http://127.0.0.1:8788/logs/export 
 PowerShell：
 
 ```powershell
-$env:WB_DUMP_11_128 = "full"
+$env:YK_DUMP_11_128 = "full"
 .\start-wb-proxy.bat 8788
 # 复现一次失败后：
 Get-ChildItem usage\11-128-dumps
@@ -70,16 +70,16 @@ Get-ChildItem usage\11-128-dumps
 Linux / macOS：
 
 ```bash
-WB_DUMP_11_128=full ./start-wb-proxy.sh 8788
+YK_DUMP_11_128=full ./start-wb-proxy.sh 8788
 # 复现一次失败后：
 ls usage/11-128-dumps
 ```
 
 两种取值：
 
-- `WB_DUMP_11_128=1`：只写摘要。包含消息角色 / 长度 / 哈希、工具名、已知指纹命中、
+- `YK_DUMP_11_128=1`：只写摘要。包含消息角色 / 长度 / 哈希、工具名、已知指纹命中、
   脱敏后的请求头与上游错误体，**不含提示词明文**；
-- `WB_DUMP_11_128=full`：摘要 + `*.body.json`（或 `.body.bin`），内容就是当时发往
+- `YK_DUMP_11_128=full`：摘要 + `*.body.json`（或 `.body.bin`），内容就是当时发往
   上游的 body，已解压 gzip。**会含对话明文**，分享前请自行检查。
 
 Authorization、API Key、Cookie、设备 token 等头在这两种模式下都不会落盘。
@@ -111,21 +111,21 @@ python scripts/diagnose_identity.py --accounts-dir accounts --product cli
 - `environment.effective.os` / `arch` / `node`：进程当前解析出的 SDK 宿主值。
 
 把这份 JSON 与 Windows / Ubuntu 两边的结果并排比较。**WB 和 VSC 身份不发
-`x-stainless-*`**，所以在这两种身份上，设置 `WB_IDENTITY_OS` /
-`WB_IDENTITY_ARCH` 不会改变出站头；不要把它当成通用修复。
+`x-stainless-*`**，所以在这两种身份上，设置 `YK_IDENTITY_OS` /
+`YK_IDENTITY_ARCH` 不会改变出站头；不要把它当成通用修复。
 
 ## 4. 三项对照实验
 
 ### 4.1 最小请求
 
 先用不含系统提示词、工具和历史的最小请求确认基础链路。下面示例里的
-`$env:WB_API_KEY` / `$WB_API_KEY` 请替换成面板里创建的 API Key，不要把真实
+`$env:YK_API_KEY` / `$YK_API_KEY` 请替换成面板里创建的 API Key，不要把真实
 Key 贴进 issue。
 
 PowerShell：
 
 ```powershell
-$headers = @{ Authorization = "Bearer $env:WB_API_KEY"; "Content-Type" = "application/json" }
+$headers = @{ Authorization = "Bearer $env:YK_API_KEY"; "Content-Type" = "application/json" }
 $body = '{"model":"deepseek-v4.1-flash","messages":[{"role":"user","content":"hi"}],"stream":false}'
 Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8788/v1/chat/completions' -Headers $headers -Body $body
 ```
@@ -134,7 +134,7 @@ Linux / macOS：
 
 ```bash
 curl -sS http://127.0.0.1:8788/v1/chat/completions \
-  -H "Authorization: Bearer $WB_API_KEY" \
+  -H "Authorization: Bearer $YK_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model":"deepseek-v4.1-flash","messages":[{"role":"user","content":"hi"}],"stream":false}'
 ```
@@ -165,18 +165,18 @@ You are a helpful assistant. Answer directly and concisely.
 如果账号卡显示 **CLI**，可在一台机器上临时覆盖 SDK 平台字段并重启网关：
 
 ```bash
-export WB_IDENTITY_OS=Windows
-export WB_IDENTITY_ARCH=x64
-export WB_IDENTITY_NODE_VERSION=v22.21.1
+export YK_IDENTITY_OS=Windows
+export YK_IDENTITY_ARCH=x64
+export YK_IDENTITY_NODE_VERSION=v22.21.1
 ./start-wb-proxy.sh 8788
 ```
 
 Windows PowerShell：
 
 ```powershell
-$env:WB_IDENTITY_OS = "Linux"
-$env:WB_IDENTITY_ARCH = "x64"
-$env:WB_IDENTITY_NODE_VERSION = "v22.21.1"
+$env:YK_IDENTITY_OS = "Linux"
+$env:YK_IDENTITY_ARCH = "x64"
+$env:YK_IDENTITY_NODE_VERSION = "v22.21.1"
 .\start-wb-proxy.bat 8788
 ```
 

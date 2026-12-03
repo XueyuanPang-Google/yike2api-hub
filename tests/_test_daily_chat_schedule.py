@@ -16,9 +16,9 @@ from _isolated_dirs import isolated_data_dirs  # noqa: E402
 
 _TMP = isolated_data_dirs("wb-daily-schedule-")
 
-import wb_scheduler  # noqa: E402
-import wb_settings  # noqa: E402
-import wb_proxy  # noqa: E402
+import yk_scheduler  # noqa: E402
+import yk_settings  # noqa: E402
+import yk_proxy  # noqa: E402
 
 ACCOUNTS = os.path.join(_TMP.name, "accounts")
 
@@ -30,53 +30,53 @@ def at(hour, minute, day=20):
 class TimeParsingTests(unittest.TestCase):
     def test_hh_mm_is_normalized_sorted_and_deduped(self):
         self.assertEqual(
-            wb_settings._normalize_times("21:15, 9:05, 09:05, 21：30"),
+            yk_settings._normalize_times("21:15, 9:05, 09:05, 21：30"),
             ["09:05", "21:15", "21:30"])
 
     def test_invalid_entries_are_dropped(self):
         self.assertEqual(
-            wb_settings._normalize_times(["25:00", "12:60", "noon", "07:30"]),
+            yk_settings._normalize_times(["25:00", "12:60", "noon", "07:30"]),
             ["07:30"])
 
     def test_empty_is_none(self):
-        self.assertIsNone(wb_settings._normalize_times(""))
-        self.assertIsNone(wb_settings._normalize_times([]))
+        self.assertIsNone(yk_settings._normalize_times(""))
+        self.assertIsNone(yk_settings._normalize_times([]))
 
     def test_count_is_bounded(self):
-        stored = wb_settings._normalize_times(
+        stored = yk_settings._normalize_times(
             ["%02d:%02d" % (h, m) for h in range(24) for m in (0, 30)])
-        self.assertEqual(len(stored), wb_settings.DAILY_CHAT_TIMES_MAX)
+        self.assertEqual(len(stored), yk_settings.DAILY_CHAT_TIMES_MAX)
 
 
 class ScheduleSettingTests(unittest.TestCase):
     def setUp(self):
-        wb_settings.set_daily_chat_times(ACCOUNTS, [])
+        yk_settings.set_daily_chat_times(ACCOUNTS, [])
 
     def test_default_is_empty(self):
-        self.assertEqual(wb_settings.daily_chat_times(ACCOUNTS), [])
+        self.assertEqual(yk_settings.daily_chat_times(ACCOUNTS), [])
 
     def test_round_trip_and_clear(self):
-        stored = wb_settings.set_daily_chat_times(ACCOUNTS, "09:30, 21:15")
+        stored = yk_settings.set_daily_chat_times(ACCOUNTS, "09:30, 21:15")
         self.assertEqual(stored, ["09:30", "21:15"])
-        self.assertEqual(wb_settings.daily_chat_times(ACCOUNTS),
+        self.assertEqual(yk_settings.daily_chat_times(ACCOUNTS),
                          ["09:30", "21:15"])
-        self.assertEqual(wb_settings.set_daily_chat_times(ACCOUNTS, ""), [])
-        self.assertEqual(wb_settings.daily_chat_times(ACCOUNTS), [])
+        self.assertEqual(yk_settings.set_daily_chat_times(ACCOUNTS, ""), [])
+        self.assertEqual(yk_settings.daily_chat_times(ACCOUNTS), [])
 
     def test_invalid_non_empty_raises(self):
         with self.assertRaises(ValueError):
-            wb_settings.set_daily_chat_times(ACCOUNTS, "not-a-time")
+            yk_settings.set_daily_chat_times(ACCOUNTS, "not-a-time")
 
     def test_hourly_patch_keeps_the_daily_chat_slots(self):
-        wb_settings.set_daily_chat_times(ACCOUNTS, ["09:30"])
-        wb_settings.set_schedule_hours(ACCOUNTS, {"checkin": [8, 20]})
-        self.assertEqual(wb_settings.daily_chat_times(ACCOUNTS), ["09:30"])
-        self.assertEqual(wb_settings.schedule_hours(ACCOUNTS)["checkin"], [8, 20])
+        yk_settings.set_daily_chat_times(ACCOUNTS, ["09:30"])
+        yk_settings.set_schedule_hours(ACCOUNTS, {"checkin": [8, 20]})
+        self.assertEqual(yk_settings.daily_chat_times(ACCOUNTS), ["09:30"])
+        self.assertEqual(yk_settings.schedule_hours(ACCOUNTS)["checkin"], [8, 20])
 
 
 class DueSlotTests(unittest.TestCase):
     def setUp(self):
-        self.sched = wb_scheduler.Scheduler(None)
+        self.sched = yk_scheduler.Scheduler(None)
         self.sched.daily_chat_times = ["09:30", "21:15"]
 
     def test_matching_minute_is_due_once(self):
@@ -99,7 +99,7 @@ class DueSlotTests(unittest.TestCase):
 class CycleScopeTests(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp(prefix="daily-schedule-cycle-")
-        wb_settings.set_daily_chat_times(self.dir, [])
+        yk_settings.set_daily_chat_times(self.dir, [])
         self.acc = mock.MagicMock()
         self.acc.uid = "u1"
         self.acc.realm = "intl"
@@ -109,15 +109,15 @@ class CycleScopeTests(unittest.TestCase):
         self.pool = mock.MagicMock()
         self.pool.dir = self.dir
         self.pool.accounts = [self.acc]
-        self.sched = wb_scheduler.Scheduler(self.pool)
+        self.sched = yk_scheduler.Scheduler(self.pool)
         self.sched.log = lambda *a, **k: None
         self.sched.daily_chat_times = []
 
     def run_cycle(self, **kwargs):
-        with mock.patch.object(wb_proxy, "restriction_hold_remaining",
+        with mock.patch.object(yk_proxy, "restriction_hold_remaining",
                                return_value=0.0), \
-             mock.patch.object(wb_scheduler.time, "sleep", return_value=None), \
-             mock.patch.object(wb_scheduler.time, "localtime",
+             mock.patch.object(yk_scheduler.time, "sleep", return_value=None), \
+             mock.patch.object(yk_scheduler.time, "localtime",
                                return_value=at(9, 0)):
             self.sched._run_cycle(**kwargs)
 
@@ -129,15 +129,15 @@ class CycleScopeTests(unittest.TestCase):
 
     def test_daily_activity_switch_defaults_on(self):
         """没设置过总开关的老安装保持原行为：每日活跃照常跑。"""
-        self.assertNotIn("daily_activity", wb_settings.load(self.dir))
-        self.assertTrue(wb_settings.daily_activity_enabled(self.dir))
+        self.assertNotIn("daily_activity", yk_settings.load(self.dir))
+        self.assertTrue(yk_settings.daily_activity_enabled(self.dir))
         self.run_cycle(daily_chat_only=True)
         self.acc.daily_chat.assert_called_once_with(trigger="scheduler")
 
     def test_daily_activity_switch_off_skips_even_forced_runs(self):
         """显式关掉总开关：时段命中、立即巡检（force）、启动补跑都不跑。"""
-        wb_settings.set_daily_activity_enabled(self.dir, False)
-        self.assertFalse(wb_settings.daily_activity_enabled(self.dir))
+        yk_settings.set_daily_activity_enabled(self.dir, False)
+        self.assertFalse(yk_settings.daily_activity_enabled(self.dir))
         self.run_cycle()
         self.run_cycle(daily_chat_only=True)
         self.run_cycle(force=True)
@@ -146,21 +146,21 @@ class CycleScopeTests(unittest.TestCase):
     def test_daily_activity_switch_keeps_catchup_until_turned_back_on(self):
         """关着的时候不消费启动补跑；重新打开后第一轮照常补跑。"""
         self.sched.daily_chat_times = ["23:30"]      # 今天还没到点
-        wb_settings.set_daily_activity_enabled(self.dir, False)
+        yk_settings.set_daily_activity_enabled(self.dir, False)
         self.run_cycle()
         self.acc.daily_chat.assert_not_called()
-        wb_settings.set_daily_activity_enabled(self.dir, True)
+        yk_settings.set_daily_activity_enabled(self.dir, True)
         self.run_cycle()
         self.acc.daily_chat.assert_called_once_with(trigger="scheduler")
 
     def test_daily_activity_switch_round_trips(self):
         """写 true 是开；把键删掉回到缺省（开），不需要迁移老配置。"""
-        wb_settings.set_daily_activity_enabled(self.dir, True)
-        self.assertTrue(wb_settings.daily_activity_enabled(self.dir))
-        data = wb_settings.load(self.dir)
+        yk_settings.set_daily_activity_enabled(self.dir, True)
+        self.assertTrue(yk_settings.daily_activity_enabled(self.dir))
+        data = yk_settings.load(self.dir)
         data.pop("daily_activity", None)
-        wb_settings.save(self.dir, data)
-        self.assertTrue(wb_settings.daily_activity_enabled(self.dir))
+        yk_settings.save(self.dir, data)
+        self.assertTrue(yk_settings.daily_activity_enabled(self.dir))
 
     def test_empty_slots_use_todays_random_slots(self):
         """时段留空时仍按当天随机时段运行，启动补跑先跑一轮。"""
@@ -189,7 +189,7 @@ class CycleScopeTests(unittest.TestCase):
         self.run_cycle()
         self.acc.daily_chat.assert_not_called()
 
-        wb_settings.set_daily_chat_startup_catchup(self.dir, False)
+        yk_settings.set_daily_chat_startup_catchup(self.dir, False)
         acc = mock.MagicMock()
         acc.uid = "u2"
         acc.realm = "intl"
@@ -197,7 +197,7 @@ class CycleScopeTests(unittest.TestCase):
         acc.can_daily_chat.return_value = True
         acc.daily_chat.return_value = {"ok": True, "msg": "ok"}
         self.pool.accounts = [acc]
-        self.sched = wb_scheduler.Scheduler(self.pool)
+        self.sched = yk_scheduler.Scheduler(self.pool)
         self.sched.log = lambda *a, **k: None
         self.sched.daily_chat_times = ["23:30"]
         self.run_cycle()
@@ -207,7 +207,7 @@ class DailyActivitySwitchRouteTests(unittest.TestCase):
     """/settings/save 只收 JSON 布尔：字符串 "false" 不能被读成开或关。"""
 
     class Request(object):
-        _handle_settings_save = wb_proxy.Handler._handle_settings_save
+        _handle_settings_save = yk_proxy.Handler._handle_settings_save
 
         def __init__(self, payload):
             self.payload = payload
@@ -235,7 +235,7 @@ class DailyActivitySwitchRouteTests(unittest.TestCase):
 
     def _save(self, directory, payload):
         request = self.Request(payload)
-        with mock.patch.object(wb_proxy, "ACCOUNTS_DIR", directory):
+        with mock.patch.object(yk_proxy, "ACCOUNTS_DIR", directory):
             request._handle_settings_save()
         return request
 
@@ -244,17 +244,17 @@ class DailyActivitySwitchRouteTests(unittest.TestCase):
         request = self._save(directory, {"daily_activity": False})
         self.assertEqual(request.status, 200)
         self.assertIs(request.reply["daily_activity"], False)
-        self.assertFalse(wb_settings.daily_activity_enabled(directory))
+        self.assertFalse(yk_settings.daily_activity_enabled(directory))
         self._save(directory, {"daily_activity": True})
-        self.assertTrue(wb_settings.daily_activity_enabled(directory))
+        self.assertTrue(yk_settings.daily_activity_enabled(directory))
 
     def test_settings_save_refuses_a_non_boolean(self):
         directory = tempfile.mkdtemp(prefix="daily-activity-route-")
         for value in ("false", 0, 1, None, "yes"):
             request = self._save(directory, {"daily_activity": value})
             self.assertEqual(request.status, 400, value)
-        self.assertNotIn("daily_activity", wb_settings.load(directory))
-        self.assertTrue(wb_settings.daily_activity_enabled(directory))
+        self.assertNotIn("daily_activity", yk_settings.load(directory))
+        self.assertTrue(yk_settings.daily_activity_enabled(directory))
 
 
 class RandomSlotTests(unittest.TestCase):
@@ -264,7 +264,7 @@ class RandomSlotTests(unittest.TestCase):
         self.dir = tempfile.mkdtemp(prefix="daily-schedule-random-")
 
     def test_two_slots_twelve_hours_apart(self):
-        times = wb_settings.daily_chat_random_times(self.dir)
+        times = yk_settings.daily_chat_random_times(self.dir)
         self.assertEqual(len(times), 2)
         first = int(times[0][:2]) * 60 + int(times[0][3:])
         second = int(times[1][:2]) * 60 + int(times[1][3:])
@@ -273,26 +273,26 @@ class RandomSlotTests(unittest.TestCase):
     def test_minutes_stay_off_the_top_of_the_hour(self):
         """14220 全落在整点批处理窗口，分钟避开 00–04 就绕开了那一段。"""
         for _ in range(20):
-            times = wb_settings.daily_chat_random_times(self.dir)
+            times = yk_settings.daily_chat_random_times(self.dir)
             for slot in times:
                 self.assertGreaterEqual(int(slot[3:]), 5)
                 self.assertLessEqual(int(slot[3:]), 55)
-            os.remove(wb_settings.settings_path(self.dir))
+            os.remove(yk_settings.settings_path(self.dir))
 
     def test_the_draw_is_stable_within_the_day(self):
-        first = wb_settings.daily_chat_random_times(self.dir)
-        self.assertEqual(wb_settings.daily_chat_random_times(self.dir), first)
+        first = yk_settings.daily_chat_random_times(self.dir)
+        self.assertEqual(yk_settings.daily_chat_random_times(self.dir), first)
         # 换一天才重抽
         tomorrow = time.time() + 86400
-        again = wb_settings.daily_chat_random_times(self.dir, now=tomorrow)
+        again = yk_settings.daily_chat_random_times(self.dir, now=tomorrow)
         self.assertEqual(len(again), 2)
 
     def test_explicit_slots_win_over_the_random_ones(self):
-        wb_settings.set_daily_chat_times(self.dir, ["07:15", "19:15"])
-        self.assertEqual(wb_settings.daily_chat_effective_times(self.dir),
+        yk_settings.set_daily_chat_times(self.dir, ["07:15", "19:15"])
+        self.assertEqual(yk_settings.daily_chat_effective_times(self.dir),
                          ["07:15", "19:15"])
-        wb_settings.set_daily_chat_times(self.dir, [])
-        self.assertEqual(len(wb_settings.daily_chat_effective_times(self.dir)), 2)
+        yk_settings.set_daily_chat_times(self.dir, [])
+        self.assertEqual(len(yk_settings.daily_chat_effective_times(self.dir)), 2)
 
 
 class DueWindowTests(unittest.TestCase):
@@ -302,7 +302,7 @@ class DueWindowTests(unittest.TestCase):
         pool = mock.MagicMock()
         pool.dir = ""
         pool.accounts = []
-        self.sched = wb_scheduler.Scheduler(pool)
+        self.sched = yk_scheduler.Scheduler(pool)
         self.sched.log = lambda *a, **k: None
         self.sched.daily_chat_times = ["09:37"]
 
@@ -331,7 +331,7 @@ class HangWatchdogTests(unittest.TestCase):
         pool = mock.MagicMock()
         pool.dir = ""
         pool.accounts = []
-        self.sched = wb_scheduler.Scheduler(pool)
+        self.sched = yk_scheduler.Scheduler(pool)
         self.logs = []
         self.sched.log = lambda msg, *a, **k: self.logs.append(msg)
 
@@ -368,7 +368,7 @@ class HangWatchdogTests(unittest.TestCase):
     def test_the_abandoned_account_still_gets_an_activity_record(self):
         acc = self.account()
         try:
-            with mock.patch("wb_activity.record_attempt") as record:
+            with mock.patch("yk_activity.record_attempt") as record:
                 self.sched._run_one_daily_chat(acc, wait=0.2)
         finally:
             self.release.set()
@@ -391,7 +391,7 @@ class HangWatchdogTests(unittest.TestCase):
     def test_abandoned_workers_are_bounded(self):
         """卡住的线程通常几十秒就结束；病态情况下也不能无限堆。"""
         import threading
-        alive = [mock.MagicMock() for _ in range(wb_scheduler.DAILY_CHAT_ABANDONED_MAX)]
+        alive = [mock.MagicMock() for _ in range(yk_scheduler.DAILY_CHAT_ABANDONED_MAX)]
         for item in alive:
             item.is_alive.return_value = True
         self.sched._daily_chat_abandoned = list(alive)

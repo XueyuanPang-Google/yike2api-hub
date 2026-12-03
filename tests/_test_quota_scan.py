@@ -1,6 +1,6 @@
-"""模型额度定时主动查询（wb_quota_scan）的行为约束。
+"""模型额度定时主动查询（yk_quota_scan）的行为约束。
 
-窗口探针（wb_window_probe）只能处理「已经撞到 429 的配额线」：在那之前没人
+窗口探针（yk_window_probe）只能处理「已经撞到 429 的配额线」：在那之前没人
 知道一条线离限额还有多远。这个模块按固定间隔（6 小时）主动发一个最小请求
 去看，并遵守一条硬规则：**本地已经有登记的 429 记录的配额线不再主动查询**，
 那条线由窗口探针接管。
@@ -28,10 +28,10 @@ atexit.register(_startup_dir.cleanup)
 os.environ["ACCOUNTS_DIR"] = _startup_dir.name
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_accounts as accounts
-import wb_quota_scan as scan
-import wb_settings as settings
-import wb_window_probe as probe
+import yk_accounts as accounts
+import yk_quota_scan as scan
+import yk_settings as settings
+import yk_window_probe as probe
 
 
 def reset_state():

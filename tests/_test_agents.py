@@ -1,6 +1,6 @@
 """One-click agent integration: hermetic unit tests (no network access).
 
-Covers the text-level editors in wb_agents.py (YAML / TOML / dotenv / JSON
+Covers the text-level editors in yk_agents.py (YAML / TOML / dotenv / JSON
 deep-merge) and the full integrate()/restore() round trip against a temporary
 home directory, plus the client registry itself.
 
@@ -17,7 +17,7 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_agents as A
+import yk_agents as A
 
 PASS = FAIL = 0
 
@@ -65,7 +65,7 @@ before = (
     "      api: openai-completions\n"
 )
 after = A.yaml_upsert_inline(
-    before, "llm-pi-ai.providers.wb-proxy", {"apiKeyEnv": "WB_PROXY_API_KEY"})
+    before, "llm-pi-ai.providers.wb-proxy", {"apiKeyEnv": "YK_PROXY_API_KEY"})
 check("comment line preserved", after.startswith("# hand-written comment"), after)
 check("other provider block preserved",
       "    deepseek:\n      displayName: DeepSeek\n      api: openai-completions"
@@ -74,17 +74,17 @@ check("sibling key under llm-pi-ai preserved", "  timeout: 30" in after, after)
 check("default model block preserved",
       "  provider: other\n  model: old-model" in after, after)
 check("wb-proxy block written", "wb-proxy:" in after
-      and '"apiKeyEnv": "WB_PROXY_API_KEY"' in after, after)
+      and '"apiKeyEnv": "YK_PROXY_API_KEY"' in after, after)
 
 print()
 print("[3] repeated yaml_upsert_inline does not duplicate the block")
 
 twice = A.yaml_upsert_inline(after, "llm-pi-ai.providers.wb-proxy",
-                             {"apiKeyEnv": "WB_PROXY_API_KEY", "v": 2})
+                             {"apiKeyEnv": "YK_PROXY_API_KEY", "v": 2})
 check("only one wb-proxy key", twice.count("wb-proxy:") == 1, twice)
 check("value was replaced in place", '"v": 2' in twice, twice)
 check("old value no longer present",
-      '"apiKeyEnv": "WB_PROXY_API_KEY"}' not in twice.replace('"v": 2', ""),
+      '"apiKeyEnv": "YK_PROXY_API_KEY"}' not in twice.replace('"v": 2', ""),
       twice)
 
 print()
@@ -102,22 +102,22 @@ check("still a single occurrence", t2.count("agent-default-model:") == 1, t2)
 print()
 print("[5] yaml_refs_upsert: empty file, keep other keys, replace, reject refs: {}")
 
-r = A.yaml_refs_upsert("", "WB_PROXY_API_KEY", "k-1")
+r = A.yaml_refs_upsert("", "YK_PROXY_API_KEY", "k-1")
 check("refs block created on empty text",
-      r == "refs:\n  WB_PROXY_API_KEY: k-1\n", repr(r))
+      r == "refs:\n  YK_PROXY_API_KEY: k-1\n", repr(r))
 
-r2 = A.yaml_refs_upsert("refs:\n  OTHER: keep-me\n", "WB_PROXY_API_KEY", "k-2")
+r2 = A.yaml_refs_upsert("refs:\n  OTHER: keep-me\n", "YK_PROXY_API_KEY", "k-2")
 check("other ref preserved", "OTHER: keep-me" in r2, repr(r2))
-check("new ref added inside refs", "WB_PROXY_API_KEY: k-2" in r2, repr(r2))
+check("new ref added inside refs", "YK_PROXY_API_KEY: k-2" in r2, repr(r2))
 check("inserted under the refs block",
-      r2.index("OTHER") < r2.index("WB_PROXY_API_KEY"), repr(r2))
+      r2.index("OTHER") < r2.index("YK_PROXY_API_KEY"), repr(r2))
 
-r3 = A.yaml_refs_upsert(r2, "WB_PROXY_API_KEY", "k-3")
-check("existing ref replaced", "WB_PROXY_API_KEY: k-3" in r3, repr(r3))
-check("no duplicate ref lines", r3.count("WB_PROXY_API_KEY:") == 1, repr(r3))
+r3 = A.yaml_refs_upsert(r2, "YK_PROXY_API_KEY", "k-3")
+check("existing ref replaced", "YK_PROXY_API_KEY: k-3" in r3, repr(r3))
+check("no duplicate ref lines", r3.count("YK_PROXY_API_KEY:") == 1, repr(r3))
 
 try:
-    A.yaml_refs_upsert("refs: {}\n", "WB_PROXY_API_KEY", "k-x")
+    A.yaml_refs_upsert("refs: {}\n", "YK_PROXY_API_KEY", "k-x")
     raised = ""
 except A.AgentConfigError as exc:
     raised = str(exc)
@@ -254,14 +254,14 @@ check("single key replaced, sibling kept",
 print()
 print("[11] env_upsert: create, replace, preserve comments")
 
-e = A.env_upsert("", {"WB_PROXY_API_KEY": "k-1"})
-check("key created on empty text", e == "WB_PROXY_API_KEY=k-1\n", repr(e))
-e = A.env_upsert("# comment\nWB_PROXY_API_KEY=old\nOTHER=keep\n",
-                 {"WB_PROXY_API_KEY": "k-2"})
-check("existing key replaced", "WB_PROXY_API_KEY=k-2" in e, repr(e))
+e = A.env_upsert("", {"YK_PROXY_API_KEY": "k-1"})
+check("key created on empty text", e == "YK_PROXY_API_KEY=k-1\n", repr(e))
+e = A.env_upsert("# comment\nYK_PROXY_API_KEY=old\nOTHER=keep\n",
+                 {"YK_PROXY_API_KEY": "k-2"})
+check("existing key replaced", "YK_PROXY_API_KEY=k-2" in e, repr(e))
 check("comment and unrelated key preserved",
       "# comment" in e and "OTHER=keep" in e, repr(e))
-check("no duplicate key lines", e.count("WB_PROXY_API_KEY=") == 1, repr(e))
+check("no duplicate key lines", e.count("YK_PROXY_API_KEY=") == 1, repr(e))
 
 # ---------------------------------------------------------------------------
 # JSON deep merge
@@ -505,7 +505,7 @@ with open(os.path.join(home6, ".dsh", ".credentials.yaml"),
           encoding="utf-8") as fh:
     cred_text = fh.read()
 check("dsh credentials refs written",
-      cred_text == "refs:\n  WB_PROXY_API_KEY: k-dsh\n", repr(cred_text))
+      cred_text == "refs:\n  YK_PROXY_API_KEY: k-dsh\n", repr(cred_text))
 
 A.integrate(acct6, "opencode", "http://gw:1", "k-oc", model="m-big",
             models=models, home=home6)
@@ -700,9 +700,9 @@ check("a config-less client is not reported as applied",
       crush_ov.get("applied") is None, crush_ov.get("applied"))
 
 print()
-print("[26] wb_proxy handlers: client_id compatibility & models fallback")
+print("[26] yk_proxy handlers: client_id compatibility & models fallback")
 
-import wb_proxy
+import yk_proxy
 
 home10 = tempfile.mkdtemp(prefix="wb-agents-home10-")
 acct10 = tempfile.mkdtemp(prefix="wb-agents-acct10-")
@@ -745,19 +745,19 @@ try:
         "key_id": "",
         "model": "model-fallback-1",
     }
-    code, res = wb_proxy.Handler._handle_agents_apply(handler, apply_payload_frontend)
+    code, res = yk_proxy.Handler._handle_agents_apply(handler, apply_payload_frontend)
     check("apply with client_id returns HTTP 200", code == 200, (code, res))
     # Verify OpenCode received the fallback models catalog
     opencode_cfg = os.path.join(home10, ".config", "opencode", "opencode.json")
     with open(opencode_cfg, "r", encoding="utf-8") as fh:
         cfg_data = json.load(fh)
-    wb_prov = (cfg_data.get("provider") or {}).get("wb-proxy") or {}
+    yk_prov = (cfg_data.get("provider") or {}).get("wb-proxy") or {}
     check("opencode models populated from catalog fallback",
-          "model-fallback-1" in (wb_prov.get("models") or {}), wb_prov)
+          "model-fallback-1" in (yk_prov.get("models") or {}), yk_prov)
 
     # Test 2: Frontend restore format (sends client_id)
     restore_payload_frontend = {"client_id": "opencode"}
-    code_r, res_r = wb_proxy.Handler._handle_agents_restore(handler, restore_payload_frontend)
+    code_r, res_r = yk_proxy.Handler._handle_agents_restore(handler, restore_payload_frontend)
     check("restore with client_id returns HTTP 200", code_r == 200, (code_r, res_r))
     check("restore cleaned up the opencode config file", not os.path.exists(opencode_cfg))
 
@@ -768,7 +768,7 @@ try:
         "key_id": "",
         "model": "claude-test",
     }
-    code_b, res_b = wb_proxy.Handler._handle_agents_apply(handler, apply_payload_backend)
+    code_b, res_b = yk_proxy.Handler._handle_agents_apply(handler, apply_payload_backend)
     check("apply with client returns HTTP 200", code_b == 200, (code_b, res_b))
 finally:
     A.integrate = orig_integrate
@@ -843,32 +843,32 @@ print()
 print("[28] 服务端 / 远程看板不提供一键配置（issue #246）")
 
 check("loopback v4 is allowed",
-      wb_proxy.agents_client_allowed(("127.0.0.1", 51234)) is True)
+      yk_proxy.agents_client_allowed(("127.0.0.1", 51234)) is True)
 check("loopback v6 is allowed",
-      wb_proxy.agents_client_allowed(("::1", 51234, 0, 0)) is True)
+      yk_proxy.agents_client_allowed(("::1", 51234, 0, 0)) is True)
 check("an IPv4-mapped loopback peer is allowed",
-      wb_proxy.agents_client_allowed(("::ffff:127.0.0.1", 51234, 0, 0)) is True)
+      yk_proxy.agents_client_allowed(("::ffff:127.0.0.1", 51234, 0, 0)) is True)
 check("a LAN peer is refused",
-      wb_proxy.agents_client_allowed(("192.168.1.20", 51234)) is False)
+      yk_proxy.agents_client_allowed(("192.168.1.20", 51234)) is False)
 check("a docker bridge peer is refused",
-      wb_proxy.agents_client_allowed(("172.17.0.1", 51234)) is False)
+      yk_proxy.agents_client_allowed(("172.17.0.1", 51234)) is False)
 check("a missing peer address is refused",
-      wb_proxy.agents_client_allowed(None) is False)
+      yk_proxy.agents_client_allowed(None) is False)
 
-saved_form = wb_proxy._SERVER_DEPLOYMENT
+saved_form = yk_proxy._SERVER_DEPLOYMENT
 try:
-    wb_proxy._SERVER_DEPLOYMENT = True
+    yk_proxy._SERVER_DEPLOYMENT = True
     check("a container / OpenWrt marker wins over a loopback peer",
-          wb_proxy.agents_client_allowed(("127.0.0.1", 51234)) is False)
+          yk_proxy.agents_client_allowed(("127.0.0.1", 51234)) is False)
 finally:
-    wb_proxy._SERVER_DEPLOYMENT = saved_form
+    yk_proxy._SERVER_DEPLOYMENT = saved_form
 
 
 class RemotePanel:
     """A panel opened from another machine: the answer must be enabled:false."""
 
     client_address = ("192.168.1.20", 40000)
-    _agents_client_allowed = wb_proxy.Handler._agents_client_allowed
+    _agents_client_allowed = yk_proxy.Handler._agents_client_allowed
 
     def _json(self, code, obj):
         self.response = (code, obj)
@@ -876,7 +876,7 @@ class RemotePanel:
 
 
 remote = RemotePanel()
-code_r, body_r = wb_proxy.Handler._get_agents(remote)
+code_r, body_r = yk_proxy.Handler._get_agents(remote)
 check("a remote panel gets enabled:false from GET /agents",
       code_r == 200 and body_r.get("enabled") is False, body_r)
 check("the remote answer carries no client list and no model list",
@@ -884,11 +884,11 @@ check("the remote answer carries no client list and no model list",
 
 proxy_src = open(os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-    "wb_proxy.py"), encoding="utf-8").read()
-check("wb_proxy no longer imports wb_agents at module level",
-      not re.search(r"(?m)^import wb_agents\s*$", proxy_src))
-check("wb_agents is imported lazily inside agents_module()",
-      "def agents_module()" in proxy_src and "        import wb_agents" in proxy_src)
+    "yk_proxy.py"), encoding="utf-8").read()
+check("yk_proxy no longer imports yk_agents at module level",
+      not re.search(r"(?m)^import yk_agents\s*$", proxy_src))
+check("yk_agents is imported lazily inside agents_module()",
+      "def agents_module()" in proxy_src and "        import yk_agents" in proxy_src)
 
 print()
 print("[29] credential files land owner-only (issue #345)")
@@ -984,14 +984,14 @@ for d in (home, accounts, home2, acct2, home3, acct3, home4, acct4,
 print()
 print()
 print("[30] _agents_resolve_key raises AgentConfigError on non-existent key (issue #352)")
-import wb_proxy as P
+import yk_proxy as P
 handler = P.Handler.__new__(P.Handler)
-wb_agents = P.agents_module()
+yk_agents = P.agents_module()
 try:
     handler._agents_resolve_key({"key_id": "definitely-not-a-key"}, [])
     check("should have raised AgentConfigError", False)
 except Exception as exc:
-    check("raised AgentConfigError not NameError", isinstance(exc, wb_agents.AgentConfigError), type(exc))
+    check("raised AgentConfigError not NameError", isinstance(exc, yk_agents.AgentConfigError), type(exc))
 
 
 print()

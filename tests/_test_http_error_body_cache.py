@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import wb_proxy as proxy
+import yk_proxy as proxy
 
 
 class HttpErrorBodyTest(unittest.TestCase):
@@ -15,7 +15,7 @@ class HttpErrorBodyTest(unittest.TestCase):
         return urllib.error.HTTPError('http://example.invalid', 400, 'bad', {},
                                       io.BytesIO(b'{"code":123,"message":"bad request"}'))
 
-    @mock.patch.dict(os.environ, {'WB_CACHE_HTTP_ERROR_BODY': '1'})
+    @mock.patch.dict(os.environ, {'YK_CACHE_HTTP_ERROR_BODY': '1'})
     def test_opt_in_preserves_first_read_for_later_reader(self):
         error = self.error()
         body = b'{"code":123,"message":"bad request"}'
@@ -24,11 +24,11 @@ class HttpErrorBodyTest(unittest.TestCase):
 
     def test_existing_body_and_limit_are_preserved(self):
         error = self.error()
-        error.wb_body = b"cached upstream detail"
+        error.yk_body = b"cached upstream detail"
         self.assertEqual(proxy.read_http_error(error, 6), b"cached")
         self.assertEqual(proxy.read_http_error(error, 30), b"cached upstream detail")
 
-    @mock.patch.dict(os.environ, {'WB_CACHE_HTTP_ERROR_BODY': '0'})
+    @mock.patch.dict(os.environ, {'YK_CACHE_HTTP_ERROR_BODY': '0'})
     def test_default_preserves_existing_consumption(self):
         error = self.error()
         self.assertTrue(proxy.read_http_error(error, 800))

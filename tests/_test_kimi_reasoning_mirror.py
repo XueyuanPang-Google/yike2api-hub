@@ -6,10 +6,10 @@ import tempfile
 
 _startup_dir = tempfile.TemporaryDirectory(prefix="kimi-reasoning-mirror-")
 os.environ["ACCOUNTS_DIR"] = _startup_dir.name
-os.environ["WB_PROXY_USAGE_DIR"] = _startup_dir.name
+os.environ["YK_PROXY_USAGE_DIR"] = _startup_dir.name
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_proxy as P
+import yk_proxy as P
 
 PASS = FAIL = 0
 

@@ -18,10 +18,10 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_proxy
+import yk_proxy
 
 
-class FakeHandler(wb_proxy.Handler):
+class FakeHandler(yk_proxy.Handler):
     """不连 socket：只记下发出的状态码与头，body 写进内存。"""
 
     def __init__(self, inm=None):  # noqa: D401 - 故意不走 BaseHTTPRequestHandler 的构造
@@ -65,9 +65,9 @@ class CreditsUidsRoutingTests(unittest.TestCase):
         self.swept = []
         self.replies = []
         patches = [
-            mock.patch.object(wb_proxy, "POOL", self.pool),
-            mock.patch.object(wb_proxy, "_credits_sweep", self._sweep),
-            mock.patch.object(wb_proxy, "account_views", lambda *a, **k: []),
+            mock.patch.object(yk_proxy, "POOL", self.pool),
+            mock.patch.object(yk_proxy, "_credits_sweep", self._sweep),
+            mock.patch.object(yk_proxy, "account_views", lambda *a, **k: []),
         ]
         for p in patches:
             p.start()
@@ -76,7 +76,7 @@ class CreditsUidsRoutingTests(unittest.TestCase):
         self.h._json_panel = lambda code, obj: self.replies.append(obj)
         self.errors = []
         self.h._error = lambda code, msg, kind="server_error": self.errors.append((code, kind))
-        self.addCleanup(wb_proxy._credits_sweep_end)
+        self.addCleanup(yk_proxy._credits_sweep_end)
 
     def _sweep(self, targets, paced):
         live = [t.uid for t in targets if t is not None]
@@ -99,11 +99,11 @@ class CreditsUidsRoutingTests(unittest.TestCase):
         self.assertEqual(self.swept, [(["u2"], False)])
 
     def test_multi_uids_respect_single_flight(self):
-        self.assertTrue(wb_proxy._credits_sweep_begin())
+        self.assertTrue(yk_proxy._credits_sweep_begin())
         try:
             self.h._route_accounts_credits_fetch({"uids": ["u1", "u2"]})
         finally:
-            wb_proxy._credits_sweep_end()
+            yk_proxy._credits_sweep_end()
         self.assertEqual(self.swept, [], "已有全量刷在跑时不能再扫")
         self.assertTrue(self.replies and self.replies[-1].get("busy"))
 

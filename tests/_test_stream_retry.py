@@ -29,10 +29,10 @@ from _isolated_dirs import isolated_data_dirs  # noqa: E402
 
 _TMP = isolated_data_dirs("wb-stream-retry-")
 ACCOUNTS = os.environ["ACCOUNTS_DIR"]
-USAGE_DIR = os.environ["WB_PROXY_USAGE_DIR"]
+USAGE_DIR = os.environ["YK_PROXY_USAGE_DIR"]
 os.environ["HOME"] = _TMP.name
 os.environ["USERPROFILE"] = _TMP.name
-os.environ["WB_PROXY_KEY"] = "TESTKEY"
+os.environ["YK_PROXY_KEY"] = "TESTKEY"
 
 MODEL = "deepseek-v4.1-flash"
 
@@ -52,9 +52,9 @@ with open(os.path.join(ACCOUNTS, "acct1.json"), "w", encoding="utf-8") as fh:
         "refreshToken": "",
         "expiresAt": int(time.time()) + 86400 * 30,
         "realm": "intl",
-        "domain": "www.workbuddy.ai",
+        "domain": "www.yike.ai",
         "platform": "CLI",
-        "product": "workbuddy",
+        "product": "yike",
         "enabled": True,
     }, fh)
 
@@ -136,15 +136,15 @@ class MockUpstream(BaseHTTPRequestHandler):
 upstream = ThreadingHTTPServer(("127.0.0.1", UPSTREAM_PORT), MockUpstream)
 threading.Thread(target=upstream.serve_forever, daemon=True).start()
 
-import wb_egress  # noqa: E402
-import wb_identity  # noqa: E402
-import wb_proxy as P  # noqa: E402
-import wb_upstream_pool  # noqa: E402
+import yk_egress  # noqa: E402
+import yk_identity  # noqa: E402
+import yk_proxy as P  # noqa: E402
+import yk_upstream_pool  # noqa: E402
 
-_ENDPOINTS = dict(wb_identity._ENDPOINTS)
+_ENDPOINTS = dict(yk_identity._ENDPOINTS)
 for key in list(_ENDPOINTS):
     _ENDPOINTS[key] = ("http://127.0.0.1:%d" % UPSTREAM_PORT, _ENDPOINTS[key][1])
-wb_identity._ENDPOINTS.update(_ENDPOINTS)
+yk_identity._ENDPOINTS.update(_ENDPOINTS)
 
 GATEWAY_PORT = life.free_port()
 
@@ -258,10 +258,10 @@ try:
     print()
     print("[2] the aborted read leaves an egress streak behind")
     account = P.POOL.accounts[0]
-    egress = wb_upstream_pool.egress_key(
+    egress = yk_upstream_pool.egress_key(
         account.chat_base_url() + P.CHAT_PATH, account.proxy)
     check("streak is one after the retried request",
-          wb_egress.streak(egress) == 1, wb_egress.streak(egress))
+          yk_egress.streak(egress) == 1, yk_egress.streak(egress))
 
     print()
     print("[3] a clean stream clears the streak")
@@ -275,7 +275,7 @@ try:
     check("upstream saw a third stream attempt",
           MOCK["stream_calls"] == 3, MOCK["stream_calls"])
     check("streak is cleared by the clean read",
-          wb_egress.streak(egress) == 0, wb_egress.streak(egress))
+          yk_egress.streak(egress) == 0, yk_egress.streak(egress))
 
     print()
     print("[4] usage is recorded once, as completed")

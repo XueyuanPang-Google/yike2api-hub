@@ -10,27 +10,27 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_accounts
+import yk_accounts
 
 
 def make_account():
-    return wb_accounts.Account({"uid": "uid-401", "accessToken": "token"})
+    return yk_accounts.Account({"uid": "uid-401", "accessToken": "token"})
 
 
 class AuthFailureTextTests(unittest.TestCase):
     def test_proxy_html_is_not_a_credential_failure(self):
-        self.assertFalse(wb_accounts._auth_failure_text(
+        self.assertFalse(yk_accounts._auth_failure_text(
             "HTTP 401: <html><head><title>401 Authorization Required</title></head></html>"))
 
     def test_plain_401_and_authorization_are(self):
         for text in ("HTTP 401", "401 Unauthorized", "Authorization failed",
                      "invalid_token", "token expired"):
             with self.subTest(text=text):
-                self.assertTrue(wb_accounts._auth_failure_text(text))
+                self.assertTrue(yk_accounts._auth_failure_text(text))
 
     def test_generic_token_wording_is_not_enough(self):
-        self.assertFalse(wb_accounts._auth_failure_text("token count exceeded"))
-        self.assertFalse(wb_accounts._auth_failure_text("refresh timeout"))
+        self.assertFalse(yk_accounts._auth_failure_text("token count exceeded"))
+        self.assertFalse(yk_accounts._auth_failure_text("refresh timeout"))
 
 
 class NoteErrorTests(unittest.TestCase):
@@ -89,7 +89,7 @@ class NoteSuccessTests(unittest.TestCase):
     def test_success_cannot_resurrect_a_tokenless_account(self):
         # No credential means no credential: clearing the flag must not make an
         # account without an access token dispatchable, and the badge stays red.
-        account = wb_accounts.Account({"uid": "uid-no-token"})
+        account = yk_accounts.Account({"uid": "uid-no-token"})
         account.token_expired = True
         account.note_success()
         self.assertFalse(account.ready())
@@ -116,37 +116,37 @@ class AuthChallengeTests(unittest.TestCase):
         return urllib.error.HTTPError(url, code, "Unauthorized", headers, None)
 
     def test_invalid_token_outranks_the_html_bail_out(self):
-        message = wb_accounts.http_error_message(
+        message = yk_accounts.http_error_message(
             self.error(challenge='Bearer realm="copilot", error="invalid_token", '
                                 'error_description="invalid token"'),
             "<html><title>401 Authorization Required</title></html>")
-        self.assertTrue(wb_accounts._auth_failure_text(message))
+        self.assertTrue(yk_accounts._auth_failure_text(message))
 
     def test_proxy_page_without_a_challenge_stays_exempt(self):
-        message = wb_accounts.http_error_message(
+        message = yk_accounts.http_error_message(
             self.error(), "<html><title>401 Authorization Required</title></html>")
         self.assertEqual(
             message, "HTTP 401: <html><title>401 Authorization Required</title></html>")
-        self.assertFalse(wb_accounts._auth_failure_text(message))
+        self.assertFalse(yk_accounts._auth_failure_text(message))
 
-        basic = wb_accounts.http_error_message(
+        basic = yk_accounts.http_error_message(
             self.error(challenge='Basic realm="staging"'),
             "<html><title>401 Authorization Required</title></html>")
-        self.assertFalse(wb_accounts._auth_failure_text(basic))
+        self.assertFalse(yk_accounts._auth_failure_text(basic))
 
     def test_challenge_is_bounded_and_whitespace_collapsed(self):
         import email.message
         headers = email.message.Message()
         headers["WWW-Authenticate"] = 'Bearer\n  realm="copilot",\t error="invalid_token"'
-        self.assertEqual(wb_accounts.auth_challenge(headers),
+        self.assertEqual(yk_accounts.auth_challenge(headers),
                          'Bearer realm="copilot", error="invalid_token"')
-        self.assertEqual(wb_accounts.auth_challenge(email.message.Message()), "")
-        self.assertEqual(wb_accounts.auth_challenge(None), "")
+        self.assertEqual(yk_accounts.auth_challenge(email.message.Message()), "")
+        self.assertEqual(yk_accounts.auth_challenge(None), "")
 
     def test_truncation_cannot_cut_the_challenge_off(self):
         # Callers cut the label to 80/150 chars before it reaches the panel,
         # so the header has to sit in front of the body.
-        message = wb_accounts.http_error_message(
+        message = yk_accounts.http_error_message(
             self.error(challenge='Bearer realm="copilot", error="invalid_token"'),
             "<html>" + "x" * 400, 80)
         self.assertIn("invalid_token", message)
@@ -154,7 +154,7 @@ class AuthChallengeTests(unittest.TestCase):
 
     def test_panel_probe_message_parks_the_account(self):
         account = make_account()
-        account.note_error(wb_accounts.http_error_message(
+        account.note_error(yk_accounts.http_error_message(
             self.error(challenge='Bearer realm="copilot", error="invalid_token"'),
             "<html><title>401 Authorization Required</title></html>"), 80)
         self.assertTrue(account.token_expired)

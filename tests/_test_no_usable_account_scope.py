@@ -27,8 +27,8 @@ from _isolated_dirs import isolated_data_dirs    # noqa: E402
 
 _TMP = isolated_data_dirs("wb-no-usable-account-")
 
-import wb_accounts as A        # noqa: E402
-import wb_proxy as P           # noqa: E402
+import yk_accounts as A        # noqa: E402
+import yk_proxy as P           # noqa: E402
 
 
 MODEL = "deepseek-v4.1-flash"

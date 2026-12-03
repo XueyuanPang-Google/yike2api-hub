@@ -10,7 +10,7 @@ from _isolated_dirs import isolated_data_dirs  # noqa: E402
 
 _TMP = isolated_data_dirs("wb-payload-compat-")
 
-import wb_proxy as P  # noqa: E402
+import yk_proxy as P  # noqa: E402
 
 
 TOOL_FINGERPRINTS = (
@@ -37,7 +37,7 @@ def tool(name, description, parameters=None):
 class ToolDescriptionSanitizationTests(unittest.TestCase):
     def setUp(self):
         patcher = mock.patch.dict(
-            os.environ, {"WB_PRESERVE_REQUEST_CONTRACT": "0"})
+            os.environ, {"YK_PRESERVE_REQUEST_CONTRACT": "0"})
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -69,7 +69,7 @@ class ToolDescriptionSanitizationTests(unittest.TestCase):
     def test_preserve_contract_keeps_descriptions_exact(self):
         description = TOOL_FINGERPRINTS[0][1]
         with mock.patch.dict(
-                os.environ, {"WB_PRESERVE_REQUEST_CONTRACT": "1"}):
+                os.environ, {"YK_PRESERVE_REQUEST_CONTRACT": "1"}):
             obj = {"tools": [tool("lookup", description)]}
             P.normalize_tools(obj)
             self.assertEqual(
@@ -255,7 +255,7 @@ class KimiToolSchemaTests(unittest.TestCase):
 class OutputBudgetTests(unittest.TestCase):
     def setUp(self):
         patcher = mock.patch.dict(
-            os.environ, {"WB_MIN_OUTPUT_BUDGET": "0"})
+            os.environ, {"YK_MIN_OUTPUT_BUDGET": "0"})
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -317,7 +317,7 @@ class OutputBudgetTests(unittest.TestCase):
             disabled = P.build_upstream_body(copy.deepcopy(payload))
             self.assertEqual(disabled["max_tokens"], 128)
             with mock.patch.dict(
-                    os.environ, {"WB_MIN_OUTPUT_BUDGET": "1"}):
+                    os.environ, {"YK_MIN_OUTPUT_BUDGET": "1"}):
                 enabled = P.build_upstream_body(copy.deepcopy(payload))
         self.assertEqual(
             enabled["max_tokens"], P.MIN_BUDGET_BY_EFFORT["high"])

@@ -27,16 +27,16 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 _TMP = tempfile.TemporaryDirectory(prefix="wb-media-routes-")
 os.environ["ACCOUNTS_DIR"] = os.path.join(_TMP.name, "accounts")
-os.environ["WB_PROXY_USAGE_DIR"] = os.path.join(_TMP.name, "usage")
-os.environ["WB_MEDIA_DIR"] = os.path.join(_TMP.name, "media")
+os.environ["YK_PROXY_USAGE_DIR"] = os.path.join(_TMP.name, "usage")
+os.environ["YK_MEDIA_DIR"] = os.path.join(_TMP.name, "media")
 os.makedirs(os.environ["ACCOUNTS_DIR"], exist_ok=True)
 
-import wb_accounts
-import wb_media as M
-import wb_media_client
-import wb_media_tasks as T
-import wb_proxy as P
-import wb_settings
+import yk_accounts
+import yk_media as M
+import yk_media_client
+import yk_media_tasks as T
+import yk_proxy as P
+import yk_settings
 
 #: 给每个任务表一个独立目录（共用会让上一条用例落盘的 tasks.json 被下一条读回来）。
 _STORE_SEQ = [0]
@@ -190,7 +190,7 @@ class MediaRouteCases(unittest.TestCase):
         self.saved = {
             "POOL": P.POOL,
             "catalog": dict(P._catalog_raw),
-            "media": dict(wb_settings.load(os.environ["ACCOUNTS_DIR"]).get("media") or {}),
+            "media": dict(yk_settings.load(os.environ["ACCOUNTS_DIR"]).get("media") or {}),
             "rate": dict(P._MEDIA_RATE),
         }
         P._catalog_raw.clear()
@@ -225,12 +225,12 @@ class MediaRouteCases(unittest.TestCase):
                 P._MEDIA_RATE.clear()
                 P._MEDIA_RATE.update(value)
             elif key == "media":
-                wb_settings.save(os.environ["ACCOUNTS_DIR"],
-                                 dict(wb_settings.load(os.environ["ACCOUNTS_DIR"]),
+                yk_settings.save(os.environ["ACCOUNTS_DIR"],
+                                 dict(yk_settings.load(os.environ["ACCOUNTS_DIR"]),
                                       media=value))
 
     def set_media(self, patch):
-        wb_settings.set_media_config(os.environ["ACCOUNTS_DIR"], patch)
+        yk_settings.set_media_config(os.environ["ACCOUNTS_DIR"], patch)
 
     def post(self, path="/v1/images/generations", payload=None, handler=None):
         handler = handler or FakeHandler()
@@ -245,7 +245,7 @@ class MediaRouteCases(unittest.TestCase):
 class GateTests(MediaRouteCases):
     def test_obsolete_disabled_flag_is_ignored(self):
         self.set_media({"enabled": False})
-        with mock.patch.object(wb_media_client, "generate_image",
+        with mock.patch.object(yk_media_client, "generate_image",
                                return_value={"url": "https://cos/x.png"}):
             handler = self.post()
         self.assertEqual(handler.sent[0], 200)
@@ -255,21 +255,21 @@ class GateTests(MediaRouteCases):
         self.assertEqual(handler.sent[0], 400)
 
     def test_unknown_model_is_400_and_never_calls_upstream(self):
-        with mock.patch.object(wb_media_client, "generate_image") as generate:
+        with mock.patch.object(yk_media_client, "generate_image") as generate:
             handler = self.post(payload={"model": "not-exist"})
         self.assertEqual(handler.sent[0], 400)
         self.assertIn("hunyuan-image-alpha", handler.sent[1])
         generate.assert_not_called()
 
     def test_batch_is_rejected(self):
-        with mock.patch.object(wb_media_client, "generate_image") as generate:
+        with mock.patch.object(yk_media_client, "generate_image") as generate:
             handler = self.post(payload={"n": 4})
         self.assertEqual(handler.sent[0], 400)
         self.assertIn("一次生成一张图", handler.sent[1])
         generate.assert_not_called()
 
     def test_oversized_is_rejected_locally(self):
-        with mock.patch.object(wb_media_client, "generate_image") as generate:
+        with mock.patch.object(yk_media_client, "generate_image") as generate:
             handler = self.post(payload={"size": "2560x2560"})
         self.assertEqual(handler.sent[0], 400)
         self.assertIn("419", handler.sent[1].replace("4.19", "419"))
@@ -279,7 +279,7 @@ class GateTests(MediaRouteCases):
         P._catalog_raw["intl"] = catalog_payload()
         intl_account = FakeAccount("u-intl", realm="intl")
         P.POOL = FakePool([self.account, intl_account])
-        with mock.patch.object(wb_media_client, "generate_image",
+        with mock.patch.object(yk_media_client, "generate_image",
                                return_value={"url": "https://cos/x.png"}) as generate:
             handler = self.post(handler=FakeHandler(key_realm="intl"))
         self.assertEqual(handler.sent[0], 200)
@@ -287,7 +287,7 @@ class GateTests(MediaRouteCases):
 
     def test_rate_limit_answers_429(self):
         self.set_media({"image_max_per_minute": 1})
-        with mock.patch.object(wb_media_client, "generate_image",
+        with mock.patch.object(yk_media_client, "generate_image",
                                return_value={"url": "https://cos/x.png"}):
             self.post()
             handler = self.post()
@@ -300,7 +300,7 @@ class GateTests(MediaRouteCases):
 class SuccessTests(MediaRouteCases):
     def test_returns_openai_images_shape(self):
         outcome = {"url": "https://cos/x.png", "credit": 5.71, "created": 1762000000}
-        with mock.patch.object(wb_media_client, "generate_image",
+        with mock.patch.object(yk_media_client, "generate_image",
                                return_value=outcome) as generate:
             handler = self.post()
         code, body = handler.sent
@@ -313,7 +313,7 @@ class SuccessTests(MediaRouteCases):
         self.assertEqual(generate.call_args[0][1]["model"], "hunyuan-image-alpha")
 
     def test_b64_is_passed_through_not_written_to_disk(self):
-        with mock.patch.object(wb_media_client, "generate_image",
+        with mock.patch.object(yk_media_client, "generate_image",
                                return_value={"b64": "AAA", "credit": 0.03}):
             handler = self.post()
         code, body = handler.sent
@@ -321,7 +321,7 @@ class SuccessTests(MediaRouteCases):
         self.assertNotIn("hint", body)
 
     def test_records_usage_with_kind_and_credit(self):
-        with mock.patch.object(wb_media_client, "generate_image",
+        with mock.patch.object(yk_media_client, "generate_image",
                                return_value={"url": "u", "credit": 5.71}), \
                 mock.patch.object(P, "record_usage") as record:
             self.post()
@@ -334,7 +334,7 @@ class SuccessTests(MediaRouteCases):
         self.assertEqual(kwargs["key"], "k-1")
 
     def test_account_success_clears_penalties(self):
-        with mock.patch.object(wb_media_client, "generate_image",
+        with mock.patch.object(yk_media_client, "generate_image",
                                return_value={"url": "u"}):
             self.post()
         self.assertEqual(self.account.successes, ["hunyuan-image-alpha"])
@@ -342,8 +342,8 @@ class SuccessTests(MediaRouteCases):
     def test_b64_json_converts_the_upstream_url(self):
         """客户端要 b64_json 时，上游给的 COS URL 由网关下载转码。"""
         png = bytes([0x89, 0x50, 0x4E, 0x47]) + b"payload"
-        with mock.patch.object(wb_media_client, "generate_image",
-                               return_value={"url": "https://cos/x.png", "credit": 5.71}),                 mock.patch.object(wb_media_client, "fetch_bytes",
+        with mock.patch.object(yk_media_client, "generate_image",
+                               return_value={"url": "https://cos/x.png", "credit": 5.71}),                 mock.patch.object(yk_media_client, "fetch_bytes",
                                   return_value=png) as fetch:
             handler = self.post(payload={"response_format": "b64_json"})
         code, body = handler.sent
@@ -356,8 +356,8 @@ class SuccessTests(MediaRouteCases):
 
     def test_b64_json_falls_back_to_url_when_conversion_fails(self):
         """转码失败不能丢图：退回 url，并在 hint 里说清楚。"""
-        with mock.patch.object(wb_media_client, "generate_image",
-                               return_value={"url": "https://cos/x.png"}),                 mock.patch.object(wb_media_client, "fetch_bytes",
+        with mock.patch.object(yk_media_client, "generate_image",
+                               return_value={"url": "https://cos/x.png"}),                 mock.patch.object(yk_media_client, "fetch_bytes",
                                   side_effect=M.MediaError("UPSTREAM", "boom")):
             handler = self.post(payload={"response_format": "b64_json"})
         code, body = handler.sent
@@ -365,14 +365,14 @@ class SuccessTests(MediaRouteCases):
         self.assertIn("转码失败", body["hint"])
 
     def test_invalid_response_format_is_rejected(self):
-        with mock.patch.object(wb_media_client, "generate_image") as generate:
+        with mock.patch.object(yk_media_client, "generate_image") as generate:
             handler = self.post(payload={"response_format": "png"})
         self.assertEqual(handler.sent[0], 400)
         generate.assert_not_called()
 
     def test_slot_is_released_even_when_upstream_fails(self):
         before = P.media_inflight()
-        with mock.patch.object(wb_media_client, "generate_image",
+        with mock.patch.object(yk_media_client, "generate_image",
                                side_effect=M.MediaError("UPSTREAM", "boom")):
             self.post()
         self.assertEqual(P.media_inflight(), before)
@@ -386,7 +386,7 @@ class FailoverTests(MediaRouteCases):
         P.POOL = FakePool([self.account, second])
         outcomes = [M.MediaError("AUTH", "bad token", status=401),
                     {"url": "https://cos/x.png", "credit": 5.71}]
-        with mock.patch.object(wb_media_client, "generate_image", side_effect=outcomes):
+        with mock.patch.object(yk_media_client, "generate_image", side_effect=outcomes):
             handler = self.post()
         self.assertEqual(handler.sent[0], 200)
         self.assertEqual(second.successes, ["hunyuan-image-alpha"])
@@ -396,7 +396,7 @@ class FailoverTests(MediaRouteCases):
     def test_gives_up_after_rotate_limit(self):
         accounts = [FakeAccount("u-%d" % i) for i in range(1, 6)]
         P.POOL = FakePool(accounts)
-        with mock.patch.object(wb_media_client, "generate_image",
+        with mock.patch.object(yk_media_client, "generate_image",
                                side_effect=M.MediaError("AUTH", "bad", status=401)):
             handler = self.post()
         self.assertEqual(handler.sent_kind, "error")
@@ -405,7 +405,7 @@ class FailoverTests(MediaRouteCases):
 
     def test_rejected_does_not_rotate_and_does_not_cooldown(self):
         """REJECTED 不是可换号失败：换谁都是同一个 400，而且一分钱没花。"""
-        with mock.patch.object(wb_media_client, "generate_image",
+        with mock.patch.object(yk_media_client, "generate_image",
                                side_effect=M.MediaError("REJECTED", "bad size", status=400)):
             handler = self.post()
         self.assertEqual(handler.sent[0], 400)
@@ -418,7 +418,7 @@ class FailoverTests(MediaRouteCases):
         with mock.patch.object(P, "restriction_is_account_level", lambda text: True), \
                 mock.patch.object(P, "_persist_restriction", lambda account: None), \
                 mock.patch.object(P, "note_account_restriction", lambda *a, **k: None), \
-                mock.patch.object(wb_media_client, "generate_image", side_effect=error):
+                mock.patch.object(yk_media_client, "generate_image", side_effect=error):
             handler = self.post()
         self.assertEqual(handler.sent[0], 502)
         self.assertTrue(self.account.notes[0].get("restricted"))
@@ -428,7 +428,7 @@ class FailoverTests(MediaRouteCases):
 
     def test_pool_pause_blocks_before_any_upstream_call(self):
         with mock.patch.object(P, "restriction_hold_remaining", lambda realm, now=None: 120.0), \
-                mock.patch.object(wb_media_client, "generate_image") as generate:
+                mock.patch.object(yk_media_client, "generate_image") as generate:
             handler = self.post()
         self.assertEqual(handler.sent[0], 429)
         self.assertIn("整池暂停", handler.sent[1])
@@ -436,7 +436,7 @@ class FailoverTests(MediaRouteCases):
 
     def test_busy_slots_answer_503(self):
         with mock.patch.object(P, "acquire_media_slot", lambda: False), \
-                mock.patch.object(wb_media_client, "generate_image") as generate:
+                mock.patch.object(yk_media_client, "generate_image") as generate:
             handler = self.post()
         self.assertEqual(handler.sent[0], 503)
         generate.assert_not_called()
@@ -447,7 +447,7 @@ class FailoverTests(MediaRouteCases):
 class BudgetTests(MediaRouteCases):
     def test_insufficient_balance_skips_the_account(self):
         self.account.credits = {"remain": 3.0}
-        with mock.patch.object(wb_media_client, "generate_image") as generate:
+        with mock.patch.object(yk_media_client, "generate_image") as generate:
             handler = self.post()
         self.assertEqual(handler.sent[0], 402)
         self.assertIn("付得起", handler.sent[1])
@@ -457,14 +457,14 @@ class BudgetTests(MediaRouteCases):
         """日限额剩 2 积分、本次预估 6：不许派发，否则会顶穿当日额度并连累 chat。"""
         self.account.daily_credit_limit = 100
         self.account.daily_credits_today = 98.0
-        with mock.patch.object(wb_media_client, "generate_image") as generate:
+        with mock.patch.object(yk_media_client, "generate_image") as generate:
             handler = self.post()
         self.assertEqual(handler.sent[0], 402)
         generate.assert_not_called()
 
     def test_unknown_balance_does_not_block(self):
         self.account.credits = None
-        with mock.patch.object(wb_media_client, "generate_image",
+        with mock.patch.object(yk_media_client, "generate_image",
                                return_value={"url": "u"}):
             handler = self.post()
         self.assertEqual(handler.sent[0], 200)
@@ -615,7 +615,7 @@ class VideoSubmitTests(MediaRouteCases):
         return handler
 
     def test_submit_returns_202_and_registers_the_task(self):
-        with mock.patch.object(wb_media_client, "submit_video",
+        with mock.patch.object(yk_media_client, "submit_video",
                                return_value={"taskId": "up-1"}) as submit:
             handler = self.submit()
         code, body = handler.sent
@@ -630,7 +630,7 @@ class VideoSubmitTests(MediaRouteCases):
     def test_queue_full_is_429_and_costs_nothing(self):
         self.store.max_pending = 1
         self.store.create("m", {}, "u-1", {"prompt": "x"}, "up-0")
-        with mock.patch.object(wb_media_client, "submit_video") as submit:
+        with mock.patch.object(yk_media_client, "submit_video") as submit:
             handler = self.submit()
         self.assertEqual(handler.sent[0], 429)
         self.assertIn("队列已满", handler.sent[1])
@@ -638,14 +638,14 @@ class VideoSubmitTests(MediaRouteCases):
 
     def test_seconds_over_the_gateway_cap(self):
         self.set_media({"video_max_seconds": 4})
-        with mock.patch.object(wb_media_client, "submit_video") as submit:
+        with mock.patch.object(yk_media_client, "submit_video") as submit:
             handler = self.submit({"seconds": 5})
         self.assertEqual(handler.sent[0], 400)
         self.assertIn("4 秒", handler.sent[1])
         submit.assert_not_called()
 
     def test_missing_prompt_is_400(self):
-        with mock.patch.object(wb_media_client, "submit_video") as submit:
+        with mock.patch.object(yk_media_client, "submit_video") as submit:
             handler = self.submit({"prompt": "  "})
         self.assertEqual(handler.sent[0], 400)
         submit.assert_not_called()
@@ -658,14 +658,14 @@ class VideoSubmitTests(MediaRouteCases):
             "supported range: 4-15 seconds",
             status=400,
             detail="unsupported video duration: 1 seconds, supported range: 4-15 seconds")
-        with mock.patch.object(wb_media_client, "submit_video", side_effect=error) as submit:
+        with mock.patch.object(yk_media_client, "submit_video", side_effect=error) as submit:
             first = self.submit({"model": "kling-noconfig", "seconds": 1})
         self.assertEqual(first.sent[0], 400)
         self.assertEqual(submit.call_count, 1)
         self.assertEqual(P.learned_video_seconds("cn", "kling-noconfig"), (4, 15))
 
         # 第二次：本地直接拦，submit 一次都不再调用
-        with mock.patch.object(wb_media_client, "submit_video") as submit2:
+        with mock.patch.object(yk_media_client, "submit_video") as submit2:
             second = self.submit({"model": "kling-noconfig", "seconds": 1})
         self.assertEqual(second.sent[0], 400)
         self.assertIn("4", second.sent[1])
@@ -673,7 +673,7 @@ class VideoSubmitTests(MediaRouteCases):
 
     def test_image_to_video_sends_image_url_and_drops_aspect_ratio(self):
         """图生视频：输入图归一后进 image_url，且**不带** aspect_ratio（比例由图决定）。"""
-        with mock.patch.object(wb_media_client, "submit_video",
+        with mock.patch.object(yk_media_client, "submit_video",
                                return_value={"taskId": "up-2"}) as submit:
             handler = self.submit({"input_reference": "data:image/png;base64,AAA"})
         self.assertEqual(handler.sent[0], 202)
@@ -696,7 +696,7 @@ class VideoSubmitTests(MediaRouteCases):
         """`?wait=1` 写在 query 上时必须真的等——曾经只读 body，于是静默失效。"""
         handler = FakeHandler()
         handler.path = "/v1/videos?wait=1"
-        with mock.patch.object(wb_media_client, "submit_video",
+        with mock.patch.object(yk_media_client, "submit_video",
                                return_value={"taskId": "up-1"}),                 mock.patch.object(self.store, "wait",
                                   return_value={"id": "vid_x", "status": "completed",
                                                 "model": "kling", "videos": [],
@@ -709,7 +709,7 @@ class VideoSubmitTests(MediaRouteCases):
     def test_without_the_wait_flag_it_returns_immediately(self):
         handler = FakeHandler()
         handler.path = "/v1/videos"
-        with mock.patch.object(wb_media_client, "submit_video",
+        with mock.patch.object(yk_media_client, "submit_video",
                                return_value={"taskId": "up-1"}),                 mock.patch.object(self.store, "wait") as wait:
             handler._media_video_submit({"prompt": "海边日落", "seconds": 5})
         wait.assert_not_called()
@@ -877,7 +877,7 @@ class KeySpendTests(MediaRouteCases):
     def test_route_blocks_when_exhausted(self):
         self.set_media({"daily_credits_per_key": 5})
         from unittest import mock as _mock
-        with _mock.patch.object(wb_media_client, "generate_image") as generate:
+        with _mock.patch.object(yk_media_client, "generate_image") as generate:
             handler = self.post()
         self.assertEqual(handler.sent[0], 402)
         self.assertIn("积分上限", handler.sent[1])
@@ -885,7 +885,7 @@ class KeySpendTests(MediaRouteCases):
 
     def test_successful_call_accrues(self):
         from unittest import mock as _mock
-        with _mock.patch.object(wb_media_client, "generate_image",
+        with _mock.patch.object(yk_media_client, "generate_image",
                                 return_value={"url": "u", "credit": 5.71}):
             self.post()
         self.assertAlmostEqual(P.media_key_spend("k-1"), 5.71, places=2)
@@ -900,7 +900,7 @@ class ReferenceValidationOrderTests(MediaRouteCases):
     """
 
     def test_count_is_checked_before_any_download(self):
-        with mock.patch.object(wb_media_client, "resolve_input_image",
+        with mock.patch.object(yk_media_client, "resolve_input_image",
                                side_effect=AssertionError("不该走到下载")):
             handler = self.post(path="/v1/videos",
                                 payload={"prompt": "x", "model": "minimax-video-h3",
@@ -911,7 +911,7 @@ class ReferenceValidationOrderTests(MediaRouteCases):
         self.assertIn("9", json.dumps(message, ensure_ascii=False) if not isinstance(message, str) else message)
 
     def test_frame_and_reference_conflict_is_checked_first(self):
-        with mock.patch.object(wb_media_client, "resolve_input_image",
+        with mock.patch.object(yk_media_client, "resolve_input_image",
                                side_effect=AssertionError("不该走到下载")):
             handler = self.post(path="/v1/videos",
                                 payload={"prompt": "x", "model": "minimax-video-h3",
@@ -1040,7 +1040,7 @@ class VideoConcurrencyTests(MediaRouteCases):
         # 两条已经在跑
         store.create("kling-video-v3", {"seconds": 5}, "u-1", {"prompt": "a"}, "up-1")
         store.create("kling-video-v3", {"seconds": 5}, "u-2", {"prompt": "b"}, "up-2")
-        with mock.patch.object(wb_media_client, "submit_video",
+        with mock.patch.object(yk_media_client, "submit_video",
                                side_effect=AssertionError("并发满时不该提交")):
             handler = self.post(path="/v1/videos",
                                 payload={"prompt": "c", "model": "minimax-video-h3",
@@ -1061,7 +1061,7 @@ class VideoConcurrencyTests(MediaRouteCases):
             picked.append(set(excluded))
             return FakeAccount("u-9")
 
-        with mock.patch.object(FakeHandler, "_pick_media_account", fake_pick),                 mock.patch.object(wb_media_client, "submit_video",
+        with mock.patch.object(FakeHandler, "_pick_media_account", fake_pick),                 mock.patch.object(yk_media_client, "submit_video",
                                   return_value={"taskId": "up-9"}):
             handler = self.post(path="/v1/videos",
                                 payload={"prompt": "c", "model": "minimax-video-h3",
@@ -1098,7 +1098,7 @@ class IsolationTests(unittest.TestCase):
 
         少了它，worker 永远找不到账号，任务会在提交成功后立刻变 lost——
         而提交的那一下**已经扣过钱**了。这个 bug 真出现过（见
-        `wb_media_tasks._account_for` 的注释）。
+        `yk_media_tasks._account_for` 的注释）。
         """
         saved = P._MEDIA_TASKS
         try:
@@ -1138,11 +1138,11 @@ class IsolationTests(unittest.TestCase):
 
 def _real_account(uid="u-real-1"):
     """真的 Account 对象（隔离目录）：`note_error` 的模型级隔离要用真实实现才准。"""
-    return wb_accounts.Account({
+    return yk_accounts.Account({
         "accessToken": "isolation-test-token",
         "uid": uid,
         "realm": "cn",
-        "product": "workbuddy",
+        "product": "yike",
         "domain": "copilot.tencent.com",
     })
 

@@ -18,7 +18,7 @@ from _isolated_dirs import isolated_data_dirs  # noqa: E402  (its own data root)
 # directory and every run left those directories behind in the checkout.
 _TMP = isolated_data_dirs("wb-account-proxy-")
 
-import wb_accounts as A
+import yk_accounts as A
 
 PASS = FAIL = 0
 
@@ -66,7 +66,7 @@ acc = A.Account(
     {
         "uid": "u-proxy-1",
         "nickname": "p1",
-        "domain": "www.workbuddy.ai",
+        "domain": "www.yike.ai",
         "realm": "intl",
         "accessToken": "",
         "proxy": "http://127.0.0.1:9",
@@ -76,7 +76,7 @@ check("proxy loaded from data", acc.proxy == "http://127.0.0.1:9", acc.proxy)
 check("proxy survives to_dict", acc.to_dict().get("proxy") == "http://127.0.0.1:9")
 check("proxy exposed in public()", acc.public().get("proxy") == "http://127.0.0.1:9")
 
-acc2 = A.Account({"uid": "u-proxy-2", "domain": "www.workbuddy.ai", "realm": "intl"})
+acc2 = A.Account({"uid": "u-proxy-2", "domain": "www.yike.ai", "realm": "intl"})
 check("missing proxy defaults to empty", acc2.proxy == "", repr(acc2.proxy))
 
 print()
@@ -153,7 +153,7 @@ pool.add(
         {
             "uid": "u-pool-1",
             "nickname": "pool1",
-            "domain": "www.workbuddy.ai",
+            "domain": "www.yike.ai",
             "realm": "intl",
             "accessToken": "",
         }

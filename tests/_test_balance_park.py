@@ -22,7 +22,7 @@ _TMP = tempfile.mkdtemp(prefix="wb-balance-park-")
 os.environ["ACCOUNTS_DIR"] = os.path.join(_TMP, "accounts")
 os.makedirs(os.environ["ACCOUNTS_DIR"], exist_ok=True)
 
-import wb_accounts as A
+import yk_accounts as A
 
 PASS = FAIL = 0
 
@@ -37,7 +37,7 @@ def check(label, cond, extra=""):
         print("  [FAIL] " + label + ("  " + str(extra) if extra else ""))
 
 
-INTL_ISS = "https://www.workbuddy.ai/auth/realms/copilot"
+INTL_ISS = "https://www.yike.ai/auth/realms/copilot"
 
 
 def jwt(iss=INTL_ISS, sub="u-1"):
@@ -52,7 +52,7 @@ TOKEN = jwt()
 
 
 def credential(uid="u-402-1", **extra):
-    data = {"uid": uid, "domain": "www.workbuddy.ai", "realm": "intl",
+    data = {"uid": uid, "domain": "www.yike.ai", "realm": "intl",
             "accessToken": TOKEN}
     data.update(extra)
     return data

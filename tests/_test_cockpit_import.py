@@ -13,13 +13,13 @@ import unittest
 
 _startup_dir = tempfile.TemporaryDirectory(prefix="cockpit-import-")
 os.environ["ACCOUNTS_DIR"] = _startup_dir.name
-os.environ["WB_PROXY_USAGE_DIR"] = _startup_dir.name
+os.environ["YK_PROXY_USAGE_DIR"] = _startup_dir.name
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_accounts
+import yk_accounts
 
 
-def fake_jwt(uid="uid-cockpit", issuer="https://www.workbuddy.ai"):
+def fake_jwt(uid="uid-cockpit", issuer="https://www.yike.ai"):
     def part(obj):
         raw = json.dumps(obj).encode("utf-8")
         return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
@@ -39,7 +39,7 @@ def cockpit_row(**extra):
         "refresh_token": "refresh-token",
         "token_type": "Bearer",
         "expires_at": int((time.time() + 3600) * 1000),
-        "domain": "www.workbuddy.ai",
+        "domain": "www.yike.ai",
     }
     row.update(extra)
     return row
@@ -47,7 +47,7 @@ def cockpit_row(**extra):
 
 class CockpitRowTests(unittest.TestCase):
     def test_snake_case_row_maps_to_account_kwargs(self):
-        kwargs = wb_accounts.normalise_import_row(cockpit_row())
+        kwargs = yk_accounts.normalise_import_row(cockpit_row())
         self.assertEqual(kwargs["uid"], "uid-cockpit")
         self.assertEqual(kwargs["accessToken"], fake_jwt())
         self.assertEqual(kwargs["refreshToken"], "refresh-token")
@@ -57,42 +57,42 @@ class CockpitRowTests(unittest.TestCase):
         self.assertLess(abs(kwargs["expiresAt"] - (time.time() + 3600)), 120)
 
     def test_nickname_falls_back_to_email(self):
-        kwargs = wb_accounts.normalise_import_row(cockpit_row(nickname=""))
+        kwargs = yk_accounts.normalise_import_row(cockpit_row(nickname=""))
         self.assertEqual(kwargs["nickname"], "user@example.com")
-        named = wb_accounts.normalise_import_row(cockpit_row(nickname="Named"))
+        named = yk_accounts.normalise_import_row(cockpit_row(nickname="Named"))
         self.assertEqual(named["nickname"], "Named")
 
     def test_cn_domain_stays_cn(self):
         row = cockpit_row(domain="copilot.tencent.com",
                           access_token=fake_jwt(issuer="https://copilot.tencent.com"))
-        kwargs = wb_accounts.normalise_import_row(row)
+        kwargs = yk_accounts.normalise_import_row(row)
         self.assertEqual(kwargs["realm"], "cn")
 
     def test_missing_token_is_rejected(self):
         row = cockpit_row()
         row["access_token"] = ""
         with self.assertRaises(ValueError):
-            wb_accounts.normalise_import_row(row)
+            yk_accounts.normalise_import_row(row)
 
 
 class CockpitPoolImportTests(unittest.TestCase):
     def test_bare_snake_case_object_is_accepted(self):
         # #556: the outer container check only knew camelCase, so a single
         # cockpit row was rejected before normalise_import_row could map it.
-        rows, error = wb_accounts._coerce_account_rows(cockpit_row())
+        rows, error = yk_accounts._coerce_account_rows(cockpit_row())
         self.assertEqual(error, "")
         self.assertEqual(len(rows), 1)
-        kwargs = wb_accounts.normalise_import_row(rows[0])
+        kwargs = yk_accounts.normalise_import_row(rows[0])
         self.assertEqual(kwargs["accessToken"], fake_jwt())
 
     def test_bare_camel_case_object_still_accepted(self):
-        rows, error = wb_accounts._coerce_account_rows({"accessToken": fake_jwt()})
+        rows, error = yk_accounts._coerce_account_rows({"accessToken": fake_jwt()})
         self.assertEqual(error, "")
         self.assertEqual(len(rows), 1)
 
     def test_import_rows_adds_cockpit_accounts(self):
         with tempfile.TemporaryDirectory() as directory:
-            pool = wb_accounts.AccountPool(directory)
+            pool = yk_accounts.AccountPool(directory)
             report = pool.import_rows([
                 cockpit_row(uid="uid-a", access_token=fake_jwt("uid-a")),
                 cockpit_row(uid="uid-b", access_token=fake_jwt("uid-b")),
@@ -108,7 +108,7 @@ class CockpitPoolImportTests(unittest.TestCase):
 
     def test_duplicate_is_skipped_without_overwrite(self):
         with tempfile.TemporaryDirectory() as directory:
-            pool = wb_accounts.AccountPool(directory)
+            pool = yk_accounts.AccountPool(directory)
             pool.import_rows([cockpit_row(uid="uid-a",
                                           access_token=fake_jwt("uid-a"))])
             report = pool.import_rows([cockpit_row(uid="uid-a",

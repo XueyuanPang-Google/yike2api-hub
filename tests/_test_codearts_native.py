@@ -16,8 +16,8 @@ from _isolated_dirs import isolated_data_dirs  # noqa: E402
 _TMP = isolated_data_dirs("wb-codearts-native-")
 ACCOUNTS = os.environ["ACCOUNTS_DIR"]
 
-import wb_codearts as C  # noqa: E402
-import wb_codearts_crypto as crypto  # noqa: E402
+import yk_codearts as C  # noqa: E402
+import yk_codearts_crypto as crypto  # noqa: E402
 from _fake_codearts import start_server, stop_server  # noqa: E402
 
 PASS = FAIL = 0
@@ -114,8 +114,8 @@ try:
     with mock.patch.object(C, '_ensure_token') as ensure:
         C._auto_checkin_worker([acct])
         check("task opt-out blocks already queued worker", not ensure.called)
-    import wb_scheduler
-    scheduler = wb_scheduler.Scheduler(type('P', (), {'dir': ACCOUNTS})())
+    import yk_scheduler
+    scheduler = yk_scheduler.Scheduler(type('P', (), {'dir': ACCOUNTS})())
     with mock.patch.object(C, 'load_config', return_value={'enabled': True, 'credits_auto_claim': True}), \
          mock.patch.object(C, 'pool_for', return_value=pool) as lookup, \
          mock.patch.object(C, 'checkin') as claim:
@@ -167,8 +167,8 @@ try:
 
     print("== proxy slots ==")
     import urllib.request
-    import wb_settings
-    slots = wb_settings.set_proxy_slots(ACCOUNTS, [
+    import yk_settings
+    slots = yk_settings.set_proxy_slots(ACCOUNTS, [
         {"id": "slot-1", "name": "one", "url": "http://127.0.0.1:7890",
          "enabled": True},
         {"id": "slot-2", "name": "two", "url": "http://127.0.0.1:7891",
@@ -251,7 +251,7 @@ try:
     acct.proxy_slot = ""
     acct.auth.pop("proxySlot", None)
     acct.auth = C.save_auth(ACCOUNTS, acct.auth)
-    wb_settings.set_proxy_slots(ACCOUNTS, [])
+    yk_settings.set_proxy_slots(ACCOUNTS, [])
     pool.apply_proxy_slots([])
 
     print("== models ==")

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""WorkBuddy proxy - live console viewer.
+"""Yike proxy - live console viewer.
 
-独立的日志查看器：连接到本地 wb_proxy 服务，轮询 /logs 增量并打印到
+独立的日志查看器：连接到本地 yk_proxy 服务，轮询 /logs 增量并打印到
 *本进程自己的* 控制台窗口。关闭本窗口只会关掉这个查看器，服务进程照常运行。
 
 由启动脚本（start-wb-proxy.bat）或面板「显示控制台」按钮拉起。仅依赖标准库。
@@ -12,7 +12,7 @@
                              [--password <panel-password>]
 
     --token 由面板按钮场景传入（服务端内置 token，即使面板密码改过也有效）；
-    未给 token 时用 --password / WB_PANEL_PASSWORD / 默认密码 admin 登录。
+    未给 token 时用 --password / YK_PANEL_PASSWORD / 默认密码 admin 登录。
     任一种 token 失效都会自动重新登录。
 """
 import os
@@ -25,7 +25,7 @@ import urllib.error
 HOST = "127.0.0.1"
 PORT = 8788
 TOKEN = ""
-PASSWORD = os.environ.get("WB_PANEL_PASSWORD") or "admin"
+PASSWORD = os.environ.get("YK_PANEL_PASSWORD") or "admin"
 REFRESH = 1.0
 # 启动脚本会先拉起服务再开本查看器：服务就绪前的连接失败静默等待，
 # 超过该时长仍连不上才退出。
@@ -134,7 +134,7 @@ def main():
             pass
     parse_args(sys.argv)
     print("=" * 60, flush=True)
-    print("  WorkBuddy proxy - live console (port %d)" % PORT)
+    print("  Yike proxy - live console (port %d)" % PORT)
     print("  关闭本窗口【不会】停止服务，仅关闭日志查看。")
     print("  按 Ctrl+C 仅关闭本查看器。")
     print("=" * 60)
@@ -144,7 +144,7 @@ def main():
             print("[viewer] logged in")
         except Exception:
             print("[viewer] 等待面板登录（密码取自 --password / "
-                  "WB_PANEL_PASSWORD，默认 admin）...")
+                  "YK_PANEL_PASSWORD，默认 admin）...")
     since = 0
     fail_streak = 0
     ever_ok = False
@@ -181,7 +181,7 @@ def main():
                     print("[viewer] 无法连接服务（30 秒无响应），查看器退出。")
                 else:
                     print("[viewer] 面板登录失败：如果改过面板密码，请用"
-                          " --password <密码> 或环境变量 WB_PANEL_PASSWORD 重开；"
+                          " --password <密码> 或环境变量 YK_PANEL_PASSWORD 重开；"
                           "也可以直接从面板「运行日志」页查看。")
                 time.sleep(2)
                 return

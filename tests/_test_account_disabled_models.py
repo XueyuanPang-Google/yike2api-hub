@@ -21,7 +21,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_accounts
+import yk_accounts
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -31,7 +31,7 @@ def make_account(uid, disabled=None, token="tok", **extra):
     if disabled is not None:
         data["disabledModels"] = disabled
     data.update(extra)
-    return wb_accounts.Account(data)
+    return yk_accounts.Account(data)
 
 
 class FieldTests(unittest.TestCase):
@@ -54,7 +54,7 @@ class FieldTests(unittest.TestCase):
 
 class NormaliseTests(unittest.TestCase):
     def test_helper(self):
-        f = wb_accounts.normalise_disabled_models
+        f = yk_accounts.normalise_disabled_models
         self.assertEqual(f(["A", "a", " b ", ""]), ["a", "b"])
         self.assertEqual(f(None), [])
         self.assertEqual(f("glm-5.3"), [])
@@ -84,7 +84,7 @@ class ModelDisabledTests(unittest.TestCase):
     def test_disabled_account_is_not_a_candidate_for_that_model(self):
         # 池子侧的实际后果：pick 不把它算作该模型的可选账号
         directory = tempfile.mkdtemp(prefix="deny-pick-")
-        pool = wb_accounts.AccountPool(directory, log=lambda _m: None)
+        pool = yk_accounts.AccountPool(directory, log=lambda _m: None)
         pool.accounts = [make_account("p-a", ["glm-5.3"]), make_account("p-b")]
         self.assertEqual(pool.count_ready("cn", model="glm-5.3"), 1)
         self.assertEqual(pool.count_ready("cn", model="glm-5.2"), 2)
@@ -98,7 +98,7 @@ class ModelDisabledTests(unittest.TestCase):
 class SetDisabledModelsTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.mkdtemp(prefix="deny-set-")
-        self.pool = wb_accounts.AccountPool(self.directory, log=lambda _m: None)
+        self.pool = yk_accounts.AccountPool(self.directory, log=lambda _m: None)
         self.pool.accounts = [make_account("s-a"), make_account("s-b")]
 
     def test_sets_and_clears(self):
@@ -118,7 +118,7 @@ class SetDisabledModelsTests(unittest.TestCase):
 
     def test_change_reaches_the_disk(self):
         self.pool.set_disabled_models("s-b", ["glm-5.3"])
-        pool2 = wb_accounts.AccountPool(self.directory, log=lambda _m: None)
+        pool2 = yk_accounts.AccountPool(self.directory, log=lambda _m: None)
         self.assertEqual({a.uid: a for a in pool2.load()}["s-b"].disabled_models,
                          ["glm-5.3"])
 

@@ -1,8 +1,8 @@
 # wrt/ — OpenWrt 打包配方
 
-这里放 WorkBuddy2API-Hub 的 OpenWrt 安装包配方。配方本身来自
-[#190](https://github.com/ardeyouxipianyi/workbuddy2api-hub/issues/190) 引用的
-`aodianjun/workbuddy2api-hub/wrt/`，逐项审计后并入本仓库，**只保留打包与运行
+这里放 Yike2API-Hub 的 OpenWrt 安装包配方。配方本身来自
+[#190](https://github.com/ardeyouxipianyi/yike2api-hub/issues/190) 引用的
+`aodianjun/yike2api-hub/wrt/`，逐项审计后并入本仓库，**只保留打包与运行
 需要的东西**（审计结论见文末）。
 
 ## 内容
@@ -13,24 +13,24 @@ wrt/
 └── openwrt/
     ├── build-ipk.sh               # 打包 .ipk（opkg 系，OpenWrt <= 24.10），不需要 SDK
     ├── build-apk.sh               # 打包 .apk（apk-tools 3，OpenWrt 25.x），需要 OpenWrt SDK
-    └── workbuddy2api/
+    └── yike2api/
         ├── Makefile               # 包定义（PKG_VERSION / PKG_RELEASE / 依赖 / postinst ...）
         └── files/                 # init.d、uci 配置、面板缓存预热脚本
 ```
 
-默认两种包的内容一致：`wb_*.py` + `dashboard.html`（纯 Python 标准库）+
-`/etc/init.d/workbuddy2api` + `/etc/config/workbuddy2api` +
-`/usr/bin/workbuddy2api-warm`，不包含任何 CPU 架构相关文件，行为与此前相同。
+默认两种包的内容一致：`yk_*.py` + `dashboard.html`（纯 Python 标准库）+
+`/etc/init.d/yike2api` + `/etc/config/yike2api` +
+`/usr/bin/yike2api-warm`，不包含任何 CPU 架构相关文件，行为与此前相同。
 显式加 `--with-bridge` 或 `--bridge-bin` 后，包内才额外出现三个 Go/uTLS
 二进制：
 
 ```
-/usr/lib/workbuddy2api/bin/wb-tls-bridge-linux-amd64
-/usr/lib/workbuddy2api/bin/wb-tls-bridge-linux-arm64
-/usr/lib/workbuddy2api/bin/wb-tls-bridge-linux-arm
+/usr/lib/yike2api/bin/wb-tls-bridge-linux-amd64
+/usr/lib/yike2api/bin/wb-tls-bridge-linux-arm64
+/usr/lib/yike2api/bin/wb-tls-bridge-linux-arm
 ```
 
-含桥包同时安装以下许可证到 `/usr/share/licenses/workbuddy2api/`：
+含桥包同时安装以下许可证到 `/usr/share/licenses/yike2api/`：
 
 ```
 brotli.txt
@@ -46,8 +46,8 @@ wb-tls-bridge-README.md    # 原项目 MIT 许可及版权声明
 
 | 产物 | 适用系统 | 安装方式 |
 | --- | --- | --- |
-| `workbuddy2api_<版本>-<发布号>_all.ipk` | opkg 系（OpenWrt 24.10 及更早） | `opkg install <文件>` |
-| `workbuddy2api-<版本>-r<发布号>.apk` | apk-tools 3（OpenWrt 25.x） | `apk add --allow-untrusted <文件>`（未签名时） |
+| `yike2api_<版本>-<发布号>_all.ipk` | opkg 系（OpenWrt 24.10 及更早） | `opkg install <文件>` |
+| `yike2api-<版本>-r<发布号>.apk` | apk-tools 3（OpenWrt 25.x） | `apk add --allow-untrusted <文件>`（未签名时） |
 
 文件名不带 `bridge` 标记；带桥构建会覆盖同名的无桥产物，CI 一次只应选择
 其中一种构建。两种格式的产物分别写到 `wrt/ipk/` 与 `wrt/apk/`。
@@ -84,18 +84,18 @@ option tls_mode 'auto'
 只有需要强制要求桥时才使用 `node`：
 
 ```sh
-uci set workbuddy2api.main.tls_mode='node'
-uci commit workbuddy2api
-/etc/init.d/workbuddy2api restart
-logread -e workbuddy2api     # 看是否告警回退
+uci set yike2api.main.tls_mode='node'
+uci commit yike2api
+/etc/init.d/yike2api restart
+logread -e yike2api     # 看是否告警回退
 ```
 
 如果确实要恢复旧版 Python/OpenSSL 行为：
 
 ```sh
-uci set workbuddy2api.main.tls_mode='python'
-uci commit workbuddy2api
-/etc/init.d/workbuddy2api restart
+uci set yike2api.main.tls_mode='python'
+uci commit yike2api
+/etc/init.d/yike2api restart
 ```
 
 旧配置没有 `tls_mode` 时，init 会把未启用旧 `tls_bridge` 的安装迁移为
@@ -157,23 +157,23 @@ sh wrt/openwrt/build-apk.sh <SDK 目录> "$PWD" --bridge-bin "$PWD/wrt/bridge"
 
 ## 升级版本
 
-只改一处：`wrt/openwrt/workbuddy2api/Makefile` 的 `PKG_VERSION`（需要时
-`PKG_RELEASE`）。两个脚本都会把源码 `wb_proxy.py` 的 `server_version` 与
+只改一处：`wrt/openwrt/yike2api/Makefile` 的 `PKG_VERSION`（需要时
+`PKG_RELEASE`）。两个脚本都会把源码 `yk_proxy.py` 的 `server_version` 与
 `PKG_VERSION` 比对，`release.yml` 的 version job 还会把 tag 一起比对，
 三者任一不一致就拒绝出包——宁可不发，也不发一个版本号对不上的包。
 
 ## 数据目录与持久化
 
-- 程序文件在 `/usr/lib/workbuddy2api`，升级时整体替换；
-- 账号凭据与用量在 `/etc/workbuddy2api/`（`postinst` 会把它加进
+- 程序文件在 `/usr/lib/yike2api`，升级时整体替换；
+- 账号凭据与用量在 `/etc/yike2api/`（`postinst` 会把它加进
   `/etc/sysupgrade.conf`，系统升级不丢）；
-- 配置在 `/etc/config/workbuddy2api`（`conffiles`，权限 600）；
-- 首次安装不自动启用服务：`uci set workbuddy2api.main.panel_password='...'`、
+- 配置在 `/etc/config/yike2api`（`conffiles`，权限 600）；
+- 首次安装不自动启用服务：`uci set yike2api.main.panel_password='...'`、
   `uci commit`，再 `enable` + `start`。
 
-`postinst` 只装一条 cron：`workbuddy2api-warm` 每 2 分钟预热面板的统计缓存
+`postinst` 只装一条 cron：`yike2api-warm` 每 2 分钟预热面板的统计缓存
 （`uci main.warm=0` 可关），服务每次启动后也会在后台先预热一轮。init.d 把
-`WB_STATS_TTL` 默认调到 900 秒，配合预热器让面板点开即出数；这两个默认值是
+`YK_STATS_TTL` 默认调到 900 秒，配合预热器让面板点开即出数；这两个默认值是
 配套的，改一个要一起看。
 
 ## 审计结论（相对 #190 的参考配方）
@@ -183,12 +183,12 @@ sh wrt/openwrt/build-apk.sh <SDK 目录> "$PWD" --bridge-bin "$PWD/wrt/bridge"
 
 去掉：
 
-- **`files/usr/bin/workbuddy2api-update` 及其 cron / `auto_update` 选项**：那是
+- **`files/usr/bin/yike2api-update` 及其 cron / `auto_update` 选项**：那是
   fork 自带的 GitHub 自更新器，属于 #190 里的 fork 专属自动化，本 issue 明确
   不引入；OpenWrt 安装本来就走包管理器升级（#29 也把包管理器安装排除在自更新
-  之外）。去掉后 `postrm` 只清 `workbuddy2api-warm`。
+  之外）。去掉后 `postrm` 只清 `yike2api-warm`。
 - **`wrt/ci/activate-workflows.py` 与 `wrt-sync-upstream.yml`**：fork 用来把
   工作流塞进 `.github/workflows/` 和每天 merge 上游的机制，与本仓库无关。
 - **`PIN_SHA` / `PIN_VER` 钉死上游 commit**：配方进入上游仓库后，"从 GitHub 拉
-  另一个 commit 的上游源码"没有意义，版本改为直接取自当前检出的 `wb_proxy.py`。
+  另一个 commit 的上游源码"没有意义，版本改为直接取自当前检出的 `yk_proxy.py`。
 - `PKG_MAINTAINER` 由 `aodianjun` 改回仓库维护者。

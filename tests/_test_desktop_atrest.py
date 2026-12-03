@@ -4,7 +4,7 @@
 
 keyblob 相关用例直接给模块喂内容（不落盘），所以整个套件不写任何文件；
 内存回收那一组会临时拉起一个 python 进程当靶子，把密钥放进它的内存里再找回来
-——不需要装/登录 WorkBuddy 客户端，Windows 之外自动跳过。
+——不需要装/登录 Yike 客户端，Windows 之外自动跳过。
 """
 import base64
 import hashlib
@@ -21,7 +21,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import wb_atrest as A  # noqa: E402
+import yk_atrest as A  # noqa: E402
 import _lifecycle as life  # noqa: E402  (shared stop for the target process)
 
 #: 靶子进程：密钥放在模块全局（等价于客户端把它留在常驻内存里），再分配一大块
@@ -181,7 +181,7 @@ class KeyblobTests(unittest.TestCase):
 
     def test_keyblob_path_is_confined(self):
         """配置目录可以来自环境变量，但文件名只能是 keyblob、且必须就在该目录下。"""
-        with mock.patch.dict(os.environ, {"WORKBUDDY_CONFIG_DIR": os.path.abspath(os.sep)}):
+        with mock.patch.dict(os.environ, {"YIKE_CONFIG_DIR": os.path.abspath(os.sep)}):
             path = A.keyblob_path()
         self.assertEqual(os.path.basename(path), "keyblob")
         self.assertEqual(os.path.dirname(path), os.path.realpath(os.path.abspath(os.sep)))
@@ -253,10 +253,10 @@ class AdoptKeyTests(unittest.TestCase):
 
 
 class ConfigDirProbeTests(unittest.TestCase):
-    """config_dir 在 ~/.workbuddy-ai 与 ~/.workbuddy 之间按 keyblob 存在性探测。
+    """config_dir 在 ~/.yike-ai 与 ~/.yike 之间按 keyblob 存在性探测。
 
-    国际版客户端把 keyblob 放 ~/.workbuddy-ai（与 wb_proxy 读产品模型目录的
-    口径一致），老布局 ~/.workbuddy 继续兜底；环境变量永远最高优先。
+    国际版客户端把 keyblob 放 ~/.yike-ai（与 yk_proxy 读产品模型目录的
+    口径一致），老布局 ~/.yike 继续兜底；环境变量永远最高优先。
     """
 
     def setUp(self):
@@ -279,31 +279,31 @@ class ConfigDirProbeTests(unittest.TestCase):
             fh.write(json.dumps(make_keyblob(b64_32())[2]))
 
     def test_probe_finds_ai_layout(self):
-        self._put_keyblob(".workbuddy-ai")
-        with self._with_env(WORKBUDDY_CONFIG_DIR="", CODEBUDDY_CONFIG_DIR=""):
-            self.assertEqual(A.config_dir(), os.path.realpath(os.path.join(self.home, ".workbuddy-ai")))
+        self._put_keyblob(".yike-ai")
+        with self._with_env(YIKE_CONFIG_DIR="", CODEBUDDY_CONFIG_DIR=""):
+            self.assertEqual(A.config_dir(), os.path.realpath(os.path.join(self.home, ".yike-ai")))
 
     def test_probe_falls_back_to_legacy_layout(self):
-        self._put_keyblob(".workbuddy")
-        with self._with_env(WORKBUDDY_CONFIG_DIR="", CODEBUDDY_CONFIG_DIR=""):
-            self.assertEqual(A.config_dir(), os.path.realpath(os.path.join(self.home, ".workbuddy")))
+        self._put_keyblob(".yike")
+        with self._with_env(YIKE_CONFIG_DIR="", CODEBUDDY_CONFIG_DIR=""):
+            self.assertEqual(A.config_dir(), os.path.realpath(os.path.join(self.home, ".yike")))
 
     def test_probe_order_ai_first(self):
-        self._put_keyblob(".workbuddy-ai")
-        self._put_keyblob(".workbuddy")
-        with self._with_env(WORKBUDDY_CONFIG_DIR="", CODEBUDDY_CONFIG_DIR=""):
-            self.assertEqual(A.config_dir(), os.path.realpath(os.path.join(self.home, ".workbuddy-ai")))
+        self._put_keyblob(".yike-ai")
+        self._put_keyblob(".yike")
+        with self._with_env(YIKE_CONFIG_DIR="", CODEBUDDY_CONFIG_DIR=""):
+            self.assertEqual(A.config_dir(), os.path.realpath(os.path.join(self.home, ".yike-ai")))
 
     def test_neither_dir_returns_first_candidate(self):
         """两个目录都不存在时回落到第一个候选，让 load_keyblob 报常规错误。"""
-        with self._with_env(WORKBUDDY_CONFIG_DIR="", CODEBUDDY_CONFIG_DIR=""):
+        with self._with_env(YIKE_CONFIG_DIR="", CODEBUDDY_CONFIG_DIR=""):
             self.assertEqual(A.config_dir(),
                              os.path.realpath(os.path.join(self.home, A.CONFIG_DIR_CANDIDATES[0])))
 
     def test_env_var_beats_probe(self):
-        self._put_keyblob(".workbuddy-ai")
+        self._put_keyblob(".yike-ai")
         portable = os.path.join(self.home, "portable")
-        with mock.patch.dict(os.environ, {"WORKBUDDY_CONFIG_DIR": portable}):
+        with mock.patch.dict(os.environ, {"YIKE_CONFIG_DIR": portable}):
             self.assertEqual(A.config_dir(), os.path.realpath(portable))
 
 
@@ -315,23 +315,23 @@ class MainPidElectionTests(unittest.TestCase):
         return mock.patch.object(A, "_list_procs", lambda: rows)
 
     def test_elects_main_by_parentage(self):
-        rows = [(100, 4, "WorkBuddyAI.exe"), (101, 100, "WorkBuddyAI.exe"), (102, 101, "WorkBuddyAI.exe")]
+        rows = [(100, 4, "YikeAI.exe"), (101, 100, "YikeAI.exe"), (102, 101, "YikeAI.exe")]
         with self._procs(rows):
             self.assertEqual(A._main_pids(), [100])
 
     def test_accepts_legacy_exe_name(self):
-        rows = [(200, 4, "workbuddy.exe"), (201, 200, "workbuddy.exe")]
+        rows = [(200, 4, "yike.exe"), (201, 200, "yike.exe")]
         with self._procs(rows):
             self.assertEqual(A._main_pids(), [200])
 
     def test_mixed_install_elects_each_family(self):
-        rows = [(100, 4, "WorkBuddyAI.exe"), (101, 100, "WorkBuddyAI.exe"),
-                (200, 4, "workbuddy.exe"), (201, 200, "workbuddy.exe")]
+        rows = [(100, 4, "YikeAI.exe"), (101, 100, "YikeAI.exe"),
+                (200, 4, "yike.exe"), (201, 200, "yike.exe")]
         with self._procs(rows):
             self.assertEqual(sorted(A._main_pids()), [100, 200])
 
     def test_case_insensitive_match(self):
-        rows = [(100, 4, "WORKBUDDYAI.EXE")]
+        rows = [(100, 4, "YIKEAI.EXE")]
         with self._procs(rows):
             self.assertEqual(A._main_pids(), [100])
 
@@ -340,8 +340,8 @@ class MainPidElectionTests(unittest.TestCase):
             with self.assertRaises(A.AtRestError) as ctx:
                 A._main_pids()
         message = str(ctx.exception)
-        self.assertIn("workbuddy.exe", message)
-        self.assertIn("workbuddyai.exe", message)
+        self.assertIn("yike.exe", message)
+        self.assertIn("yikeai.exe", message)
 
 
 class PathTests(unittest.TestCase):

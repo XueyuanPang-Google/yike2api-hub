@@ -38,14 +38,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 
-# 导入 wb_proxy 前先把可写目录指到临时区：模块级虽不落盘，但保持一致，避免任何
+# 导入 yk_proxy 前先把可写目录指到临时区：模块级虽不落盘，但保持一致，避免任何
 # 意外路径写进仓库（与 _test_anthropic_http.py 同一套做法）。
 _WORK = tempfile.mkdtemp(prefix="http-limits-")
-os.environ.setdefault("WB_PROXY_USAGE_DIR", os.path.join(_WORK, "usage"))
+os.environ.setdefault("YK_PROXY_USAGE_DIR", os.path.join(_WORK, "usage"))
 os.environ.setdefault("HOME", _WORK)
 os.environ.setdefault("USERPROFILE", _WORK)
 
-import wb_proxy as P  # noqa: E402  (needs sys.path/env set above)
+import yk_proxy as P  # noqa: E402  (needs sys.path/env set above)
 
 
 class CountingReader(object):
@@ -186,7 +186,7 @@ class BacklogTests(unittest.TestCase):
         ThreadingHTTPServer。源码文本断言与 _test_release_engineering.py 的
         做法一致（那类接线没有便宜的运行期入口）。
         """
-        with open(os.path.join(ROOT, "wb_proxy.py"), encoding="utf-8") as fh:
+        with open(os.path.join(ROOT, "yk_proxy.py"), encoding="utf-8") as fh:
             src = fh.read()
         self.assertIn("server = GatewayServer((args.host, args.port), Handler)",
                       src,
@@ -207,7 +207,7 @@ class PayloadCapTests(unittest.TestCase):
         handler = make_handler({"Content-Length": str(2 * 1024 * 1024)})
         calls = []
         handler._error = lambda *args: calls.append(args)
-        with mock.patch.object(P.wb_settings, "max_payload_mb", return_value=1):
+        with mock.patch.object(P.yk_settings, "max_payload_mb", return_value=1):
             self.assertIsNone(handler._payload_or_error())
         self.assertEqual(calls[0][0], 413)
         self.assertIn(str(1024 * 1024), calls[0][1])
@@ -228,7 +228,7 @@ class PayloadCapTests(unittest.TestCase):
         handler._error = lambda code, message, err_type="server_error": (
             handler._discard_body(), calls.append((code, message, err_type)))
         handler._drain_rejected_body = lambda length=0, budget_seconds=2.0: None
-        with mock.patch.object(P.wb_settings, "max_payload_mb", return_value=1):
+        with mock.patch.object(P.yk_settings, "max_payload_mb", return_value=1):
             self.assertIsNone(handler._payload_or_error())
         self.assertEqual(calls[0][0], 413)
         self.assertEqual(reader.bytes_read, 0)
@@ -237,7 +237,7 @@ class PayloadCapTests(unittest.TestCase):
     def test_increased_limit_allows_a_previously_rejected_json_body(self):
         body = b'{"text":"' + b'x' * (1024 * 1024) + b'"}'
         handler = make_handler({"Content-Length": str(len(body))}, CountingReader(body))
-        with mock.patch.object(P.wb_settings, "max_payload_mb", return_value=2):
+        with mock.patch.object(P.yk_settings, "max_payload_mb", return_value=2):
             self.assertEqual(len(handler._payload_or_error()["text"]), 1024 * 1024)
 
     def test_chunk_exceeding_limit_is_not_drained(self):
@@ -245,7 +245,7 @@ class PayloadCapTests(unittest.TestCase):
         handler = make_handler({"Transfer-Encoding": "chunked"}, rfile=reader)
         calls = []
         handler._error = lambda *args: calls.append(args)
-        with mock.patch.object(P.wb_settings, "max_payload_mb", return_value=1):
+        with mock.patch.object(P.yk_settings, "max_payload_mb", return_value=1):
             self.assertIsNone(handler._payload_or_error())
         self.assertEqual(calls[0][0], 413)
         self.assertEqual(reader.read_calls, 0)
@@ -279,13 +279,13 @@ class PayloadCapTests(unittest.TestCase):
     def test_panel_limit_rejects_invalid_values(self):
         for value in (0, 257, True, 1.5, '16'):
             with self.subTest(value=value), self.assertRaises(ValueError):
-                P.wb_settings.set_max_payload_mb(_WORK, value)
+                P.yk_settings.set_max_payload_mb(_WORK, value)
 
     def test_panel_limit_round_trip(self):
         with tempfile.TemporaryDirectory() as directory:
-            self.assertIsNone(P.wb_settings.max_payload_mb(directory))
-            P.wb_settings.set_max_payload_mb(directory, 64)
-            self.assertEqual(P.wb_settings.max_payload_mb(directory), 64)
+            self.assertIsNone(P.yk_settings.max_payload_mb(directory))
+            P.yk_settings.set_max_payload_mb(directory, 64)
+            self.assertEqual(P.yk_settings.max_payload_mb(directory), 64)
 
     def test_an_over_limit_body_is_never_read(self):
         """行为级：Content-Length 超限在解析前就被拒，rfile 一个字节没动。
@@ -371,11 +371,11 @@ class PayloadCapTests(unittest.TestCase):
             env = dict(os.environ)
             env.update({
                 "ACCOUNTS_DIR": store,
-                "WB_PROXY_USAGE_DIR": os.path.join(work, "usage"),
-                "WB_MAX_PAYLOAD_BYTES": str(1024 * 1024),
+                "YK_PROXY_USAGE_DIR": os.path.join(work, "usage"),
+                "YK_MAX_PAYLOAD_BYTES": str(1024 * 1024),
             })
             server = subprocess.Popen(
-                [sys.executable, os.path.join(ROOT, "wb_proxy.py"),
+                [sys.executable, os.path.join(ROOT, "yk_proxy.py"),
                  "--port", str(port), "--host", "127.0.0.1",
                  "--accounts-dir", store],
                 cwd=ROOT, env=env,
@@ -439,16 +439,16 @@ class PayloadCapTests(unittest.TestCase):
         self.assertEqual(reader.bytes_read, len(body))
 
     def test_the_env_override_still_raises_the_cap(self):
-        """WB_MAX_PAYLOAD_BYTES 仍是逃生口：注释里的权衡必须真的成立。
+        """YK_MAX_PAYLOAD_BYTES 仍是逃生口：注释里的权衡必须真的成立。
 
         模块常量在导入时求值，所以只能起子进程换环境变量验证。
         """
         env = dict(os.environ)
-        env["WB_MAX_PAYLOAD_BYTES"] = str(32 * 1024 * 1024)
+        env["YK_MAX_PAYLOAD_BYTES"] = str(32 * 1024 * 1024)
         env["PYTHONPATH"] = ROOT
         done = subprocess.run(
             [sys.executable, "-c",
-             "import wb_proxy; print(wb_proxy.MAX_PAYLOAD_BYTES)"],
+             "import yk_proxy; print(yk_proxy.MAX_PAYLOAD_BYTES)"],
             cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
         self.assertEqual(done.returncode, 0, done.stderr[-2000:])
         self.assertEqual(done.stdout.strip(), str(32 * 1024 * 1024))

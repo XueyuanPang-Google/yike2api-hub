@@ -21,8 +21,8 @@ import urllib.error
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_proxy as P
-import wb_accounts
+import yk_proxy as P
+import yk_accounts
 
 
 SYSTEM_TEXT = ("You are Claude Code, Anthropic's official CLI tool for Claude.\n"
@@ -54,19 +54,19 @@ def make_exc(body, encoding="identity", status=400, detail=DETAIL):
         "https://upstream.invalid/v1/chat/completions?token=query-secret",
         status, "Bad Request", {"x-request-id": "resp-123"}, io.BytesIO(b""))
     raw = json.dumps(body, ensure_ascii=False).encode("utf-8")
-    exc.wb_outbound_body = gzip.compress(raw) if encoding == "gzip" else raw
-    exc.wb_outbound_encoding = encoding
-    exc.wb_outbound_headers = {
+    exc.yk_outbound_body = gzip.compress(raw) if encoding == "gzip" else raw
+    exc.yk_outbound_encoding = encoding
+    exc.yk_outbound_headers = {
         "Authorization": "Bearer upstream-secret",
         "X-Api-Key": "api-secret",
         "User-Agent": "claude-cli/2.1.0",
         "x-stainless-os": "Windows",
         "X-Conversation-ID": "conv-abcdef",
     }
-    exc.wb_outbound_url = ("https://upstream.invalid/v1/chat/completions"
+    exc.yk_outbound_url = ("https://upstream.invalid/v1/chat/completions"
                            "?token=query-secret")
-    exc.wb_outbound_product = "cli"
-    exc.wb_outbound_realm = "intl"
+    exc.yk_outbound_product = "cli"
+    exc.yk_outbound_realm = "intl"
     exc.account_uid = "abcdef1234567890"
     exc.proxy_slot = "slot-1"
     exc.proxy_exit = "127.0.0.1:7890"
@@ -77,16 +77,16 @@ class Dump11128Tests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self._old_usage = P.USAGE_DIR
-        self._old_env = os.environ.get("WB_DUMP_11_128")
+        self._old_env = os.environ.get("YK_DUMP_11_128")
         P.USAGE_DIR = self.tmp.name
         P._DUMP_11_128_SEEN.clear()
 
     def tearDown(self):
         P.USAGE_DIR = self._old_usage
         if self._old_env is None:
-            os.environ.pop("WB_DUMP_11_128", None)
+            os.environ.pop("YK_DUMP_11_128", None)
         else:
-            os.environ["WB_DUMP_11_128"] = self._old_env
+            os.environ["YK_DUMP_11_128"] = self._old_env
         P._DUMP_11_128_SEEN.clear()
         self.tmp.cleanup()
 
@@ -105,19 +105,19 @@ class Dump11128Tests(unittest.TestCase):
         return sorted(os.listdir(path)) if os.path.isdir(path) else []
 
     def test_disabled_writes_nothing(self):
-        os.environ.pop("WB_DUMP_11_128", None)
+        os.environ.pop("YK_DUMP_11_128", None)
         self.assertEqual(self._call(make_exc(make_body())), "")
         self.assertEqual(self._files(), [])
 
     def test_only_channel_rejection_is_dumped(self):
-        os.environ["WB_DUMP_11_128"] = "1"
+        os.environ["YK_DUMP_11_128"] = "1"
         other = json.dumps({"code": "11140", "msg": "account restricted"})
         self.assertEqual(self._call(make_exc(make_body()), detail=other), "")
         self.assertEqual(self._call(make_exc(make_body(), status=500)), "")
         self.assertEqual(self._files(), [])
 
     def test_summary_redacts_and_keeps_prompt_text_out(self):
-        os.environ["WB_DUMP_11_128"] = "1"
+        os.environ["YK_DUMP_11_128"] = "1"
         path = self._call(make_exc(make_body()))
         self.assertTrue(path)
         names = self._files()
@@ -149,7 +149,7 @@ class Dump11128Tests(unittest.TestCase):
                              for name in names))
 
     def test_full_mode_writes_exact_decompressed_body(self):
-        os.environ["WB_DUMP_11_128"] = "full"
+        os.environ["YK_DUMP_11_128"] = "full"
         body = make_body()
         path = self._call(make_exc(body, encoding="gzip"))
         self.assertTrue(path)
@@ -165,7 +165,7 @@ class Dump11128Tests(unittest.TestCase):
         self.assertIn(b"TOPSECRET-PROMPT", dumped)
 
     def test_same_body_is_dumped_once(self):
-        os.environ["WB_DUMP_11_128"] = "1"
+        os.environ["YK_DUMP_11_128"] = "1"
         self.assertTrue(self._call(make_exc(make_body())))
         self.assertEqual(self._call(make_exc(make_body())), "")
         self.assertEqual(len(self._files()), 1)
@@ -184,7 +184,7 @@ class OpenUpstreamAttachTests(unittest.TestCase):
     class Pool(object):
         def __init__(self, accounts):
             self.accounts = accounts
-            self.affinity = wb_accounts.SessionAffinity()
+            self.affinity = yk_accounts.SessionAffinity()
 
         def count_ready(self, realm, model=None):
             return sum(1 for account in self.accounts
@@ -204,20 +204,20 @@ class OpenUpstreamAttachTests(unittest.TestCase):
 
     def setUp(self):
         self._old_pool = P.POOL
-        self._old_urlopen = wb_accounts.urlopen
-        self._old_env = os.environ.get("WB_DUMP_11_128")
-        os.environ["WB_DUMP_11_128"] = "1"
+        self._old_urlopen = yk_accounts.urlopen
+        self._old_env = os.environ.get("YK_DUMP_11_128")
+        os.environ["YK_DUMP_11_128"] = "1"
 
     def tearDown(self):
         P.POOL = self._old_pool
-        wb_accounts.urlopen = self._old_urlopen
+        yk_accounts.urlopen = self._old_urlopen
         if self._old_env is None:
-            os.environ.pop("WB_DUMP_11_128", None)
+            os.environ.pop("YK_DUMP_11_128", None)
         else:
-            os.environ["WB_DUMP_11_128"] = self._old_env
+            os.environ["YK_DUMP_11_128"] = self._old_env
 
     def test_http_error_carries_final_outbound_body(self):
-        account = wb_accounts.Account({
+        account = yk_accounts.Account({
             "uid": "dump-attach-1", "accessToken": "t-attach",
             "realm": "intl",
         })
@@ -228,23 +228,23 @@ class OpenUpstreamAttachTests(unittest.TestCase):
             raise urllib.error.HTTPError(
                 req.full_url, 400, "Bad Request", {}, io.BytesIO(detail.encode()))
 
-        wb_accounts.urlopen = reject
+        yk_accounts.urlopen = reject
         with self.assertRaises(urllib.error.HTTPError) as ctx:
             P.open_upstream({
                 "model": "deepseek-v4.1-flash",
                 "messages": [{"role": "user", "content": "attach-me"}],
             }, target_realm="intl")
         exc = ctx.exception
-        self.assertTrue(exc.wb_outbound_body)
-        self.assertEqual(exc.wb_outbound_encoding, "identity")
-        self.assertIn("Authorization", exc.wb_outbound_headers)
-        self.assertTrue(exc.wb_outbound_url.endswith("/chat/completions"))
-        self.assertEqual(exc.wb_outbound_product, "workbuddy")
-        self.assertEqual(exc.wb_outbound_realm, "intl")
+        self.assertTrue(exc.yk_outbound_body)
+        self.assertEqual(exc.yk_outbound_encoding, "identity")
+        self.assertIn("Authorization", exc.yk_outbound_headers)
+        self.assertTrue(exc.yk_outbound_url.endswith("/chat/completions"))
+        self.assertEqual(exc.yk_outbound_product, "yike")
+        self.assertEqual(exc.yk_outbound_realm, "intl")
         exc.close()
 
     def test_cli_identity_keeps_gzip_body(self):
-        account = wb_accounts.Account({
+        account = yk_accounts.Account({
             "uid": "dump-attach-cli", "accessToken": "t-attach-cli",
             "realm": "intl", "product": "cli",
         })
@@ -255,15 +255,15 @@ class OpenUpstreamAttachTests(unittest.TestCase):
             raise urllib.error.HTTPError(
                 req.full_url, 400, "Bad Request", {}, io.BytesIO(detail.encode()))
 
-        wb_accounts.urlopen = reject
+        yk_accounts.urlopen = reject
         with self.assertRaises(urllib.error.HTTPError) as ctx:
             P.open_upstream({
                 "model": "deepseek-v4.1-flash",
                 "messages": [{"role": "user", "content": "attach-cli"}],
             }, target_realm="intl")
         exc = ctx.exception
-        self.assertEqual(exc.wb_outbound_encoding, "gzip")
-        self.assertIn(b"deepseek-v4.1-flash", gzip.decompress(exc.wb_outbound_body))
+        self.assertEqual(exc.yk_outbound_encoding, "gzip")
+        self.assertIn(b"deepseek-v4.1-flash", gzip.decompress(exc.yk_outbound_body))
         exc.close()
 
 

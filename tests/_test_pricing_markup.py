@@ -17,7 +17,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-import wb_pricing
+import yk_pricing
 
 DOC = {
     "meta": {"usd_cny": 7.1},
@@ -34,10 +34,10 @@ ROW = {"model": "m", "prompt_tokens": 1000000, "cached_tokens": 0,
 class PricingMarkupTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.mkdtemp(prefix="wb-pricing-markup-")
-        wb_pricing.set_data_dir(self.directory)
+        yk_pricing.set_data_dir(self.directory)
 
     def tearDown(self):
-        wb_pricing.set_data_dir(None)
+        yk_pricing.set_data_dir(None)
         shutil.rmtree(self.directory, ignore_errors=True)
 
     def write(self, payload):
@@ -46,31 +46,31 @@ class PricingMarkupTests(unittest.TestCase):
             json.dump(payload, fh)
 
     def test_without_a_file_the_estimate_is_unchanged(self):
-        self.assertEqual(wb_pricing.markup_for("m"), 1.0)
-        cost = wb_pricing.compute_row(ROW, pricing=DOC)
+        self.assertEqual(yk_pricing.markup_for("m"), 1.0)
+        cost = yk_pricing.compute_row(ROW, pricing=DOC)
         self.assertAlmostEqual(cost["cny"], 3.0 * 7.1, places=6)
 
     def test_a_factor_scales_the_estimate(self):
         self.write({"m": 2.5})
-        self.assertEqual(wb_pricing.markup_for("m"), 2.5)
-        cost = wb_pricing.compute_row(ROW, pricing=DOC)
+        self.assertEqual(yk_pricing.markup_for("m"), 2.5)
+        cost = yk_pricing.compute_row(ROW, pricing=DOC)
         self.assertAlmostEqual(cost["cny"], 3.0 * 7.1 * 2.5, places=6)
 
     def test_an_unknown_model_keeps_the_default(self):
         self.write({"m": 2.5})
-        self.assertEqual(wb_pricing.markup_for("other"), 1.0)
+        self.assertEqual(yk_pricing.markup_for("other"), 1.0)
 
     def test_invalid_values_are_ignored(self):
         self.write({"m": "not a number", "n": -2, "o": 0})
-        self.assertEqual(wb_pricing.markup_for("m"), 1.0)
-        self.assertEqual(wb_pricing.markup_for("n"), 1.0)
-        self.assertEqual(wb_pricing.markup_for("o"), 1.0)
+        self.assertEqual(yk_pricing.markup_for("m"), 1.0)
+        self.assertEqual(yk_pricing.markup_for("n"), 1.0)
+        self.assertEqual(yk_pricing.markup_for("o"), 1.0)
 
     def test_a_corrupt_file_falls_back_to_one(self):
         with open(os.path.join(self.directory, "pricing-markup.json"),
                   "w", encoding="utf-8") as fh:
             fh.write("{not json")
-        self.assertEqual(wb_pricing.markup_for("m"), 1.0)
+        self.assertEqual(yk_pricing.markup_for("m"), 1.0)
 
 
 if __name__ == "__main__":

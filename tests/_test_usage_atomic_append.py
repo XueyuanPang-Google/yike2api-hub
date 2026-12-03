@@ -23,7 +23,7 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-import wb_usage_io
+import yk_usage_io
 
 PASS = FAIL = 0
 
@@ -31,12 +31,12 @@ PASS = FAIL = 0
 CHILD = r'''
 import json, os, sys
 sys.path.insert(0, %r)
-import wb_usage_io
+import yk_usage_io
 path, worker, count = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 for index in range(count):
     row = {"worker": worker, "index": index, "at": 1700000000 + index,
            "padding": "x" * 200, "iso": "2026-11-01T00:00:00+0800"}
-    wb_usage_io.append_line(path, json.dumps(row, ensure_ascii=False))
+    yk_usage_io.append_line(path, json.dumps(row, ensure_ascii=False))
 ''' % (ROOT,)
 
 
@@ -97,7 +97,7 @@ def main():
 
         def worker(index):
             for i in range(per_thread):
-                wb_usage_io.append_line(
+                yk_usage_io.append_line(
                     path, json.dumps({"w": index, "i": i, "padding": "x" * 200}))
 
         import threading
@@ -124,8 +124,8 @@ def main():
     # 单进程：一行里带换行也要落成一个物理行
     with tempfile.TemporaryDirectory() as tmp:
         path = os.path.join(tmp, "one.jsonl")
-        wb_usage_io.append_line(path, '{"a": 1}\n')
-        wb_usage_io.append_line(path, '{"a": 2}')
+        yk_usage_io.append_line(path, '{"a": 1}\n')
+        yk_usage_io.append_line(path, '{"a": 2}')
         with open(path, encoding="utf-8") as handle:
             rows = [json.loads(line) for line in handle if line.strip()]
         check("trailing newline in input is not duplicated", len(rows) == 2, len(rows))
@@ -133,12 +133,12 @@ def main():
 
     # 写不进去时必须走 error_hook，且不抛异常（账本失败不该拖垮请求）
     seen_errors = []
-    written = wb_usage_io.append_line(os.path.join(tempfile.gettempdir(),
+    written = yk_usage_io.append_line(os.path.join(tempfile.gettempdir(),
                                                    "wb-usage-io-test",
                                                    "sub", "x.jsonl"),
                                       '{"ok": 1}')
     check("creates missing directories", written > 0, written)
-    written = wb_usage_io.append_line("\0invalid\0path/usage.jsonl", '{"ok": 1}',
+    written = yk_usage_io.append_line("\0invalid\0path/usage.jsonl", '{"ok": 1}',
                                       error_hook=seen_errors.append)
     check("failure reported through hook", bool(seen_errors), seen_errors)
     check("failure returns zero but does not raise", written == 0, written)

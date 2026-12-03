@@ -21,9 +21,9 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-import wb_accounts as A  # noqa: E402
-import wb_proxy as P  # noqa: E402
-import wb_settings as S  # noqa: E402
+import yk_accounts as A  # noqa: E402
+import yk_proxy as P  # noqa: E402
+import yk_settings as S  # noqa: E402
 
 LEGACY = "deepseek-v4.1-flash"
 RENAMED = "deepseek-v4.1-flash-sg"
@@ -58,15 +58,15 @@ class AliasTests(unittest.TestCase):
         self.assertIn(RENAMED, ids)
 
     def test_escape_hatch(self):
-        previous = os.environ.get("WB_INTL_MODEL_ALIAS")
-        os.environ["WB_INTL_MODEL_ALIAS"] = "0"
+        previous = os.environ.get("YK_INTL_MODEL_ALIAS")
+        os.environ["YK_INTL_MODEL_ALIAS"] = "0"
         try:
             self.assertEqual(P.intl_model_alias(LEGACY, "intl"), LEGACY)
         finally:
             if previous is None:
-                os.environ.pop("WB_INTL_MODEL_ALIAS", None)
+                os.environ.pop("YK_INTL_MODEL_ALIAS", None)
             else:
-                os.environ["WB_INTL_MODEL_ALIAS"] = previous
+                os.environ["YK_INTL_MODEL_ALIAS"] = previous
 
 
 class _Sock(object):
@@ -233,7 +233,7 @@ class BridgeLogicalModelTests(unittest.TestCase):
 class ProbeAccountTests(unittest.TestCase):
     def account(self, product):
         return A.Account({"uid": "u-intl-test", "nickname": "intl-test",
-                          "domain": "www.workbuddy.ai", "realm": "intl",
+                          "domain": "www.yike.ai", "realm": "intl",
                           "product": product, "accessToken": "opaque-token"},
                          "")
 
@@ -257,7 +257,7 @@ class ProbeAccountTests(unittest.TestCase):
         return seen.get("model"), seen.get("row")
 
     def test_panel_test_sends_the_renamed_id(self):
-        sent, row = self.sent_model("workbuddy", LEGACY)
+        sent, row = self.sent_model("yike", LEGACY)
         self.assertEqual(sent, RENAMED)
         self.assertEqual(row["model"], LEGACY)
 

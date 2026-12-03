@@ -9,14 +9,14 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_accounts
-import wb_identity
-import wb_settings
+import yk_accounts
+import yk_identity
+import yk_settings
 
 
 def clear_device_token_cache():
-    with wb_accounts._DEVICE_TOKEN_LOCK:
-        wb_accounts._DEVICE_TOKEN_CACHE.update(
+    with yk_accounts._DEVICE_TOKEN_LOCK:
+        yk_accounts._DEVICE_TOKEN_CACHE.update(
             {"key": None, "token": "", "at": 0.0}
         )
 
@@ -26,10 +26,10 @@ def make_account(directory, **extra):
         "uid": "uid-device",
         "accessToken": "fixture-token",
         "realm": "cn",
-        "product": "workbuddy",
+        "product": "yike",
     }
     data.update(extra)
-    return wb_accounts.Account(
+    return yk_accounts.Account(
         data, os.path.join(directory, data["uid"] + ".json")
     )
 
@@ -51,7 +51,7 @@ class AccountDeviceTokenTests(unittest.TestCase):
             stored = json.load(fh)
         self.assertEqual(stored["deviceToken"], "account-token")
 
-        reloaded = wb_accounts.Account(stored, path)
+        reloaded = yk_accounts.Account(stored, path)
         self.assertEqual(reloaded.device_token, "account-token")
         public = reloaded.public()
         self.assertTrue(public["hasDeviceToken"])
@@ -61,9 +61,9 @@ class AccountDeviceTokenTests(unittest.TestCase):
 
     def test_export_import_preserves_device_token_only_with_secrets(self):
         account = make_account(self.directory, accessToken="aaa.bbb.ccc", deviceToken="device-fixture")
-        exported = wb_accounts.build_export_document([account], include_secrets=True)["accounts"][0]
-        self.assertEqual(wb_accounts.normalise_import_row(exported)["deviceToken"], "device-fixture")
-        redacted = wb_accounts.build_export_document([account], include_secrets=False)["accounts"][0]
+        exported = yk_accounts.build_export_document([account], include_secrets=True)["accounts"][0]
+        self.assertEqual(yk_accounts.normalise_import_row(exported)["deviceToken"], "device-fixture")
+        redacted = yk_accounts.build_export_document([account], include_secrets=False)["accounts"][0]
         self.assertNotIn("deviceToken", redacted)
 
     def test_empty_token_is_removed_from_disk(self):
@@ -76,13 +76,13 @@ class AccountDeviceTokenTests(unittest.TestCase):
             stored = json.load(fh)
         self.assertNotIn("deviceToken", stored)
         self.assertNotIn("device_token", stored)
-        self.assertFalse(wb_accounts.Account(stored, path).public()["hasDeviceToken"])
+        self.assertFalse(yk_accounts.Account(stored, path).public()["hasDeviceToken"])
 
     def test_device_token_precedence_and_identity_boundaries(self):
         token_file = os.path.join(self.directory, "device-token.txt")
         with open(token_file, "w", encoding="utf-8") as fh:
             fh.write("file-token\n")
-        wb_settings.set_upstream_config(
+        yk_settings.set_upstream_config(
             self.directory,
             {"device_token": "literal-token", "device_token_file": token_file},
         )
@@ -95,7 +95,7 @@ class AccountDeviceTokenTests(unittest.TestCase):
 
         fallback = make_account(self.directory, uid="uid-fallback")
         self.assertEqual(fallback._device_token(), "literal-token")
-        wb_settings.set_upstream_config(
+        yk_settings.set_upstream_config(
             self.directory,
             {"device_token": "", "device_token_file": token_file},
         )
@@ -122,17 +122,17 @@ class AccountDeviceTokenTests(unittest.TestCase):
         new_token = "device-secret-new-7a4b9d"
         with open(token_file, "w", encoding="utf-8") as fh:
             fh.write(old_token)
-        wb_settings.set_upstream_config(
+        yk_settings.set_upstream_config(
             self.directory, {"device_token_file": token_file}
         )
 
-        with mock.patch.object(wb_accounts.time, "time", return_value=1000.0):
+        with mock.patch.object(yk_accounts.time, "time", return_value=1000.0):
             self.assertEqual(
-                wb_accounts.resolve_device_token(self.directory), old_token
+                yk_accounts.resolve_device_token(self.directory), old_token
             )
             with open(token_file, "w", encoding="utf-8") as fh:
                 fh.write(new_token)
-            status = wb_accounts.device_token_status(self.directory)
+            status = yk_accounts.device_token_status(self.directory)
         self.assertEqual(status, {
             "source": "file",
             "configured_file": token_file,
@@ -142,21 +142,21 @@ class AccountDeviceTokenTests(unittest.TestCase):
         })
         self.assertNotIn(old_token, json.dumps(status))
 
-        with mock.patch.object(wb_accounts.time, "time", return_value=1001.0):
+        with mock.patch.object(yk_accounts.time, "time", return_value=1001.0):
             self.assertEqual(
-                wb_accounts.reload_device_token(self.directory), new_token
+                yk_accounts.reload_device_token(self.directory), new_token
             )
-            status = wb_accounts.device_token_status(self.directory)
+            status = yk_accounts.device_token_status(self.directory)
         self.assertEqual(status["length"], len(new_token))
         self.assertEqual(status["cached_at"], 1001)
         self.assertNotIn(new_token, json.dumps(status))
 
-        wb_settings.set_upstream_config(
+        yk_settings.set_upstream_config(
             self.directory,
             {"device_token": "literal-token", "device_token_file": token_file},
         )
         self.assertEqual(
-            wb_accounts.device_token_status(self.directory)["source"], "literal"
+            yk_accounts.device_token_status(self.directory)["source"], "literal"
         )
 
 
@@ -166,7 +166,7 @@ class DesktopChatCompatTests(unittest.TestCase):
         self.directory = self.temp.name
         self.env = mock.patch.dict(os.environ, {}, clear=False)
         self.env.start()
-        os.environ.pop("WB_DESKTOP_CHAT_COMPAT", None)
+        os.environ.pop("YK_DESKTOP_CHAT_COMPAT", None)
         clear_device_token_cache()
 
     def tearDown(self):
@@ -187,31 +187,31 @@ class DesktopChatCompatTests(unittest.TestCase):
         self.assertNotIn("x-stainless-timeout", headers)
 
     def test_environment_switch_adds_runtime_and_baggage(self):
-        account = wb_accounts.Account({
+        account = yk_accounts.Account({
             "uid": "uid-env",
             "accessToken": "fixture-token",
             "realm": "cn",
-            "product": "workbuddy",
+            "product": "yike",
         })
-        os.environ["WB_DESKTOP_CHAT_COMPAT"] = "1"
+        os.environ["YK_DESKTOP_CHAT_COMPAT"] = "1"
         self.assert_compat_headers(account.headers())
 
     def test_persisted_switch_reaches_account_headers(self):
-        self.assertFalse(wb_settings.desktop_chat_compat(self.directory))
+        self.assertFalse(yk_settings.desktop_chat_compat(self.directory))
         self.assertFalse(
-            wb_identity.desktop_chat_compat_enabled(self.directory)
+            yk_identity.desktop_chat_compat_enabled(self.directory)
         )
         self.assertTrue(
-            wb_settings.set_desktop_chat_compat(self.directory, True)
+            yk_settings.set_desktop_chat_compat(self.directory, True)
         )
         self.assertTrue(
-            wb_identity.desktop_chat_compat_enabled(self.directory)
+            yk_identity.desktop_chat_compat_enabled(self.directory)
         )
 
         account = make_account(self.directory)
         self.assert_compat_headers(account.headers())
 
-        os.environ["WB_DESKTOP_CHAT_COMPAT"] = "0"
+        os.environ["YK_DESKTOP_CHAT_COMPAT"] = "0"
         self.assertNotIn("X-Agent-Runtime", account.headers())
         self.assertNotIn("baggage", account.headers())
 
@@ -231,7 +231,7 @@ class ConversationFieldInjectionTests(unittest.TestCase):
             "stream": True,
         }
 
-        out = wb_identity.inject_conversation_fields(body, " request-id ")
+        out = yk_identity.inject_conversation_fields(body, " request-id ")
         self.assertIsNot(out, body)
         self.assertIsNot(out["messages"], body["messages"])
         self.assertIs(out["messages"][1], older_user)
@@ -257,7 +257,7 @@ class ConversationFieldInjectionTests(unittest.TestCase):
             "agent": "custom",
         }]}
         self.assertIs(
-            wb_identity.inject_conversation_fields(body, "new-id"), body
+            yk_identity.inject_conversation_fields(body, "new-id"), body
         )
         self.assertEqual(
             body["messages"][0]["conversationRequestId"], "existing"
@@ -266,20 +266,20 @@ class ConversationFieldInjectionTests(unittest.TestCase):
 
     def test_invalid_body_or_request_id_is_returned_unchanged(self):
         body = {"messages": [{"role": "user", "content": "latest"}]}
-        self.assertIs(wb_identity.inject_conversation_fields(body, "  "), body)
+        self.assertIs(yk_identity.inject_conversation_fields(body, "  "), body)
         not_a_body = []
         self.assertIs(
-            wb_identity.inject_conversation_fields(not_a_body, "id"),
+            yk_identity.inject_conversation_fields(not_a_body, "id"),
             not_a_body,
         )
         no_messages = {"stream": True}
         self.assertIs(
-            wb_identity.inject_conversation_fields(no_messages, "id"),
+            yk_identity.inject_conversation_fields(no_messages, "id"),
             no_messages,
         )
         no_user = {"messages": [{"role": "assistant", "content": "answer"}]}
         self.assertIs(
-            wb_identity.inject_conversation_fields(no_user, "id"), no_user
+            yk_identity.inject_conversation_fields(no_user, "id"), no_user
         )
 
 

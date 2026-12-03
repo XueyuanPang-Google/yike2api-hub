@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 
-import wb_codearts_crypto as C  # noqa: E402
+import yk_codearts_crypto as C  # noqa: E402
 
 PASS = FAIL = 0
 

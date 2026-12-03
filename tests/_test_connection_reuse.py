@@ -162,14 +162,14 @@ with open(os.path.join(store, "settings.json"), "w", encoding="utf-8") as fh:
 # below takes the whole tree - a gateway that leaves a helper behind also leaves
 # its port held.
 proc = life.spawn_managed(
-    [PY, os.path.join(ROOT, "wb_proxy.py"), "--port", str(port), "--host", "127.0.0.1",
+    [PY, os.path.join(ROOT, "yk_proxy.py"), "--port", str(port), "--host", "127.0.0.1",
      "--accounts-dir", store, "--panel-password", PANEL_PASSWORD],
     cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT,
-    env=dict(os.environ, WB_PROXY_USAGE_DIR=os.path.join(work, "usage"),
+    env=dict(os.environ, YK_PROXY_USAGE_DIR=os.path.join(work, "usage"),
              # 更新检查的仓库指向一个不存在的域名：/updates/check 的排空行为要测，
              # 但这一套件不该碰网络，也不该吃 GitHub 的匿名配额。域名解析必然失败，
              # 检查本身按契约返回 200 + last_error。
-             WB_UPDATE_REPO="offline.invalid/none"))
+             YK_UPDATE_REPO="offline.invalid/none"))
 
 
 def wait_ready():

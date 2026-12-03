@@ -16,12 +16,12 @@ sys.path.insert(0, ROOT)
 
 from _isolated_dirs import isolated_data_dirs  # noqa: E402
 
-# Its own accounts/ before wb_proxy reads ACCOUNTS_DIR at import.
+# Its own accounts/ before yk_proxy reads ACCOUNTS_DIR at import.
 _TMP = isolated_data_dirs("wb-product-switch-")
 
-import wb_accounts as A  # noqa: E402
-import wb_identity  # noqa: E402
-import wb_proxy as proxy  # noqa: E402
+import yk_accounts as A  # noqa: E402
+import yk_identity  # noqa: E402
+import yk_proxy as proxy  # noqa: E402
 
 UIDS = ("intl-aaa-1", "intl-bbb-2", "cn-ccc-3")
 
@@ -68,7 +68,7 @@ class ProductSwitchTests(unittest.TestCase):
                 "nickname": uid,
                 "realm": "cn" if index == 2 else "intl",
                 "accessToken": "tok-" + uid,
-                "product": "workbuddy",
+                "product": "yike",
             }))
         proxy.ACCOUNTS_DIR = self.dir
         proxy.POOL = self.pool
@@ -99,7 +99,7 @@ class ProductSwitchTests(unittest.TestCase):
         status, payload = FakeRequest({"product": "vscode", "realm": "intl"}).call()
         self.assertEqual(status, 200)
         self.assertEqual(sorted(payload["changed"]), ["intl-aaa", "intl-bbb"])
-        self.assertEqual(self.products()["cn-ccc-3"], "workbuddy")
+        self.assertEqual(self.products()["cn-ccc-3"], "yike")
 
     def test_realm_all_means_everyone(self):
         status, payload = FakeRequest({"product": "vscode", "realm": "all"}).call()
@@ -112,13 +112,13 @@ class ProductSwitchTests(unittest.TestCase):
         status, _payload = FakeRequest({"product": "cli", "uid": "intl-bbb-2"}).call()
         self.assertEqual(status, 200)
         self.assertEqual(self.products()["intl-bbb-2"], "cli")
-        self.assertEqual(self.products()["intl-aaa-1"], "workbuddy")
-        self.assertEqual(self.products()["cn-ccc-3"], "workbuddy")
+        self.assertEqual(self.products()["intl-aaa-1"], "yike")
+        self.assertEqual(self.products()["cn-ccc-3"], "yike")
 
     def test_an_unknown_product_is_rejected(self):
         status, _payload = FakeRequest({"product": "vsc"}).call()
         self.assertEqual(status, 400)
-        self.assertEqual(set(self.products().values()), {"workbuddy"})
+        self.assertEqual(set(self.products().values()), {"yike"})
 
     def test_the_switch_survives_a_restart(self):
         """set_product() 只改记忆体；这条路由必须当场落盘。"""
@@ -132,7 +132,7 @@ class ProductSwitchTests(unittest.TestCase):
         self.assertEqual(payload["changed"], [])
 
     def test_every_valid_product_is_accepted(self):
-        for product in wb_identity.VALID_PRODUCTS:
+        for product in yk_identity.VALID_PRODUCTS:
             status, payload = FakeRequest({"product": product}).call()
             self.assertEqual(status, 200, product)
             self.assertEqual(payload["product"], product)
@@ -171,33 +171,33 @@ class AutoSwitchTargetTests(unittest.TestCase):
         proxy._SWITCH_LOG.clear()
 
     def test_default_allows_all_three_in_order(self):
-        account = SwitchAccount("workbuddy")
+        account = SwitchAccount("yike")
         self.assertTrue(proxy._try_switch_product(account, "m"))
         self.assertEqual(account.product, "vscode")
         self.assertTrue(proxy._try_switch_product(account, "m"))
         self.assertEqual(account.product, "cli")
         self.assertTrue(proxy._try_switch_product(account, "m"))
-        self.assertEqual(account.product, "workbuddy")
+        self.assertEqual(account.product, "yike")
 
     def test_only_configured_targets_are_used(self):
-        proxy.wb_settings.set_auto_switch_products(self.dir, ["vscode"])
-        account = SwitchAccount("workbuddy")
+        proxy.yk_settings.set_auto_switch_products(self.dir, ["vscode"])
+        account = SwitchAccount("yike")
         self.assertTrue(proxy._try_switch_product(account, "m"))
         self.assertEqual(account.product, "vscode")
         self.assertFalse(proxy._try_switch_product(account, "m"),
                          "vscode is the only allowed target and it is current")
 
     def test_disallowed_targets_are_skipped(self):
-        proxy.wb_settings.set_auto_switch_products(self.dir, ["cli"])
-        account = SwitchAccount("workbuddy")
+        proxy.yk_settings.set_auto_switch_products(self.dir, ["cli"])
+        account = SwitchAccount("yike")
         self.assertTrue(proxy._try_switch_product(account, "m"))
         self.assertEqual(account.product, "cli")
 
     def test_an_empty_allow_list_disables_the_switch(self):
-        proxy.wb_settings.set_auto_switch_products(self.dir, [])
-        account = SwitchAccount("workbuddy")
+        proxy.yk_settings.set_auto_switch_products(self.dir, [])
+        account = SwitchAccount("yike")
         self.assertFalse(proxy._try_switch_product(account, "m"))
-        self.assertEqual(account.product, "workbuddy")
+        self.assertEqual(account.product, "yike")
 
 
 class PrivateDataTests(unittest.TestCase):
@@ -217,45 +217,45 @@ class PrivateDataTests(unittest.TestCase):
         proxy.ACCOUNTS_DIR = self._old_dir
 
     def test_auto_keeps_each_identity_default(self):
-        self.assertEqual(proxy.wb_settings.identity_private_data(self.dir), "auto")
+        self.assertEqual(proxy.yk_settings.identity_private_data(self.dir), "auto")
         self.assertEqual(
-            wb_identity.build_identity_headers(
-                "workbuddy", "intl", "u", "t").get("X-Private-Data"), "true")
+            yk_identity.build_identity_headers(
+                "yike", "intl", "u", "t").get("X-Private-Data"), "true")
         self.assertNotIn(
             "X-Private-Data",
-            wb_identity.build_identity_headers("vscode", "cn", "u", "t"))
+            yk_identity.build_identity_headers("vscode", "cn", "u", "t"))
         self.assertEqual(
-            wb_identity.build_identity_headers(
+            yk_identity.build_identity_headers(
                 "cli", "intl", "u", "t").get("X-Private-Data"), "false")
         self.assertEqual(
-            wb_identity.build_identity_headers(
+            yk_identity.build_identity_headers(
                 "cli", "intl", "u", "t",
                 enterprise_id="ent").get("X-Private-Data"), "true")
 
     def test_explicit_values_override_every_identity(self):
-        for product in ("workbuddy", "vscode", "cli"):
+        for product in ("yike", "vscode", "cli"):
             self.assertEqual(
-                wb_identity.build_identity_headers(
+                yk_identity.build_identity_headers(
                     product, "cn", "u", "t",
                     private_data="false").get("X-Private-Data"), "false")
             self.assertEqual(
-                wb_identity.build_identity_headers(
+                yk_identity.build_identity_headers(
                     product, "cn", "u", "t",
                     private_data="true").get("X-Private-Data"), "true")
 
     def test_account_headers_read_the_setting(self):
-        proxy.wb_settings.set_identity_private_data(self.dir, "false")
+        proxy.yk_settings.set_identity_private_data(self.dir, "false")
         account = A.Account(
             {"uid": "u", "accessToken": "t", "realm": "intl",
-             "product": "workbuddy"},
+             "product": "yike"},
             os.path.join(self.dir, "u.json"))
         self.assertEqual(
             account.headers(purpose="chat").get("X-Private-Data"), "false")
 
     def test_invalid_value_is_rejected(self):
         with self.assertRaises(ValueError):
-            proxy.wb_settings.set_identity_private_data(self.dir, "yes")
-        self.assertEqual(proxy.wb_settings.identity_private_data(self.dir), "auto")
+            proxy.yk_settings.set_identity_private_data(self.dir, "yes")
+        self.assertEqual(proxy.yk_settings.identity_private_data(self.dir), "auto")
 
 
 if __name__ == "__main__":

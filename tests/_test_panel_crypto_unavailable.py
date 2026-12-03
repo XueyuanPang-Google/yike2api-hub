@@ -29,8 +29,8 @@ from _isolated_dirs import isolated_data_dirs
 
 _TMP = isolated_data_dirs("wb-panel-crypto-")
 
-import wb_proxy as proxy
-import wb_settings as settings
+import yk_proxy as proxy
+import yk_settings as settings
 
 
 class RequestDispatch(proxy.Handler):

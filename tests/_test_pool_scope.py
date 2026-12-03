@@ -9,8 +9,8 @@ reverts, so this suite pins the behaviour of the clean integration:
   * when separation is on, text/media picks and counts never cross pools;
   * when separation is on, a pinned account of the wrong pool is rejected;
   * when separation is on, API-key ``allowed`` and the pool scope both apply;
-  * ``WB_POOL_SCOPE`` enforces process-level entry boundaries;
-  * ``WB_POOL_SEPARATION`` overrides the persisted setting;
+  * ``YK_POOL_SCOPE`` enforces process-level entry boundaries;
+  * ``YK_POOL_SEPARATION`` overrides the persisted setting;
   * an empty media pool never falls back to text accounts when separation is on;
   * ``poolScope`` persists and supports batch moves;
   * whole-pool pages still bind a long conversation to one account.
@@ -25,10 +25,10 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_accounts
-import wb_pool_media
-import wb_pool_scope
-import wb_pool_text
+import yk_accounts
+import yk_pool_media
+import yk_pool_scope
+import yk_pool_text
 
 
 def make_account(uid, scope=None, realm="cn", **extra):
@@ -36,11 +36,11 @@ def make_account(uid, scope=None, realm="cn", **extra):
     if scope is not None:
         data["poolScope"] = scope
     data.update(extra)
-    return wb_accounts.Account(data)
+    return yk_accounts.Account(data)
 
 
 def make_pool(accounts):
-    pool = wb_accounts.AccountPool(
+    pool = yk_accounts.AccountPool(
         tempfile.mkdtemp(prefix="pool-scope-"), log=lambda _m: None)
     pool.accounts = list(accounts)
     return pool
@@ -48,56 +48,56 @@ def make_pool(accounts):
 
 class SeparationSettingTests(unittest.TestCase):
     def tearDown(self):
-        os.environ.pop("WB_POOL_SCOPE", None)
-        os.environ.pop("WB_POOL_SEPARATION", None)
+        os.environ.pop("YK_POOL_SCOPE", None)
+        os.environ.pop("YK_POOL_SEPARATION", None)
 
     def test_default_is_off(self):
-        wb_pool_scope.configure_separation_resolver(None)
-        self.assertFalse(wb_pool_scope.separation_enabled())
+        yk_pool_scope.configure_separation_resolver(None)
+        self.assertFalse(yk_pool_scope.separation_enabled())
 
     def test_resolver_can_turn_it_on(self):
-        wb_pool_scope.configure_separation_resolver(lambda: True)
+        yk_pool_scope.configure_separation_resolver(lambda: True)
         try:
-            self.assertTrue(wb_pool_scope.separation_enabled())
+            self.assertTrue(yk_pool_scope.separation_enabled())
         finally:
-            wb_pool_scope.configure_separation_resolver(None)
+            yk_pool_scope.configure_separation_resolver(None)
 
     def test_env_var_wins_over_resolver(self):
-        wb_pool_scope.configure_separation_resolver(lambda: True)
-        os.environ["WB_POOL_SEPARATION"] = "0"
+        yk_pool_scope.configure_separation_resolver(lambda: True)
+        os.environ["YK_POOL_SEPARATION"] = "0"
         try:
-            self.assertFalse(wb_pool_scope.separation_enabled())
+            self.assertFalse(yk_pool_scope.separation_enabled())
         finally:
-            wb_pool_scope.configure_separation_resolver(None)
+            yk_pool_scope.configure_separation_resolver(None)
 
     def test_runtime_settings_expose_persisted_and_effective_state(self):
-        import wb_proxy
-        old_dir = wb_proxy.ACCOUNTS_DIR
-        old_scope = os.environ.pop("WB_POOL_SCOPE", None)
-        old_sep = os.environ.pop("WB_POOL_SEPARATION", None)
+        import yk_proxy
+        old_dir = yk_proxy.ACCOUNTS_DIR
+        old_scope = os.environ.pop("YK_POOL_SCOPE", None)
+        old_sep = os.environ.pop("YK_POOL_SEPARATION", None)
         directory = tempfile.mkdtemp(prefix="pool-scope-settings-")
-        wb_proxy.ACCOUNTS_DIR = directory
+        yk_proxy.ACCOUNTS_DIR = directory
         try:
-            import wb_settings
-            wb_settings.set_pool_separation_enabled(directory, False)
-            view = wb_proxy.runtime_settings_view()
+            import yk_settings
+            yk_settings.set_pool_separation_enabled(directory, False)
+            view = yk_proxy.runtime_settings_view()
             self.assertFalse(view["pool_separation_enabled"])
             self.assertFalse(view["pool_separation_effective"])
 
-            os.environ["WB_POOL_SEPARATION"] = "1"
-            view = wb_proxy.runtime_settings_view()
+            os.environ["YK_POOL_SEPARATION"] = "1"
+            view = yk_proxy.runtime_settings_view()
             self.assertFalse(view["pool_separation_enabled"])
             self.assertTrue(view["pool_separation_effective"])
         finally:
-            wb_proxy.ACCOUNTS_DIR = old_dir
+            yk_proxy.ACCOUNTS_DIR = old_dir
             if old_scope is None:
-                os.environ.pop("WB_POOL_SCOPE", None)
+                os.environ.pop("YK_POOL_SCOPE", None)
             else:
-                os.environ["WB_POOL_SCOPE"] = old_scope
+                os.environ["YK_POOL_SCOPE"] = old_scope
             if old_sep is None:
-                os.environ.pop("WB_POOL_SEPARATION", None)
+                os.environ.pop("YK_POOL_SEPARATION", None)
             else:
-                os.environ["WB_POOL_SEPARATION"] = old_sep
+                os.environ["YK_POOL_SEPARATION"] = old_sep
             import shutil
             shutil.rmtree(directory, ignore_errors=True)
 
@@ -105,11 +105,11 @@ class SeparationSettingTests(unittest.TestCase):
 class ScopeFieldTests(unittest.TestCase):
     def test_old_account_defaults_to_text(self):
         self.assertEqual(make_account("old").pool_scope,
-                         wb_pool_scope.SCOPE_TEXT)
+                         yk_pool_scope.SCOPE_TEXT)
 
     def test_disabled_models_do_not_infer_media(self):
         account = make_account("deny", disabledModels=["glm-5.3"])
-        self.assertEqual(account.pool_scope, wb_pool_scope.SCOPE_TEXT)
+        self.assertEqual(account.pool_scope, yk_pool_scope.SCOPE_TEXT)
 
     def test_scope_round_trips_through_dict_and_public(self):
         account = make_account("media", scope="media")
@@ -118,23 +118,23 @@ class ScopeFieldTests(unittest.TestCase):
 
     def test_unknown_scope_falls_back_to_text(self):
         self.assertEqual(make_account("junk", scope="nonsense").pool_scope,
-                         wb_pool_scope.SCOPE_TEXT)
+                         yk_pool_scope.SCOPE_TEXT)
 
 
 class DispatchTests(unittest.TestCase):
     def setUp(self):
-        wb_pool_scope.configure_separation_resolver(lambda: True)
+        yk_pool_scope.configure_separation_resolver(lambda: True)
         self.text = make_account("text-a")
         self.media = make_account("media-a", scope="media")
         self.pool = make_pool([self.text, self.media])
-        self.texts = wb_pool_text.TextPool(self.pool)
-        self.medias = wb_pool_media.MediaPool(self.pool)
+        self.texts = yk_pool_text.TextPool(self.pool)
+        self.medias = yk_pool_media.MediaPool(self.pool)
 
     def tearDown(self):
-        wb_pool_scope.configure_separation_resolver(None)
+        yk_pool_scope.configure_separation_resolver(None)
 
     def test_default_single_pool_allows_text_and_media_accounts(self):
-        wb_pool_scope.configure_separation_resolver(None)
+        yk_pool_scope.configure_separation_resolver(None)
         self.assertEqual(self.texts.pick(realm="cn").uid, "text-a")
         self.assertIsNotNone(self.medias.pick(realm="cn"))
         self.assertTrue(self.texts.allows(self.media))
@@ -165,14 +165,14 @@ class DispatchTests(unittest.TestCase):
         self.assertEqual(picked.uid, "media-b")
 
     def test_require_rejects_cross_pool_accounts(self):
-        with self.assertRaises(wb_pool_scope.ScopeViolation):
+        with self.assertRaises(yk_pool_scope.ScopeViolation):
             self.texts.require(self.media)
-        with self.assertRaises(wb_pool_scope.ScopeViolation):
+        with self.assertRaises(yk_pool_scope.ScopeViolation):
             self.medias.require(self.text)
 
     def test_whole_pool_page_still_binds(self):
         pool = make_pool([make_account("a"), make_account("b")])
-        texts = wb_pool_text.TextPool(pool)
+        texts = yk_pool_text.TextPool(pool)
         first = texts.pick_for_session(realm="cn", session_key="long",
                                        page=(0, 5))
         self.assertEqual(pool.affinity.get("long"), first.uid)
@@ -189,7 +189,7 @@ class DispatchTests(unittest.TestCase):
             make_account("m1", scope="media"),
             make_account("m2", scope="media"),
         ])
-        texts = wb_pool_text.TextPool(pool)
+        texts = yk_pool_text.TextPool(pool)
         first = texts.pick_for_session(realm="cn", session_key="long",
                                        page=(0, 3))
         self.assertEqual(pool.affinity.get("long"), first.uid)
@@ -198,50 +198,50 @@ class DispatchTests(unittest.TestCase):
 
 class BoundaryTests(unittest.TestCase):
     def tearDown(self):
-        os.environ.pop("WB_POOL_SCOPE", None)
-        os.environ.pop("WB_POOL_SEPARATION", None)
-        wb_pool_scope.configure_separation_resolver(None)
+        os.environ.pop("YK_POOL_SCOPE", None)
+        os.environ.pop("YK_POOL_SEPARATION", None)
+        yk_pool_scope.configure_separation_resolver(None)
 
     def test_media_instance_refuses_text_entry(self):
-        os.environ["WB_POOL_SCOPE"] = "media"
-        self.assertTrue(wb_pool_scope.entry_allows("media"))
-        self.assertFalse(wb_pool_scope.entry_allows("text"))
+        os.environ["YK_POOL_SCOPE"] = "media"
+        self.assertTrue(yk_pool_scope.entry_allows("media"))
+        self.assertFalse(yk_pool_scope.entry_allows("text"))
         pool = make_pool([make_account("text-a"),
                           make_account("media-a", scope="media")])
-        self.assertIsNone(wb_pool_text.TextPool(pool).pick(realm="cn"))
-        self.assertEqual(wb_pool_media.MediaPool(pool).pick(realm="cn").uid,
+        self.assertIsNone(yk_pool_text.TextPool(pool).pick(realm="cn"))
+        self.assertEqual(yk_pool_media.MediaPool(pool).pick(realm="cn").uid,
                          "media-a")
 
     def test_text_instance_refuses_media_entry(self):
-        os.environ["WB_POOL_SCOPE"] = "text"
-        self.assertTrue(wb_pool_scope.entry_allows("text"))
-        self.assertFalse(wb_pool_scope.entry_allows("media"))
+        os.environ["YK_POOL_SCOPE"] = "text"
+        self.assertTrue(yk_pool_scope.entry_allows("text"))
+        self.assertFalse(yk_pool_scope.entry_allows("media"))
         pool = make_pool([make_account("text-a"),
                           make_account("media-a", scope="media")])
-        self.assertEqual(wb_pool_text.TextPool(pool).pick(realm="cn").uid,
+        self.assertEqual(yk_pool_text.TextPool(pool).pick(realm="cn").uid,
                          "text-a")
-        self.assertIsNone(wb_pool_media.MediaPool(pool).pick(realm="cn"))
+        self.assertIsNone(yk_pool_media.MediaPool(pool).pick(realm="cn"))
 
     def test_separation_off_restores_the_single_pool(self):
-        os.environ["WB_POOL_SEPARATION"] = "0"
+        os.environ["YK_POOL_SEPARATION"] = "0"
         pool = make_pool([make_account("media-a", scope="media")])
-        self.assertEqual(wb_pool_text.TextPool(pool).pick(realm="cn").uid,
+        self.assertEqual(yk_pool_text.TextPool(pool).pick(realm="cn").uid,
                          "media-a")
-        self.assertEqual(wb_pool_media.MediaPool(pool).pick(realm="cn").uid,
+        self.assertEqual(yk_pool_media.MediaPool(pool).pick(realm="cn").uid,
                          "media-a")
 
 
 class PersistenceTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.mkdtemp(prefix="pool-scope-set-")
-        self.pool = wb_accounts.AccountPool(self.directory,
+        self.pool = yk_accounts.AccountPool(self.directory,
                                             log=lambda _m: None)
         self.pool.accounts = [make_account("a"), make_account("b")]
 
     def test_set_and_persist_one(self):
         updated = self.pool.set_pool_scope("a", "media")
         self.assertEqual(updated["poolScope"], "media")
-        reloaded = wb_accounts.AccountPool(self.directory,
+        reloaded = yk_accounts.AccountPool(self.directory,
                                            log=lambda _m: None).load()
         self.assertEqual({a.uid: a for a in reloaded}["a"].pool_scope, "media")
 
@@ -275,16 +275,16 @@ class LegacyPoolTests(unittest.TestCase):
             return len(self.accounts)
 
     def test_legacy_pool_with_scope_fields_is_filtered(self):
-        wb_pool_scope.configure_separation_resolver(lambda: True)
+        yk_pool_scope.configure_separation_resolver(lambda: True)
         pool = self.LegacyPool([make_account("text-a"),
                                 make_account("media-a", scope="media")])
         try:
-            self.assertEqual(wb_pool_text.TextPool(pool).pick(realm="cn").uid,
+            self.assertEqual(yk_pool_text.TextPool(pool).pick(realm="cn").uid,
                              "text-a")
-            self.assertEqual(wb_pool_media.MediaPool(pool).pick(realm="cn").uid,
+            self.assertEqual(yk_pool_media.MediaPool(pool).pick(realm="cn").uid,
                              "media-a")
         finally:
-            wb_pool_scope.configure_separation_resolver(None)
+            yk_pool_scope.configure_separation_resolver(None)
 
     def test_legacy_pool_without_scope_fields_keeps_old_behavior(self):
         class Bare(object):
@@ -298,9 +298,9 @@ class LegacyPoolTests(unittest.TestCase):
                 return True
 
         pool = self.LegacyPool([Bare("bare")])
-        self.assertEqual(wb_pool_text.TextPool(pool).pick(realm="cn").uid,
+        self.assertEqual(yk_pool_text.TextPool(pool).pick(realm="cn").uid,
                          "bare")
-        self.assertEqual(wb_pool_media.MediaPool(pool).pick(realm="cn").uid,
+        self.assertEqual(yk_pool_media.MediaPool(pool).pick(realm="cn").uid,
                          "bare")
 
     def test_real_type_error_inside_pool_is_not_swallowed(self):
@@ -311,7 +311,7 @@ class LegacyPoolTests(unittest.TestCase):
                 raise TypeError("bug inside pick")
 
         with self.assertRaises(TypeError):
-            wb_pool_text.TextPool(Broken()).pick(realm="cn")
+            yk_pool_text.TextPool(Broken()).pick(realm="cn")
 
 
 if __name__ == "__main__":

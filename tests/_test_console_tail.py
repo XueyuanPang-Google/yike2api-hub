@@ -2,7 +2,7 @@
 
 面板按钮改成浏览器新窗口后，这个命令行查看器仍由启动脚本使用。它以前把
 面板口令硬编码成 admin，用户改过密码后窗口只会反复登录失败；现在必须能
-从 --password 或 WB_PANEL_PASSWORD 取到真实口令。
+从 --password 或 YK_PANEL_PASSWORD 取到真实口令。
 
 Run with: python tests/_test_console_tail.py
 """

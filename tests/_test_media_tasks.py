@@ -1,4 +1,4 @@
-"""视频任务表（wb_media_tasks）的测试：状态机、落盘、签名、磁盘清理、重启语义。
+"""视频任务表（yk_media_tasks）的测试：状态机、落盘、签名、磁盘清理、重启语义。
 
 这一套件**同步驱动** worker（`autostart=False` + 直接调 `_run_task`），所以没有线程
 时序的偶然性；出站层与账号解析全部替身，一个字节不出网。
@@ -22,8 +22,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_media as M
-import wb_media_tasks as T
+import yk_media as M
+import yk_media_tasks as T
 
 _TMP = tempfile.TemporaryDirectory(prefix="wb-media-tasks-")
 
@@ -304,9 +304,9 @@ class WorkerTests(unittest.TestCase):
         store.stop()
 
     def test_resolver_is_required_and_never_imports_wb_proxy(self):
-        """没有注入 resolver 时返回 None，绝不 `import wb_proxy`。
+        """没有注入 resolver 时返回 None，绝不 `import yk_proxy`。
 
-        踩过的坑：wb_proxy 以脚本方式运行时模块名是 `__main__`，`import wb_proxy`
+        踩过的坑：yk_proxy 以脚本方式运行时模块名是 `__main__`，`import yk_proxy`
         会再执行一遍模块代码、拿到 `POOL is None` 的影子模块——任务提交成功却立刻
         「账号已不可用」。这条钉住的就是"再也不许自己 import"。
         """
@@ -528,24 +528,24 @@ class WaitTests(unittest.TestCase):
 
 class DefaultDirTests(unittest.TestCase):
     def test_env_override_wins(self):
-        saved = os.environ.get("WB_MEDIA_DIR")
+        saved = os.environ.get("YK_MEDIA_DIR")
         try:
-            os.environ["WB_MEDIA_DIR"] = os.path.join(_TMP.name, "custom")
+            os.environ["YK_MEDIA_DIR"] = os.path.join(_TMP.name, "custom")
             self.assertEqual(T.default_out_dir(), os.path.join(_TMP.name, "custom"))
         finally:
             if saved is None:
-                os.environ.pop("WB_MEDIA_DIR", None)
+                os.environ.pop("YK_MEDIA_DIR", None)
             else:
-                os.environ["WB_MEDIA_DIR"] = saved
+                os.environ["YK_MEDIA_DIR"] = saved
 
     def test_default_follows_code_dir(self):
-        saved = os.environ.pop("WB_MEDIA_DIR", None)
+        saved = os.environ.pop("YK_MEDIA_DIR", None)
         try:
             self.assertTrue(T.default_out_dir().endswith("media"))
             self.assertTrue(os.path.isabs(T.default_out_dir()))
         finally:
             if saved is not None:
-                os.environ["WB_MEDIA_DIR"] = saved
+                os.environ["YK_MEDIA_DIR"] = saved
 
 
 if __name__ == "__main__":

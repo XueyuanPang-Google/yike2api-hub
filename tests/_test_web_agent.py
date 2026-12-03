@@ -13,7 +13,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_webagent as W
+import yk_webagent as W
 
 
 class FakeChannel(object):

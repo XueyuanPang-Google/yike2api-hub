@@ -18,8 +18,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 
-import wb_upstream_pool as pool  # noqa: E402
-import wb_accounts  # noqa: E402
+import yk_upstream_pool as pool  # noqa: E402
+import yk_accounts  # noqa: E402
 
 
 TLS12_CIPHERS = [
@@ -75,7 +75,7 @@ def recv_exact(sock, size):
     return b"".join(chunks)
 
 
-def capture_client_hello(context, server_name="www.workbuddy.ai"):
+def capture_client_hello(context, server_name="www.yike.ai"):
     listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     listener.bind(("127.0.0.1", 0))
@@ -326,36 +326,36 @@ class TLSFingerprintTests(unittest.TestCase):
             pool._TLS_STATE_CONFIG_KEY = None
 
     def test_mode_switches_between_node_and_python(self):
-        with EnvironmentPatch(WB_TLS_FINGERPRINT=None):
+        with EnvironmentPatch(YK_TLS_FINGERPRINT=None):
             self.assertEqual(pool.tls_fingerprint_mode(), "auto")
-        with EnvironmentPatch(WB_TLS_FINGERPRINT=""):
+        with EnvironmentPatch(YK_TLS_FINGERPRINT=""):
             self.assertEqual(pool.tls_fingerprint_mode(), "auto")
-        with EnvironmentPatch(WB_TLS_FINGERPRINT="auto"):
+        with EnvironmentPatch(YK_TLS_FINGERPRINT="auto"):
             self.assertEqual(pool.tls_fingerprint_mode(), "auto")
         for value in ("0", "off", "false", "no", "python", "native", "stdlib"):
-            with EnvironmentPatch(WB_TLS_FINGERPRINT=value):
+            with EnvironmentPatch(YK_TLS_FINGERPRINT=value):
                 self.assertEqual(pool.tls_fingerprint_mode(), "python")
         for value in ("node",):
-            with EnvironmentPatch(WB_TLS_FINGERPRINT=value):
+            with EnvironmentPatch(YK_TLS_FINGERPRINT=value):
                 self.assertEqual(pool.tls_fingerprint_mode(), "node")
         for value in ("go", "something-else"):
-            with EnvironmentPatch(WB_TLS_FINGERPRINT=value):
+            with EnvironmentPatch(YK_TLS_FINGERPRINT=value):
                 with self.assertRaises(ValueError):
                     pool.tls_fingerprint_mode()
 
     def test_node_with_bridge_off_uses_python(self):
         with EnvironmentPatch(
-                WB_TLS_FINGERPRINT="node",
-                WB_TLS_BRIDGE="off"):
+                YK_TLS_FINGERPRINT="node",
+                YK_TLS_BRIDGE="off"):
             route = pool._resolve_tls_route("https", "www.example.test")
             self.assertEqual(route["route"], "python")
             self.assertEqual(route["reason"], "explicit_bridge_off")
 
     def test_auto_missing_bridge_falls_back_only_once(self):
         with EnvironmentPatch(
-                WB_TLS_FINGERPRINT="auto",
-                WB_TLS_BRIDGE=None,
-                WB_UPSTREAM_KEEPALIVE=None), \
+                YK_TLS_FINGERPRINT="auto",
+                YK_TLS_BRIDGE=None,
+                YK_UPSTREAM_KEEPALIVE=None), \
                 mock.patch.object(pool, "_bridge_binary_candidates",
                                   return_value=[]):
             first = pool._resolve_tls_route("https", "www.example.test")
@@ -372,41 +372,41 @@ class TLSFingerprintTests(unittest.TestCase):
     def test_auto_custom_ca_uses_python_and_node_errors(self):
         ca_path = os.path.join(ROOT, "README.md")
         with EnvironmentPatch(
-                WB_TLS_FINGERPRINT="auto",
-                WB_TLS_BRIDGE=None,
-                WB_UPSTREAM_KEEPALIVE=None,
-                WB_CA_BUNDLE=ca_path):
+                YK_TLS_FINGERPRINT="auto",
+                YK_TLS_BRIDGE=None,
+                YK_UPSTREAM_KEEPALIVE=None,
+                YK_CA_BUNDLE=ca_path):
             auto = pool._resolve_tls_route("https", "www.example.test")
             self.assertEqual(auto["route"], "python")
             self.assertEqual(auto["reason"], "custom_ca")
         with EnvironmentPatch(
-                WB_TLS_FINGERPRINT="node",
-                WB_TLS_BRIDGE=None,
-                WB_CA_BUNDLE=ca_path):
+                YK_TLS_FINGERPRINT="node",
+                YK_TLS_BRIDGE=None,
+                YK_CA_BUNDLE=ca_path):
             with self.assertRaises(pool.TlsBridgeUnavailable):
                 pool._resolve_tls_route("https", "www.example.test")
 
     def test_auto_keepalive_off_uses_python(self):
         with EnvironmentPatch(
-                WB_TLS_FINGERPRINT="auto",
-                WB_TLS_BRIDGE=None,
-                WB_UPSTREAM_KEEPALIVE="0"):
+                YK_TLS_FINGERPRINT="auto",
+                YK_TLS_BRIDGE=None,
+                YK_UPSTREAM_KEEPALIVE="0"):
             route = pool._resolve_tls_route("https", "www.example.test")
             self.assertEqual(route["route"], "python")
             self.assertEqual(route["reason"], "keepalive_disabled")
 
     def test_node_keepalive_off_requires_bridge(self):
         with EnvironmentPatch(
-                WB_TLS_FINGERPRINT="node",
-                WB_TLS_BRIDGE=None,
-                WB_UPSTREAM_KEEPALIVE="0"):
+                YK_TLS_FINGERPRINT="node",
+                YK_TLS_BRIDGE=None,
+                YK_UPSTREAM_KEEPALIVE="0"):
             with self.assertRaises(pool.TlsBridgeUnavailable) as ctx:
                 pool._resolve_tls_route("https", "www.example.test")
             self.assertEqual(ctx.exception.reason, "keepalive_disabled")
         with EnvironmentPatch(
-                WB_TLS_FINGERPRINT="node",
-                WB_TLS_BRIDGE="off",
-                WB_UPSTREAM_KEEPALIVE="0"):
+                YK_TLS_FINGERPRINT="node",
+                YK_TLS_BRIDGE="off",
+                YK_UPSTREAM_KEEPALIVE="0"):
             route = pool._resolve_tls_route("https", "www.example.test")
             self.assertEqual(route["route"], "python")
             self.assertEqual(route["reason"], "explicit_bridge_off")
@@ -432,9 +432,9 @@ class TLSFingerprintTests(unittest.TestCase):
                 results.append(exc.reason)
 
         with EnvironmentPatch(
-                WB_TLS_FINGERPRINT="auto",
-                WB_TLS_BRIDGE=None,
-                WB_UPSTREAM_KEEPALIVE=None), \
+                YK_TLS_FINGERPRINT="auto",
+                YK_TLS_BRIDGE=None,
+                YK_UPSTREAM_KEEPALIVE=None), \
                 mock.patch.object(pool, "_bridge_binary_candidates",
                                   return_value=["/fake/wb-tls-bridge"]), \
                 mock.patch.object(pool, "_spawn_auto_tls_bridge",
@@ -478,9 +478,9 @@ class TLSFingerprintTests(unittest.TestCase):
                 results.append(type(exc).__name__ + ":" + str(exc))
 
         with EnvironmentPatch(
-                WB_TLS_FINGERPRINT="node",
-                WB_TLS_BRIDGE=None,
-                WB_UPSTREAM_KEEPALIVE=None), \
+                YK_TLS_FINGERPRINT="node",
+                YK_TLS_BRIDGE=None,
+                YK_UPSTREAM_KEEPALIVE=None), \
                 mock.patch.object(pool, "_bridge_binary_candidates",
                                   return_value=["/fake/wb-tls-bridge"]), \
                 mock.patch.object(pool, "_spawn_auto_tls_bridge",
@@ -499,9 +499,9 @@ class TLSFingerprintTests(unittest.TestCase):
     def test_auto_bridge_exit_marks_later_requests_as_python(self):
         fake = FakeBridgeProcess(returncode=1)
         with EnvironmentPatch(
-                WB_TLS_FINGERPRINT="auto",
-                WB_TLS_BRIDGE=None,
-                WB_UPSTREAM_KEEPALIVE=None):
+                YK_TLS_FINGERPRINT="auto",
+                YK_TLS_BRIDGE=None,
+                YK_UPSTREAM_KEEPALIVE=None):
             with pool._TLS_BRIDGE_LOCK:
                 pool._TLS_AUTO_ATTEMPTED = True
                 pool._TLS_BRIDGE_STATE = "ready"
@@ -516,23 +516,23 @@ class TLSFingerprintTests(unittest.TestCase):
 
     def test_python_mode_disables_bridge(self):
         with EnvironmentPatch(
-                WB_TLS_FINGERPRINT="python",
-                WB_TLS_BRIDGE="127.0.0.1:41000"):
+                YK_TLS_FINGERPRINT="python",
+                YK_TLS_BRIDGE="127.0.0.1:41000"):
             self.assertEqual(pool.tls_bridge_addr(), "")
 
     def test_external_bridge_requires_loopback_and_secret(self):
-        with EnvironmentPatch(WB_TLS_FINGERPRINT="node", WB_TLS_BRIDGE="192.0.2.1:1234", WB_TLS_BRIDGE_SECRET="x" * 64):
+        with EnvironmentPatch(YK_TLS_FINGERPRINT="node", YK_TLS_BRIDGE="192.0.2.1:1234", YK_TLS_BRIDGE_SECRET="x" * 64):
             with self.assertRaises(ValueError):
                 pool.tls_bridge_addr()
-        with EnvironmentPatch(WB_TLS_FINGERPRINT="node", WB_TLS_BRIDGE="127.0.0.1:1234", WB_TLS_BRIDGE_SECRET=None):
+        with EnvironmentPatch(YK_TLS_FINGERPRINT="node", YK_TLS_BRIDGE="127.0.0.1:1234", YK_TLS_BRIDGE_SECRET=None):
             with self.assertRaises(ValueError):
                 pool.tls_bridge_addr()
 
     def test_bridge_does_not_silently_bypass_disabled_pool(self):
-        with EnvironmentPatch(WB_TLS_FINGERPRINT="node", WB_UPSTREAM_KEEPALIVE="0"):
+        with EnvironmentPatch(YK_TLS_FINGERPRINT="node", YK_UPSTREAM_KEEPALIVE="0"):
             with mock.patch("urllib.request.urlopen") as fallback:
                 with self.assertRaisesRegex(RuntimeError, "KEEPALIVE"):
-                    wb_accounts.urlopen(urllib.request.Request("https://example.test/"))
+                    yk_accounts.urlopen(urllib.request.Request("https://example.test/"))
                 fallback.assert_not_called()
 
     def test_bridge_refuses_unauthenticated_requests(self):
@@ -552,9 +552,9 @@ class TLSFingerprintTests(unittest.TestCase):
 
     def test_node_fallback_keeps_stdlib_verification(self):
         with EnvironmentPatch(
-                WB_TLS_FINGERPRINT="node",
-                WB_TLS_BRIDGE="off",
-                WB_CA_BUNDLE=None):
+                YK_TLS_FINGERPRINT="node",
+                YK_TLS_BRIDGE="off",
+                YK_CA_BUNDLE=None):
             context = pool.shared_ssl_context()
             fields = parse_client_hello(capture_client_hello(context))
 
@@ -568,7 +568,7 @@ class TLSFingerprintTests(unittest.TestCase):
         headers = [
             ("x-request-id", "request"),
             ("x-conversation-id", "conversation"),
-            ("x-ide-type", "WorkBuddy"),
+            ("x-ide-type", "Yike"),
             ("traceparent", "trace"),
             ("x-stainless-lang", "js"),
             ("x-private-header", "value"),
@@ -589,20 +589,20 @@ class TLSFingerprintTests(unittest.TestCase):
         before = pool.stats()
         try:
             with EnvironmentPatch(
-                    WB_TLS_FINGERPRINT="node",
-                    WB_TLS_BRIDGE=bridge.address(),
-                    WB_TLS_BRIDGE_SECRET="x" * 64,
+                    YK_TLS_FINGERPRINT="node",
+                    YK_TLS_BRIDGE=bridge.address(),
+                    YK_TLS_BRIDGE_SECRET="x" * 64,
                     no_proxy="127.0.0.1,localhost",
                     NO_PROXY="127.0.0.1,localhost"):
                 pool.close_all()
                 for suffix in ("one", "two"):
                     req = urllib.request.Request(
-                        "https://www.workbuddy.ai/v2/chat/completions",
+                        "https://www.yike.ai/v2/chat/completions",
                         data=b'{"message":"' + suffix.encode("ascii") + b'"}',
                         method="POST",
                         headers={"Authorization": "Bearer fixture"},
                     )
-                    req.wb_exact_headers = [
+                    req.yk_exact_headers = [
                         ("Authorization", "Bearer fixture"),
                         ("Content-Type", "application/json"),
                         ("X-Request-ID", "request-" + suffix),
@@ -616,7 +616,7 @@ class TLSFingerprintTests(unittest.TestCase):
                 item for item in bridge.requests if item["method"] == "CONNECT"
             ]
             self.assertEqual(len(connects), 1)
-            self.assertEqual(connects[0]["target"], "www.workbuddy.ai:443")
+            self.assertEqual(connects[0]["target"], "www.yike.ai:443")
             self.assertEqual(
                 connects[0]["headers"].get("x-wb-bridge-auth"), "x" * 64)
             self.assertEqual(
@@ -647,23 +647,23 @@ class TLSFingerprintTests(unittest.TestCase):
         bridge = LocalConnectBridge(connect_status=502)
         try:
             with EnvironmentPatch(
-                    WB_TLS_FINGERPRINT="auto",
-                    WB_TLS_BRIDGE=bridge.address(),
-                    WB_TLS_BRIDGE_SECRET="x" * 64,
+                    YK_TLS_FINGERPRINT="auto",
+                    YK_TLS_BRIDGE=bridge.address(),
+                    YK_TLS_BRIDGE_SECRET="x" * 64,
                     no_proxy="127.0.0.1,localhost",
                     NO_PROXY="127.0.0.1,localhost"):
                 route = pool._resolve_tls_route(
-                    "https", "www.workbuddy.ai")
+                    "https", "www.yike.ai")
                 self.assertEqual(route["route"], "bridge")
                 conn = pool._new_connection(
-                    "https", "www.workbuddy.ai", 443, None, 3, route=route)
+                    "https", "www.yike.ai", 443, None, 3, route=route)
                 with self.assertRaises(pool.TlsBridgeConnectError) as ctx:
                     conn.connect()
                 self.assertFalse(ctx.exception.bridge_unavailable)
                 self.assertEqual(ctx.exception.reason,
                                  "upstream_tls_or_connect_failed")
                 fallback = pool._fallback_after_bridge_connect(
-                    route, ctx.exception, "https", "www.workbuddy.ai", None)
+                    route, ctx.exception, "https", "www.yike.ai", None)
                 self.assertEqual(fallback["route"], "python")
                 self.assertEqual(fallback["reason"],
                                  "upstream_tls_or_connect_failed")
@@ -679,9 +679,9 @@ class TLSFingerprintTests(unittest.TestCase):
         bridge_secret = "b" * 64
         proxy_password = "proxy-password-do-not-leak"
         with EnvironmentPatch(
-                WB_TLS_FINGERPRINT="node",
-                WB_TLS_BRIDGE="127.0.0.1:41000",
-                WB_TLS_BRIDGE_SECRET=bridge_secret,
+                YK_TLS_FINGERPRINT="node",
+                YK_TLS_BRIDGE="127.0.0.1:41000",
+                YK_TLS_BRIDGE_SECRET=bridge_secret,
                 HTTP_PROXY="http://proxy-user:" + proxy_password
                            + "@127.0.0.1:8080"):
             status = pool.tls_status()
@@ -708,11 +708,11 @@ class TLSFingerprintTests(unittest.TestCase):
 
     def test_auto_invalid_external_bridge_falls_back(self):
         with EnvironmentPatch(
-                WB_TLS_FINGERPRINT="auto",
-                WB_TLS_BRIDGE="127.0.0.1:41000",
-                WB_TLS_BRIDGE_SECRET=None):
+                YK_TLS_FINGERPRINT="auto",
+                YK_TLS_BRIDGE="127.0.0.1:41000",
+                YK_TLS_BRIDGE_SECRET=None):
             decision = pool._resolve_tls_route(
-                "https", "www.workbuddy.ai")
+                "https", "www.yike.ai")
             self.assertEqual(decision["route"], "python")
             self.assertEqual(decision["reason"], "external_invalid")
             status = pool.tls_status()
@@ -723,9 +723,9 @@ class TLSFingerprintTests(unittest.TestCase):
 
     def test_tls_status_reports_starting(self):
         with EnvironmentPatch(
-                WB_TLS_FINGERPRINT="node",
-                WB_TLS_BRIDGE="auto",
-                WB_TLS_BRIDGE_SECRET=None):
+                YK_TLS_FINGERPRINT="node",
+                YK_TLS_BRIDGE="auto",
+                YK_TLS_BRIDGE_SECRET=None):
             with pool._TLS_BRIDGE_LOCK:
                 pool._TLS_BRIDGE_STATE = "starting"
                 pool._TLS_AUTO_ATTEMPTED = True
@@ -786,8 +786,8 @@ class TLSFingerprintTests(unittest.TestCase):
             cli = socket.create_connection((host, port), timeout=5)
             try:
                 req = (
-                    "CONNECT www.workbuddy.cn:443 HTTP/1.1\r\n"
-                    "Host: www.workbuddy.cn:443\r\n"
+                    "CONNECT www.yike.cn:443 HTTP/1.1\r\n"
+                    "Host: www.yike.cn:443\r\n"
                     "X-WB-Bridge-Auth: " + "x" * 64 + "\r\n"
                     "X-WB-Upstream-Proxy: http://127.0.0.1:%d\r\n\r\n"
                     % proxy_port

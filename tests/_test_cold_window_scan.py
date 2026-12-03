@@ -53,22 +53,22 @@ USAGE_DIR = os.path.join(_TMP, "usage")
 ACCOUNTS_DIR = os.path.join(_TMP, "accounts")
 os.makedirs(USAGE_DIR, exist_ok=True)
 os.makedirs(ACCOUNTS_DIR, exist_ok=True)
-os.environ["WB_PROXY_USAGE_DIR"] = USAGE_DIR
+os.environ["YK_PROXY_USAGE_DIR"] = USAGE_DIR
 os.environ["ACCOUNTS_DIR"] = ACCOUNTS_DIR
 
 import time as _time
 _time.time = lambda: FROZEN
 
-import wb_proxy as P
-import wb_pricing
+import yk_proxy as P
+import yk_pricing
 
 P.ACCOUNTS_DIR = ACCOUNTS_DIR
-wb_pricing.set_data_dir(USAGE_DIR)
-wb_pricing.set_settings_dir(ACCOUNTS_DIR)
+yk_pricing.set_data_dir(USAGE_DIR)
+yk_pricing.set_settings_dir(ACCOUNTS_DIR)
 
 USAGE_LOG = P.USAGE_LOG
 PRICING_FILE = os.path.join(_TMP, "pricing.json")
-os.environ["WB_PRICING_FILE"] = PRICING_FILE
+os.environ["YK_PRICING_FILE"] = PRICING_FILE
 _MTIME = [FROZEN - 1000000.0]
 
 PASS = FAIL = 0
@@ -155,10 +155,10 @@ def write_log(rows):
 
 
 def cache_env(enabled=None, min_bytes=None, min_seconds=None, days=None):
-    for name, value in (("WB_USAGE_CACHE", enabled),
-                        ("WB_USAGE_CACHE_MIN_BYTES", min_bytes),
-                        ("WB_USAGE_CACHE_MIN_SECONDS", min_seconds),
-                        ("WB_USAGE_DAY_BUCKETS", days)):
+    for name, value in (("YK_USAGE_CACHE", enabled),
+                        ("YK_USAGE_CACHE_MIN_BYTES", min_bytes),
+                        ("YK_USAGE_CACHE_MIN_SECONDS", min_seconds),
+                        ("YK_USAGE_DAY_BUCKETS", days)):
         if value is None:
             os.environ.pop(name, None)
         else:
@@ -354,7 +354,7 @@ print()
 print("[4] analytics：窗口半先扫描，all-time 半照折（它本来就是载荷的一半）")
 cache_env(enabled=0, min_bytes=0, min_seconds=0)
 restart()
-pricing_on = P.wb_pricing.pricing_enabled()
+pricing_on = P.yk_pricing.pricing_enabled()
 with FoldCounter("_fold_usage_analytics") as c:
     an_cold = P._analytics_window(None, TODAY0, None, None, pricing_on)
 check("冷态 analytics 窗口半：折的行数 == 窗口内的行数",

@@ -21,7 +21,7 @@ def read(*parts):
 
 class VersionStringTests(unittest.TestCase):
     def test_source_version_strings_agree(self):
-        src = read("wb_proxy.py")
+        src = read("yk_proxy.py")
         overview = re.search(r'"version"\s*:\s*"([^"]+)"', src)
         server = re.search(r'server_version\s*=\s*"wb-proxy/([^"]+)"', src)
         self.assertIsNotNone(overview, "overview version string not found")

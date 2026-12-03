@@ -17,9 +17,9 @@ from _isolated_dirs import isolated_data_dirs  # noqa: E402
 _TMP = isolated_data_dirs("wb-codearts-admin-")
 ACCOUNTS = os.environ["ACCOUNTS_DIR"]
 
-import wb_codearts as C  # noqa: E402
-import wb_codearts_crypto as crypto  # noqa: E402
-import wb_proxy  # noqa: E402
+import yk_codearts as C  # noqa: E402
+import yk_codearts_crypto as crypto  # noqa: E402
+import yk_proxy  # noqa: E402
 from _fake_codearts import start_server, stop_server  # noqa: E402
 
 PASS = FAIL = 0
@@ -63,14 +63,14 @@ C.STS_HOST = base
 C.BENEFIT_HOST = base
 C.PORTAL_HOST = base + "/portal"
 
-hub = wb_proxy.GatewayServer(("127.0.0.1", 0), wb_proxy.Handler)
+hub = yk_proxy.GatewayServer(("127.0.0.1", 0), yk_proxy.Handler)
 threading.Thread(target=hub.serve_forever, daemon=True).start()
 HUB = "http://127.0.0.1:%d" % hub.server_address[1]
 HUB_PORT = hub.server_address[1]
 
 try:
-    wb_proxy.POOL = None
-    wb_proxy.API_KEY = None
+    yk_proxy.POOL = None
+    yk_proxy.API_KEY = None
     C.save_config(ACCOUNTS, {"enabled": True})
     auth = {
         "user_id": "u1", "user_name": "账号一", "domain_id": "d1",
@@ -128,8 +128,8 @@ try:
     check("overview tasks flag", acct.get("tasks_enabled") is False, acct)
 
     print("== proxy slots ==")
-    import wb_settings
-    wb_settings.set_proxy_slots(ACCOUNTS, [
+    import yk_settings
+    yk_settings.set_proxy_slots(ACCOUNTS, [
         {"id": "slot-1", "name": "one", "url": "http://127.0.0.1:7890",
          "enabled": True},
     ])
@@ -152,7 +152,7 @@ try:
     status, body = call("POST", "/codearts/accounts/proxy",
                         {"slot_id": "slot-1"}, token=token)
     check("proxy missing uid -> 400", status == 400, (status, body))
-    # Removing a slot must clear the CodeArts binding, like WorkBuddy.
+    # Removing a slot must clear the CodeArts binding, like Yike.
     status, body = call("POST", "/codearts/accounts/proxy",
                         {"uid": "u1", "slot_id": "slot-1"}, token=token)
     status, body = call("POST", "/proxy/slots/save", {"slots": []}, token=token)
@@ -234,14 +234,14 @@ try:
     check("settings save", status == 200, (status, body))
     check("settings max concurrent",
           body["codearts"].get("max_concurrent") == 2, body)
-    wb_proxy.CURRENT_REALM = "codearts"
+    yk_proxy.CURRENT_REALM = "codearts"
     status, body = call("POST", "/settings/save", {
         "codearts": {"enabled": False},
     }, token=token)
     check("disable save", status == 200, (status, body))
     check("disable warning", "warning" in body, body)
-    check("disable resets realm", wb_proxy.CURRENT_REALM == "intl",
-          wb_proxy.CURRENT_REALM)
+    check("disable resets realm", yk_proxy.CURRENT_REALM == "intl",
+          yk_proxy.CURRENT_REALM)
 finally:
     try:
         hub.shutdown()

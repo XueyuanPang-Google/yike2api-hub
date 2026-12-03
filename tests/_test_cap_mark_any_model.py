@@ -26,8 +26,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_accounts
-import wb_window_probe
+import yk_accounts
+import yk_window_probe
 
 MODEL = "deepseek-v4.1-flash"
 
@@ -44,7 +44,7 @@ def write_windows(directory, rows):
     payload = {"version": 1,
                 "saved_at": time.strftime("%Y-%m-%d %H:%M:%S"),
                 "windows": rows}
-    with open(os.path.join(directory, wb_window_probe.STATE_NAME), "w",
+    with open(os.path.join(directory, yk_window_probe.STATE_NAME), "w",
               encoding="utf-8") as fh:
         json.dump(payload, fh, ensure_ascii=False)
 
@@ -65,11 +65,11 @@ class CapMarkTests(unittest.TestCase):
 
     @staticmethod
     def _reset_probe_cache():
-        wb_window_probe._state["dir"] = None
-        wb_window_probe._state["windows"] = {}
+        yk_window_probe._state["dir"] = None
+        yk_window_probe._state["windows"] = {}
 
     def _account(self):
-        pool = wb_accounts.AccountPool(self.dir, log=lambda _m: None)
+        pool = yk_accounts.AccountPool(self.dir, log=lambda _m: None)
         pool.load()
         return pool.get(self.uid)
 
@@ -108,10 +108,10 @@ class CapMarkTests(unittest.TestCase):
         """窗口探针登记时带着 6004 标记，重启后仍然读得回来。"""
         reset_at = time.time() + 6 * 3600
         cap_at = time.time() - 120
-        self.assertTrue(wb_window_probe.schedule(self.dir, self.uid, MODEL,
+        self.assertTrue(yk_window_probe.schedule(self.dir, self.uid, MODEL,
                                                reset_at, cap=True,
                                                cap_at=cap_at))
-        with open(os.path.join(self.dir, wb_window_probe.STATE_NAME),
+        with open(os.path.join(self.dir, yk_window_probe.STATE_NAME),
                   encoding="utf-8") as fh:
             stored = json.load(fh)
         row = stored["windows"][0]
@@ -126,14 +126,14 @@ class CapMarkTests(unittest.TestCase):
     def test_a_repeated_window_keeps_the_first_record(self):
         """同一个窗口的重复 429 不重写记录，但会补上缺失的 6004 标记。"""
         reset_at = time.time() + 6 * 3600
-        wb_window_probe.schedule(self.dir, self.uid, MODEL, reset_at)
-        self.assertFalse(wb_window_probe.schedule(self.dir, self.uid, MODEL,
+        yk_window_probe.schedule(self.dir, self.uid, MODEL, reset_at)
+        self.assertFalse(yk_window_probe.schedule(self.dir, self.uid, MODEL,
                                                 reset_at))
         cap_at = time.time() - 30
-        self.assertTrue(wb_window_probe.schedule(self.dir, self.uid, MODEL,
+        self.assertTrue(yk_window_probe.schedule(self.dir, self.uid, MODEL,
                                                reset_at, cap=True,
                                                cap_at=cap_at))
-        row = wb_window_probe.snapshot(self.dir)[0]
+        row = yk_window_probe.snapshot(self.dir)[0]
         self.assertTrue(row.get("cap"))
         self.assertEqual(int(cap_at), int(row.get("cap_at") or 0))
 

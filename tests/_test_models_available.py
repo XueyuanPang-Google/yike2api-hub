@@ -14,14 +14,14 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_accounts
-import wb_proxy as proxy
-import wb_settings as S
-import wb_tiers
+import yk_accounts
+import yk_proxy as proxy
+import yk_settings as S
+import yk_tiers
 
 
 def make_account(uid, realm="intl", paid=False, enabled=True):
-    return wb_accounts.Account({
+    return yk_accounts.Account({
         "uid": uid, "realm": realm, "accessToken": "t", "enabled": enabled,
         "credits": {"is_paid_user": True} if paid else {"is_paid_user": False},
     })
@@ -29,28 +29,28 @@ def make_account(uid, realm="intl", paid=False, enabled=True):
 
 class TierParsingTests(unittest.TestCase):
     def setUp(self):
-        wb_tiers.reset()
+        yk_tiers.reset()
 
     def tearDown(self):
-        wb_tiers.reset()
+        yk_tiers.reset()
 
     def test_free_and_paid_tiers_are_recorded(self):
         payload = {"modelTiers": [
             {"requiredUserType": "personal_free_user", "modelIds": ["free-model"]},
             {"requiredUserType": "standard", "modelIds": ["pro-model"]},
         ]}
-        self.assertTrue(wb_tiers.ingest("intl", payload))
-        self.assertFalse(wb_tiers.requires_pro("free-model", "intl"))
-        self.assertTrue(wb_tiers.requires_pro("pro-model", "intl"))
-        self.assertFalse(wb_tiers.requires_pro("unknown-model", "intl"))
+        self.assertTrue(yk_tiers.ingest("intl", payload))
+        self.assertFalse(yk_tiers.requires_pro("free-model", "intl"))
+        self.assertTrue(yk_tiers.requires_pro("pro-model", "intl"))
+        self.assertFalse(yk_tiers.requires_pro("unknown-model", "intl"))
 
     def test_disabled_entries_are_skipped(self):
         payload = {"modelTiers": [
             {"requiredUserType": "standard", "modelIds": ["pro-model"],
              "enabled": False},
         ]}
-        wb_tiers.ingest("intl", payload)
-        self.assertFalse(wb_tiers.requires_pro("pro-model", "intl"))
+        yk_tiers.ingest("intl", payload)
+        self.assertFalse(yk_tiers.requires_pro("pro-model", "intl"))
 
     def test_priority_only_badge_is_not_a_gate(self):
         payload = {"modelTiers": [
@@ -59,50 +59,50 @@ class TierParsingTests(unittest.TestCase):
             {"requiredUserType": "standard", "modelIds": ["exclusive-model"],
              "badge": {"label": "订阅优先"}, "accessMode": "exclusive"},
         ]}
-        wb_tiers.ingest("intl", payload)
-        self.assertFalse(wb_tiers.requires_pro("priority-model", "intl"))
-        self.assertTrue(wb_tiers.requires_pro("exclusive-model", "intl"))
+        yk_tiers.ingest("intl", payload)
+        self.assertFalse(yk_tiers.requires_pro("priority-model", "intl"))
+        self.assertTrue(yk_tiers.requires_pro("exclusive-model", "intl"))
 
     def test_data_envelope_is_read(self):
         payload = {"data": {"modelTiers": [
             {"tier": "standard", "modelIds": ["pro-model"]}]}}
-        wb_tiers.ingest("cn", payload)
-        self.assertTrue(wb_tiers.requires_pro("pro-model", "cn"))
+        yk_tiers.ingest("cn", payload)
+        self.assertTrue(yk_tiers.requires_pro("pro-model", "cn"))
 
     def test_missing_array_keeps_the_previous_map(self):
-        wb_tiers.ingest("intl", {"modelTiers": [
+        yk_tiers.ingest("intl", {"modelTiers": [
             {"requiredUserType": "standard", "modelIds": ["pro-model"]}]})
-        self.assertFalse(wb_tiers.ingest("intl", {"agents": []}))
-        self.assertTrue(wb_tiers.requires_pro("pro-model", "intl"))
+        self.assertFalse(yk_tiers.ingest("intl", {"agents": []}))
+        self.assertTrue(yk_tiers.requires_pro("pro-model", "intl"))
 
     def test_ingest_records_when_the_map_was_refreshed(self):
-        self.assertIsNone(wb_tiers.ingested_at("intl"))
-        wb_tiers.ingest("intl", {"modelTiers": [
+        self.assertIsNone(yk_tiers.ingested_at("intl"))
+        yk_tiers.ingest("intl", {"modelTiers": [
             {"requiredUserType": "standard", "modelIds": ["pro-model"]}]})
-        stamp = wb_tiers.ingested_at("intl")
+        stamp = yk_tiers.ingested_at("intl")
         self.assertTrue(isinstance(stamp, float) and stamp > 0, stamp)
         # A realm nobody ingested stays unknown, and a payload without the
         # array must not move the stamp of the realm that has one.
-        self.assertIsNone(wb_tiers.ingested_at("cn"))
-        wb_tiers.ingest("intl", {"agents": []})
-        self.assertEqual(wb_tiers.ingested_at("intl"), stamp)
+        self.assertIsNone(yk_tiers.ingested_at("cn"))
+        yk_tiers.ingest("intl", {"agents": []})
+        self.assertEqual(yk_tiers.ingested_at("intl"), stamp)
 
 
 class SchedulerTierTests(unittest.TestCase):
     def setUp(self):
-        wb_tiers.reset()
-        wb_tiers.ingest("intl", {"modelTiers": [
+        yk_tiers.reset()
+        yk_tiers.ingest("intl", {"modelTiers": [
             {"requiredUserType": "standard", "modelIds": ["pro-model"]},
             {"requiredUserType": "personal_free_user", "modelIds": ["free-model"]},
         ]})
 
     def tearDown(self):
-        wb_tiers.reset()
+        yk_tiers.reset()
 
     def test_paid_flag_comes_from_the_credits_snapshot(self):
         self.assertTrue(make_account("p", paid=True).is_paid_user)
         self.assertFalse(make_account("f", paid=False).is_paid_user)
-        legacy = wb_accounts.Account({"uid": "l", "realm": "intl",
+        legacy = yk_accounts.Account({"uid": "l", "realm": "intl",
                                       "accessToken": "t"})
         self.assertFalse(legacy.is_paid_user)
 
@@ -120,7 +120,7 @@ class SchedulerTierTests(unittest.TestCase):
 
     def test_pool_pick_skips_free_accounts_for_a_pro_model(self):
         directory = tempfile.mkdtemp(prefix="tiers-pick-")
-        pool = wb_accounts.AccountPool(directory, log=lambda _m: None)
+        pool = yk_accounts.AccountPool(directory, log=lambda _m: None)
         pool.accounts = [make_account("free"), make_account("paid", paid=True)]
         for _ in range(4):
             self.assertEqual(pool.pick(realm="intl", model="pro-model").uid, "paid")
@@ -130,15 +130,15 @@ class SchedulerTierTests(unittest.TestCase):
 
 class AvailabilityTests(unittest.TestCase):
     def setUp(self):
-        wb_tiers.reset()
-        wb_tiers.ingest("intl", {"modelTiers": [
+        yk_tiers.reset()
+        yk_tiers.ingest("intl", {"modelTiers": [
             {"requiredUserType": "standard", "modelIds": ["pro-model"]},
         ]})
         self.dir = tempfile.mkdtemp(prefix="models-available-")
-        self.pool = wb_accounts.AccountPool(self.dir, log=lambda _m: None)
+        self.pool = yk_accounts.AccountPool(self.dir, log=lambda _m: None)
 
     def tearDown(self):
-        wb_tiers.reset()
+        yk_tiers.reset()
 
     def test_no_pool_advertises_everything(self):
         with mock.patch.object(proxy, "POOL", None):
@@ -204,18 +204,18 @@ CATALOG = [("free-model", {}), ("pro-model", {})]
 
 class ModelsEndpointTests(unittest.TestCase):
     def setUp(self):
-        wb_tiers.reset()
-        wb_tiers.ingest("intl", {"modelTiers": [
+        yk_tiers.reset()
+        yk_tiers.ingest("intl", {"modelTiers": [
             {"requiredUserType": "standard", "modelIds": ["pro-model"]},
         ]})
         self.dir = tempfile.mkdtemp(prefix="models-endpoint-")
-        self.pool = wb_accounts.AccountPool(self.dir, log=lambda _m: None)
+        self.pool = yk_accounts.AccountPool(self.dir, log=lambda _m: None)
         self.old_dir = proxy.ACCOUNTS_DIR
         proxy.ACCOUNTS_DIR = self.dir
 
     def tearDown(self):
         proxy.ACCOUNTS_DIR = self.old_dir
-        wb_tiers.reset()
+        yk_tiers.reset()
 
     def ids_for(self, enabled, accounts):
         S.set_models_only_available(self.dir, enabled)
@@ -225,7 +225,7 @@ class ModelsEndpointTests(unittest.TestCase):
              mock.patch.object(proxy, "fetch_models", return_value=list(CATALOG)), \
              mock.patch.object(proxy, "catalog_meta", return_value=None), \
              mock.patch.object(proxy, "pinned_account", return_value=None), \
-             mock.patch.object(proxy.wb_modelsdev, "refresh_async", return_value=None):
+             mock.patch.object(proxy.yk_modelsdev, "refresh_async", return_value=None):
             proxy.Handler._get_v1_models(req)
         return req.ids()
 
@@ -261,20 +261,20 @@ class ModelsEndpointTests(unittest.TestCase):
              mock.patch.object(proxy, "fetch_models", return_value=list(CATALOG)), \
              mock.patch.object(proxy, "catalog_meta", return_value=None), \
              mock.patch.object(proxy, "pinned_account", return_value=None), \
-             mock.patch.object(proxy.wb_modelsdev, "refresh_async", return_value=None):
+             mock.patch.object(proxy.yk_modelsdev, "refresh_async", return_value=None):
             proxy.Handler._get_v1_models(req)
         by_id = {m["id"]: m for m in req.models_payload()["data"]}
         self.assertNotIn("entitlement", by_id["free-model"])
         ent = by_id["pro-model"]["entitlement"]
         self.assertEqual(ent["source"], "catalog")
         self.assertEqual(ent["required"], "standard")
-        self.assertEqual(ent["at"], wb_tiers.ingested_at("intl"))
+        self.assertEqual(ent["at"], yk_tiers.ingested_at("intl"))
         # The old runtime channel wrote an upstream code; the catalogue
         # source must not pretend it saw one.
         self.assertNotIn("code", ent)
 
     def test_no_tier_map_means_no_label(self):
-        wb_tiers.reset()
+        yk_tiers.reset()
         S.set_models_only_available(self.dir, False)
         self.pool.accounts = [make_account("free")]
         req = FakeRequest()
@@ -282,7 +282,7 @@ class ModelsEndpointTests(unittest.TestCase):
              mock.patch.object(proxy, "fetch_models", return_value=list(CATALOG)), \
              mock.patch.object(proxy, "catalog_meta", return_value=None), \
              mock.patch.object(proxy, "pinned_account", return_value=None), \
-             mock.patch.object(proxy.wb_modelsdev, "refresh_async", return_value=None):
+             mock.patch.object(proxy.yk_modelsdev, "refresh_async", return_value=None):
             proxy.Handler._get_v1_models(req)
         for m in req.models_payload()["data"]:
             self.assertNotIn("entitlement", m)

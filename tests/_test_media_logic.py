@@ -1,6 +1,6 @@
-"""媒体协议层（wb_media）的纯逻辑测试：目录、请求体、参数、"知道才拦"、失败分类。
+"""媒体协议层（yk_media）的纯逻辑测试：目录、请求体、参数、"知道才拦"、失败分类。
 
-这个套件不碰网络、不碰磁盘、不碰账号——`wb_media` 本身就是零 I/O 的一层，
+这个套件不碰网络、不碰磁盘、不碰账号——`yk_media` 本身就是零 I/O 的一层，
 所以这里可以把「哪些参数在本地就被拦下」逐条钉死。
 
 夹具用的是 **2026-11-01 从本机 `catalog/product-config-cn.json` 抄下来的真实形状**
@@ -21,7 +21,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_media as M
+import yk_media as M
 
 
 # ---------------------------------------------------------------- 夹具（真实形状）
@@ -952,14 +952,14 @@ class ReferenceUploadTests(unittest.TestCase):
     """
 
     def setUp(self):
-        import wb_proxy
-        self.proxy = wb_proxy
+        import yk_proxy
+        self.proxy = yk_proxy
         self.calls = []
-        self._orig_upload = wb_proxy.wb_media_client.upload_reference_file
-        self._orig_pick = wb_proxy._pick_media_account_for
+        self._orig_upload = yk_proxy.yk_media_client.upload_reference_file
+        self._orig_pick = yk_proxy._pick_media_account_for
 
     def tearDown(self):
-        self.proxy.wb_media_client.upload_reference_file = self._orig_upload
+        self.proxy.yk_media_client.upload_reference_file = self._orig_upload
         self.proxy._pick_media_account_for = self._orig_pick
 
     def _fake(self, account, data, filename):
@@ -968,7 +968,7 @@ class ReferenceUploadTests(unittest.TestCase):
 
     def _patch(self):
         self.proxy._pick_media_account_for = lambda *a, **k: object()
-        self.proxy.wb_media_client.upload_reference_file = self._fake
+        self.proxy.yk_media_client.upload_reference_file = self._fake
 
     def _data_url(self, payload=b"x" * 64, mime="video/mp4"):
         import base64
@@ -1023,20 +1023,20 @@ class ReferencePriceTierTests(unittest.TestCase):
     """
 
     def setUp(self):
-        import wb_proxy
-        self.proxy = wb_proxy
+        import yk_proxy
+        self.proxy = yk_proxy
         import tempfile, os
         self.tmp = tempfile.TemporaryDirectory()
-        self._orig_path = wb_proxy._MEDIA_PRICES_PATH
-        wb_proxy._MEDIA_PRICES_PATH = os.path.join(self.tmp.name, "video-prices.json")
-        with wb_proxy._MEDIA_PRICES_LOCK:
-            wb_proxy._MEDIA_PRICES.clear()
+        self._orig_path = yk_proxy._MEDIA_PRICES_PATH
+        yk_proxy._MEDIA_PRICES_PATH = os.path.join(self.tmp.name, "video-prices.json")
+        with yk_proxy._MEDIA_PRICES_LOCK:
+            yk_proxy._MEDIA_PRICES.clear()
 
     def tearDown(self):
-        import wb_proxy
-        with wb_proxy._MEDIA_PRICES_LOCK:
-            wb_proxy._MEDIA_PRICES.clear()
-        wb_proxy._MEDIA_PRICES_PATH = self._orig_path
+        import yk_proxy
+        with yk_proxy._MEDIA_PRICES_LOCK:
+            yk_proxy._MEDIA_PRICES.clear()
+        yk_proxy._MEDIA_PRICES_PATH = self._orig_path
         self.tmp.cleanup()
 
     def test_two_tiers_do_not_overwrite_each_other(self):

@@ -21,11 +21,11 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_accounts
-import wb_proxy
+import yk_accounts
+import yk_proxy
 
 
-AUTO = wb_accounts.LOGIN_SLOT_AUTO
+AUTO = yk_accounts.LOGIN_SLOT_AUTO
 
 
 class _Acct(object):
@@ -36,14 +36,14 @@ class _Acct(object):
 
 def _pool(slots, bound=(), held=()):
     # 只用到 _login_proxy 读的字段，避免依赖完整的 AccountPool 构造。
-    pool = wb_accounts.AccountPool.__new__(wb_accounts.AccountPool)
+    pool = yk_accounts.AccountPool.__new__(yk_accounts.AccountPool)
     pool.dir = "/nonexistent"
     pool._lock = threading.RLock()
     pool.accounts = [_Acct(s) for s in bound]
     pool.logins = {"st%d" % i: {"proxy_slot": s, "created": time.time()}
                    for i, s in enumerate(held)}
     pool._login_slot_reserved = set()
-    patch = mock.patch.object(wb_accounts.wb_settings, "proxy_slots", return_value=[
+    patch = mock.patch.object(yk_accounts.yk_settings, "proxy_slots", return_value=[
         {"id": sid, "url": "u-" + sid, "enabled": en} for sid, en in slots])
     return pool, patch
 
@@ -69,7 +69,7 @@ class LoginProxyRandomTest(unittest.TestCase):
 
     def test_expired_login_no_longer_holds_its_slot(self):
         pool, patch = _pool([("s1", True)], held=["s1"])
-        pool.logins["st0"]["created"] = time.time() - wb_accounts.LOGIN_TTL_SECONDS - 1
+        pool.logins["st0"]["created"] = time.time() - yk_accounts.LOGIN_TTL_SECONDS - 1
         with patch:
             self.assertEqual(pool._login_proxy(AUTO), ("s1", "u-s1"))
 
@@ -112,9 +112,9 @@ class LoginProxyRandomTest(unittest.TestCase):
         pool, patch = _pool([("s1", True), ("s2", True), ("s3", False)], bound=["s1"])
         with patch:
             self.assertEqual(pool._login_proxy("s1"), ("s1", "u-s1"))
-            with self.assertRaises(wb_accounts.LoginProxySlotError):
+            with self.assertRaises(yk_accounts.LoginProxySlotError):
                 pool._login_proxy("nope")
-            with self.assertRaises(wb_accounts.LoginProxySlotError):
+            with self.assertRaises(yk_accounts.LoginProxySlotError):
                 pool._login_proxy("s3")
 
     def test_explicit_login_does_not_release_anothers_reservation(self):
@@ -130,7 +130,7 @@ class PollLoginBindingTest(unittest.TestCase):
     """poll_login 保存账号时的出口绑定。"""
 
     def _poll(self, info, existing_slot=None):
-        pool = wb_accounts.AccountPool.__new__(wb_accounts.AccountPool)
+        pool = yk_accounts.AccountPool.__new__(yk_accounts.AccountPool)
         pool._lock = threading.RLock()
         pool.logins = {"st": dict(info, created=time.time(), platform="CLI", realm="intl")}
         saved = []
@@ -138,10 +138,10 @@ class PollLoginBindingTest(unittest.TestCase):
         pool.get = lambda uid: existing
         pool.add = saved.append
         token = {"code": 0, "data": {"accessToken": "tok", "refreshToken": "r"}}
-        with mock.patch.object(wb_accounts, "http_json", return_value=token), \
-             mock.patch.object(wb_accounts, "urlopen", side_effect=OSError("offline")), \
-             mock.patch.object(wb_accounts, "jwt_uid", return_value="u1"), \
-             mock.patch.object(wb_accounts, "jwt_exp", return_value=0):
+        with mock.patch.object(yk_accounts, "http_json", return_value=token), \
+             mock.patch.object(yk_accounts, "urlopen", side_effect=OSError("offline")), \
+             mock.patch.object(yk_accounts, "jwt_uid", return_value="u1"), \
+             mock.patch.object(yk_accounts, "jwt_exp", return_value=0):
             pool.poll_login("st")
         self.assertEqual(len(saved), 1)
         return saved[0]
@@ -162,7 +162,7 @@ class PollLoginBindingTest(unittest.TestCase):
         self.assertEqual(acct.proxy_slot, "s4")
 
     def test_direct_login_profile_fetch_uses_plain_urllib(self):
-        pool = wb_accounts.AccountPool.__new__(wb_accounts.AccountPool)
+        pool = yk_accounts.AccountPool.__new__(yk_accounts.AccountPool)
         pool._lock = threading.RLock()
         pool.logins = {"st": {"proxy_slot": "", "proxy": "", "auto_slot": False,
                               "created": time.time(), "platform": "CLI", "realm": "intl"}}
@@ -170,12 +170,12 @@ class PollLoginBindingTest(unittest.TestCase):
         pool.get = lambda uid: None
         pool.add = saved.append
         token = {"code": 0, "data": {"accessToken": "tok", "refreshToken": "r"}}
-        with mock.patch.object(wb_accounts, "http_json", return_value=token), \
-             mock.patch.object(wb_accounts, "urlopen", side_effect=AssertionError("pooled")) as pooled, \
-             mock.patch.object(wb_accounts.urllib.request, "urlopen",
+        with mock.patch.object(yk_accounts, "http_json", return_value=token), \
+             mock.patch.object(yk_accounts, "urlopen", side_effect=AssertionError("pooled")) as pooled, \
+             mock.patch.object(yk_accounts.urllib.request, "urlopen",
                                side_effect=OSError("offline")) as plain, \
-             mock.patch.object(wb_accounts, "jwt_uid", return_value="u1"), \
-             mock.patch.object(wb_accounts, "jwt_exp", return_value=0):
+             mock.patch.object(yk_accounts, "jwt_uid", return_value="u1"), \
+             mock.patch.object(yk_accounts, "jwt_exp", return_value=0):
             pool.poll_login("st")
         self.assertFalse(pooled.called)
         self.assertTrue(plain.called)
@@ -194,7 +194,7 @@ CRED_URL = "http://alice:%s@proxy.example:8080" % SECRET
 class LoginStartRouteRedactionTest(unittest.TestCase):
     """/accounts/login/start 的日志与响应不得带出代理 URL 里的用户名密码。"""
 
-    class Handler(wb_proxy.Handler):
+    class Handler(yk_proxy.Handler):
         def __init__(self):
             self.captured = None
 
@@ -213,9 +213,9 @@ class LoginStartRouteRedactionTest(unittest.TestCase):
             pool.start_login.return_value = started
         handler = self.Handler()
         codearts = mock.Mock(accounts=[_Acct(s) for s in codearts_slots])
-        with mock.patch.object(wb_proxy, "POOL", pool), \
-             mock.patch.object(wb_proxy.wb_codearts, "pool_for", return_value=codearts), \
-             mock.patch.object(wb_proxy, "log", lambda msg, *a, **k: logs.append(msg)):
+        with mock.patch.object(yk_proxy, "POOL", pool), \
+             mock.patch.object(yk_proxy.yk_codearts, "pool_for", return_value=codearts), \
+             mock.patch.object(yk_proxy, "log", lambda msg, *a, **k: logs.append(msg)):
             handler._route_accounts_login_start(
                 {"proxySlot": "slot-1"} if payload is None else payload)
         return handler.captured, logs, pool
@@ -244,7 +244,7 @@ class LoginStartRouteRedactionTest(unittest.TestCase):
 
     def test_unknown_slot_is_400(self):
         (code, body), _, _ = self._start(
-            exc=wb_accounts.LoginProxySlotError("proxy slot x does not exist or is disabled"))
+            exc=yk_accounts.LoginProxySlotError("proxy slot x does not exist or is disabled"))
         self.assertEqual(code, 400)
 
     def test_raw_proxy_url_in_payload_is_ignored(self):

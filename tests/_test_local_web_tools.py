@@ -31,8 +31,8 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_proxy as proxy
-import wb_webtools as W
+import yk_proxy as proxy
+import yk_webtools as W
 
 PASS = FAIL = 0
 
@@ -554,7 +554,7 @@ with mock.patch.multiple(proxy,
                          record_usage=lambda *a, **k: None,
                          record_error=lambda *a, **k: None), \
         mock.patch.object(W, "execute", lambda name, args: ran.append(name) or "no"), \
-        mock.patch.object(proxy.wb_settings, "local_web_tools", lambda accounts_dir: False):
+        mock.patch.object(proxy.yk_settings, "local_web_tools", lambda accounts_dir: False):
     handler3._responses_stream_response(
         FakeUpstream(sse(TOOL_CHUNKS)), "deepseek-v4.1-flash", set(), {}, "fp",
         FakeAccount(), 0.0, None,
@@ -573,14 +573,14 @@ print("[11] the switch: settings, injection, and no private marker upstream")
 
 _tmpdir = tempfile.mkdtemp(prefix="wb-webtools-")
 check("the switch is off on a fresh install",
-      proxy.wb_settings.local_web_tools(_tmpdir) is False)
+      proxy.yk_settings.local_web_tools(_tmpdir) is False)
 check("the setting round-trips",
-      proxy.wb_settings.set_local_web_tools(_tmpdir, True) is True
-      and proxy.wb_settings.local_web_tools(_tmpdir) is True
-      and proxy.wb_settings.set_local_web_tools(_tmpdir, False) is False
-      and proxy.wb_settings.local_web_tools(_tmpdir) is False)
+      proxy.yk_settings.set_local_web_tools(_tmpdir, True) is True
+      and proxy.yk_settings.local_web_tools(_tmpdir) is True
+      and proxy.yk_settings.set_local_web_tools(_tmpdir, False) is False
+      and proxy.yk_settings.local_web_tools(_tmpdir) is False)
 
-with mock.patch.object(proxy.wb_settings, "local_web_tools", lambda accounts_dir: False):
+with mock.patch.object(proxy.yk_settings, "local_web_tools", lambda accounts_dir: False):
     chat_off = proxy.responses_to_chat({"model": "m", "input": "hi",
                                         "tools": [{"type": "web_search"}]})
 check("with the switch off nothing is injected",
@@ -590,7 +590,7 @@ check("with the switch off nothing is injected",
 check("and a client's own call is not collected",
       proxy.internal_calls_from_chat(CHAT_CALL) == [])
 
-with mock.patch.object(proxy.wb_settings, "local_web_tools", lambda accounts_dir: True):
+with mock.patch.object(proxy.yk_settings, "local_web_tools", lambda accounts_dir: True):
     chat_on = proxy.responses_to_chat({"model": "m", "input": "hi",
                                        "tools": [{"type": "web_search"}]})
 check("with the switch on the declaration is replaced and marked",
@@ -913,14 +913,14 @@ check("a public resolver address is public", W._ip_is_public("2001:4860:4860::88
 print()
 print("[17] the web tools egress proxy is configurable")
 
-with mock.patch.dict(os.environ, {"WB_WEB_TOOLS_PROXY": "user:pass@127.0.0.1:8080"}):
+with mock.patch.dict(os.environ, {"YK_WEB_TOOLS_PROXY": "user:pass@127.0.0.1:8080"}):
     check("a scheme-less proxy value is normalised",
           W._egress_proxy() == "http://user:pass@127.0.0.1:8080", W._egress_proxy())
-with mock.patch.dict(os.environ, {"WB_WEB_TOOLS_PROXY": "http://proxy.example:3128"}):
+with mock.patch.dict(os.environ, {"YK_WEB_TOOLS_PROXY": "http://proxy.example:3128"}):
     check("a full proxy URL is kept as given",
           W._egress_proxy() == "http://proxy.example:3128", W._egress_proxy())
 with mock.patch.dict(os.environ, {}, clear=False):
-    os.environ.pop("WB_WEB_TOOLS_PROXY", None)
+    os.environ.pop("YK_WEB_TOOLS_PROXY", None)
     check("no proxy configured means direct", W._egress_proxy() == "", W._egress_proxy())
 
 captured = {}
@@ -933,7 +933,7 @@ def fake_build(*handlers):
 
 W.reset_state()
 with mock.patch.object(W.urllib.request, "build_opener", fake_build), \
-        mock.patch.dict(os.environ, {"WB_WEB_TOOLS_PROXY": "http://proxy.example:3128"}), \
+        mock.patch.dict(os.environ, {"YK_WEB_TOOLS_PROXY": "http://proxy.example:3128"}), \
         mock.patch.object(W, "_resolve_host_public", lambda host: (True, "")):
     W.fetch("https://example.com/proxy-check")
 kinds = [type(h).__name__ for h in captured.get("handlers") or ()]

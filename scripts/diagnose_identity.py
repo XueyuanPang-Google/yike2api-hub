@@ -14,8 +14,8 @@ Examples:
   python scripts/diagnose_identity.py --accounts-dir accounts --json
 
 The `x-stainless-*` family belongs to the official CLI / OpenAI Node SDK
-profile.  It is not sent by the WorkBuddy desktop or VSCode profiles, so
-`WB_IDENTITY_OS` and `WB_IDENTITY_ARCH` only affect the CLI profile.
+profile.  It is not sent by the Yike desktop or VSCode profiles, so
+`YK_IDENTITY_OS` and `YK_IDENTITY_ARCH` only affect the CLI profile.
 """
 
 import argparse
@@ -28,8 +28,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-import wb_accounts
-import wb_identity
+import yk_accounts
+import yk_identity
 
 
 REDACTED = "[REDACTED]"
@@ -44,8 +44,8 @@ SECRET_HEADERS = frozenset((
     "cookie",
     "set-cookie",
 ))
-ENV_KEYS = ("WB_IDENTITY_OS", "WB_IDENTITY_ARCH",
-            "WB_IDENTITY_NODE_VERSION", "WB_DESKTOP_CHAT_COMPAT")
+ENV_KEYS = ("YK_IDENTITY_OS", "YK_IDENTITY_ARCH",
+            "YK_IDENTITY_NODE_VERSION", "YK_DESKTOP_CHAT_COMPAT")
 
 
 def redact_headers(headers):
@@ -71,39 +71,39 @@ def identity_environment():
         "machine": platform.machine() or "",
         "python": platform.python_version(),
         "effective": {
-            "os": wb_identity._identity_os(),
-            "arch": wb_identity._identity_arch(),
-            "node": wb_identity.node_version(),
-            "sdk": wb_identity.sdk_version(),
-            "desktop_chat_compat": wb_identity.desktop_chat_compat_enabled(),
+            "os": yk_identity._identity_os(),
+            "arch": yk_identity._identity_arch(),
+            "node": yk_identity.node_version(),
+            "sdk": yk_identity.sdk_version(),
+            "desktop_chat_compat": yk_identity.desktop_chat_compat_enabled(),
         },
         "overrides": {key: str(os.environ.get(key) or "") for key in ENV_KEYS},
-        "versions": wb_identity.default_versions(),
+        "versions": yk_identity.default_versions(),
     }
 
 
 def _synthetic_conversation(account, product, session_key):
     """Return the conversation id a real request would use for this product."""
-    if product == wb_identity.PRODUCT_CLI and session_key:
-        return wb_identity.conversation_id_for(account.uid, session_key)
+    if product == yk_identity.PRODUCT_CLI and session_key:
+        return yk_identity.conversation_id_for(account.uid, session_key)
     return None
 
 
 def inspect_account(account, product=None, model="deepseek-v4.1-flash"):
     """Build one account's effective chat headers without sending a request."""
     actual = account.product
-    target = wb_identity.normalize_product(product or actual)
+    target = yk_identity.normalize_product(product or actual)
     old = account.product
     try:
         account.product = target
         session_key = "diagnose-identity"
-        turn_request_id = wb_identity.new_turn_request_id()
+        turn_request_id = yk_identity.new_turn_request_id()
         conversation_id = _synthetic_conversation(account, target, session_key)
         headers = account.headers(
             purpose="chat", session_key=session_key,
             turn_request_id=turn_request_id, model=model,
             conversation_id=conversation_id)
-        endpoint = wb_identity.endpoint_for(account.realm, target)[0]
+        endpoint = yk_identity.endpoint_for(account.realm, target)[0]
     finally:
         account.product = old
     stainless = sorted(name for name in headers if name.lower().startswith("x-stainless-"))
@@ -121,7 +121,7 @@ def inspect_account(account, product=None, model="deepseek-v4.1-flash"):
 def collect(accounts_dir, uid=None, realm=None, product=None,
             model="deepseek-v4.1-flash"):
     """Load accounts and return the complete diagnostic payload."""
-    pool = wb_accounts.AccountPool(accounts_dir)
+    pool = yk_accounts.AccountPool(accounts_dir)
     pool.load()
     accounts = list(pool.accounts)
     wanted_uid = str(uid or "").strip()
@@ -132,13 +132,13 @@ def collect(accounts_dir, uid=None, realm=None, product=None,
         accounts = [a for a in accounts if a.realm == realm]
     rows = [inspect_account(a, product=product, model=model) for a in accounts]
     notes = []
-    if product == wb_identity.PRODUCT_CLI or any(
-            row["product"] == wb_identity.PRODUCT_CLI for row in rows):
+    if product == yk_identity.PRODUCT_CLI or any(
+            row["product"] == yk_identity.PRODUCT_CLI for row in rows):
         notes.append("x-stainless-* is sent by the CLI identity only.")
-        notes.append("On CLI, WB_IDENTITY_OS / WB_IDENTITY_ARCH override the SDK host fields.")
+        notes.append("On CLI, YK_IDENTITY_OS / YK_IDENTITY_ARCH override the SDK host fields.")
     else:
         notes.append("The selected identities do not send x-stainless-*; "
-                     "WB_IDENTITY_OS / WB_IDENTITY_ARCH do not change these headers.")
+                     "YK_IDENTITY_OS / YK_IDENTITY_ARCH do not change these headers.")
     return {
         "ok": True,
         "environment": identity_environment(),
@@ -154,7 +154,7 @@ def main(argv=None):
                         or os.path.join(ROOT, "accounts"))
     parser.add_argument("--uid", default="", help="account uid or uid prefix")
     parser.add_argument("--realm", choices=("intl", "cn"), default=None)
-    parser.add_argument("--product", choices=wb_identity.VALID_PRODUCTS,
+    parser.add_argument("--product", choices=yk_identity.VALID_PRODUCTS,
                         default=None, help="preview another outbound identity")
     parser.add_argument("--model", default="deepseek-v4.1-flash")
     parser.add_argument("--json", action="store_true",

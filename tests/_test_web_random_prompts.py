@@ -15,31 +15,31 @@ from _isolated_dirs import isolated_data_dirs  # noqa: E402
 
 _TMP = isolated_data_dirs("wb-random-prompts-")
 
-import wb_accounts  # noqa: E402
-import wb_settings  # noqa: E402
-import wb_webprompts  # noqa: E402
+import yk_accounts  # noqa: E402
+import yk_settings  # noqa: E402
+import yk_webprompts  # noqa: E402
 
 ACCOUNTS = os.path.join(_TMP.name, "accounts")
 
 
 class BuiltinPoolTests(unittest.TestCase):
     def test_pool_has_300_unique_non_empty_lines(self):
-        pool = wb_webprompts.builtin_prompts()
+        pool = yk_webprompts.builtin_prompts()
         self.assertEqual(len(pool), 300)
         self.assertEqual(len(set(pool)), 300)
         self.assertTrue(all(line.strip() == line and line for line in pool))
 
     def test_returned_pool_is_a_copy(self):
-        pool = wb_webprompts.builtin_prompts()
+        pool = yk_webprompts.builtin_prompts()
         pool.clear()
-        self.assertEqual(len(wb_webprompts.builtin_prompts()), 300)
+        self.assertEqual(len(yk_webprompts.builtin_prompts()), 300)
 
 
 class PromptSelectionTests(unittest.TestCase):
     def setUp(self):
-        wb_settings.set_daily_chat_web_random_prompt(ACCOUNTS, False)
-        wb_settings.set_daily_chat_web_prompts(ACCOUNTS, [])
-        self.acc = wb_accounts.Account(
+        yk_settings.set_daily_chat_web_random_prompt(ACCOUNTS, False)
+        yk_settings.set_daily_chat_web_prompts(ACCOUNTS, [])
+        self.acc = yk_accounts.Account(
             {"uid": "u1", "realm": "intl", "accessToken": "t"},
             path=os.path.join(ACCOUNTS, "acc.json"))
 
@@ -47,73 +47,73 @@ class PromptSelectionTests(unittest.TestCase):
         self.assertEqual(self.acc.daily_chat_web_prompt(), "Hi")
 
     def test_on_draws_from_the_builtin_pool(self):
-        wb_settings.set_daily_chat_web_random_prompt(ACCOUNTS, True)
+        yk_settings.set_daily_chat_web_random_prompt(ACCOUNTS, True)
         seen = set()
         for _ in range(20):
             seen.add(self.acc.daily_chat_web_prompt())
         self.assertTrue(seen)
-        self.assertTrue(seen <= set(wb_webprompts.BUILTIN_PROMPTS))
+        self.assertTrue(seen <= set(yk_webprompts.BUILTIN_PROMPTS))
 
     def test_configured_pool_is_the_draw_scope(self):
         # The picker saves the full selection (builtin lines + custom lines);
         # the draw must use exactly that selection, not "builtin plus custom".
-        wb_settings.set_daily_chat_web_random_prompt(ACCOUNTS, True)
-        builtin = wb_webprompts.BUILTIN_PROMPTS[0]
-        wb_settings.set_daily_chat_web_prompts(ACCOUNTS, [builtin, "自定义一号"])
+        yk_settings.set_daily_chat_web_random_prompt(ACCOUNTS, True)
+        builtin = yk_webprompts.BUILTIN_PROMPTS[0]
+        yk_settings.set_daily_chat_web_prompts(ACCOUNTS, [builtin, "自定义一号"])
         captured = []
 
         def fake_choice(pool):
             captured.append(list(pool))
             return pool[-1]
 
-        with mock.patch.object(wb_accounts.random, "choice", side_effect=fake_choice):
+        with mock.patch.object(yk_accounts.random, "choice", side_effect=fake_choice):
             self.assertEqual(self.acc.daily_chat_web_prompt(), "自定义一号")
         self.assertEqual(captured[0], [builtin, "自定义一号"])
 
     def test_empty_pool_means_all_builtin(self):
-        wb_settings.set_daily_chat_web_random_prompt(ACCOUNTS, True)
-        wb_settings.set_daily_chat_web_prompts(ACCOUNTS, [])
+        yk_settings.set_daily_chat_web_random_prompt(ACCOUNTS, True)
+        yk_settings.set_daily_chat_web_prompts(ACCOUNTS, [])
         captured = []
 
         def fake_choice(pool):
             captured.append(list(pool))
             return pool[0]
 
-        with mock.patch.object(wb_accounts.random, "choice", side_effect=fake_choice):
+        with mock.patch.object(yk_accounts.random, "choice", side_effect=fake_choice):
             self.acc.daily_chat_web_prompt()
         self.assertEqual(len(captured[0]), 300)
 
     def test_an_account_without_settings_stays_on_hi(self):
-        acc = wb_accounts.Account({"uid": "u2", "realm": "intl",
+        acc = yk_accounts.Account({"uid": "u2", "realm": "intl",
                                    "accessToken": "t"})
         self.assertEqual(acc.daily_chat_web_prompt(), "Hi")
 
 
 class CustomPromptSettingTests(unittest.TestCase):
     def test_cleaning_dedupes_and_drops_long_lines(self):
-        long_line = "x" * (wb_settings.DAILY_CHAT_WEB_PROMPT_MAX_LEN + 1)
-        stored = wb_settings.set_daily_chat_web_prompts(
+        long_line = "x" * (yk_settings.DAILY_CHAT_WEB_PROMPT_MAX_LEN + 1)
+        stored = yk_settings.set_daily_chat_web_prompts(
             ACCOUNTS, ["a", " a ", "", long_line, "b"])
         self.assertEqual(stored, ["a", "b"])
 
     def test_newline_string_is_accepted(self):
-        stored = wb_settings.set_daily_chat_web_prompts(ACCOUNTS, "a\nb\r\nc")
+        stored = yk_settings.set_daily_chat_web_prompts(ACCOUNTS, "a\nb\r\nc")
         self.assertEqual(stored, ["a", "b", "c"])
-        self.assertEqual(wb_settings.daily_chat_web_prompts(ACCOUNTS),
+        self.assertEqual(yk_settings.daily_chat_web_prompts(ACCOUNTS),
                          ["a", "b", "c"])
 
     def test_count_is_bounded(self):
-        stored = wb_settings.set_daily_chat_web_prompts(
+        stored = yk_settings.set_daily_chat_web_prompts(
             ACCOUNTS, ["p%d" % i for i in range(
-                wb_settings.DAILY_CHAT_WEB_PROMPTS_MAX + 10)])
-        self.assertEqual(len(stored), wb_settings.DAILY_CHAT_WEB_PROMPTS_MAX)
+                yk_settings.DAILY_CHAT_WEB_PROMPTS_MAX + 10)])
+        self.assertEqual(len(stored), yk_settings.DAILY_CHAT_WEB_PROMPTS_MAX)
 
     def test_random_prompt_is_off_by_default(self):
-        wb_settings.set_daily_chat_web_random_prompt(ACCOUNTS, False)
-        data = wb_settings.load(ACCOUNTS)
+        yk_settings.set_daily_chat_web_random_prompt(ACCOUNTS, False)
+        data = yk_settings.load(ACCOUNTS)
         data.pop("daily_chat_web_random_prompt", None)
-        wb_settings.save(ACCOUNTS, data)
-        self.assertFalse(wb_settings.daily_chat_web_random_prompt(ACCOUNTS))
+        yk_settings.save(ACCOUNTS, data)
+        self.assertFalse(yk_settings.daily_chat_web_random_prompt(ACCOUNTS))
 
 
 if __name__ == "__main__":

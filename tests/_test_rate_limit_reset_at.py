@@ -35,8 +35,8 @@ from _isolated_dirs import isolated_data_dirs    # noqa: E402
 
 _TMP = isolated_data_dirs("wb-rate-limit-reset-")
 
-import wb_accounts as A       # noqa: E402
-import wb_proxy as P          # noqa: E402
+import yk_accounts as A       # noqa: E402
+import yk_proxy as P          # noqa: E402
 
 MODEL = "deepseek-v4.1-flash"
 
@@ -142,7 +142,7 @@ class PoolErrorPathTests(unittest.TestCase):
             raise urllib.error.HTTPError(
                 "https://up/v2/chat/completions", 429, "rate limited", {},
                 io.BytesIO(detail.encode("utf-8")))
-        with unittest.mock.patch.object(P.wb_accounts, "urlopen", always_429):
+        with unittest.mock.patch.object(P.yk_accounts, "urlopen", always_429):
             with self.assertRaises(P.RateLimited) as ctx:
                 P.open_upstream({"model": MODEL,
                                  "messages": [{"role": "user", "content": "hi"}]},
@@ -194,7 +194,7 @@ class StaleWallClockTests(unittest.TestCase):
             raise urllib.error.HTTPError(
                 "https://up/v2/chat/completions", 429, "rl", {},
                 io.BytesIO(detail.encode("utf-8")))
-        with unittest.mock.patch.object(P.wb_accounts, "urlopen", always_429):
+        with unittest.mock.patch.object(P.yk_accounts, "urlopen", always_429):
             with self.assertRaises(P.RateLimited) as ctx:
                 P.open_upstream({"model": MODEL,
                                  "messages": [{"role": "user", "content": "hi"}]},

@@ -2,7 +2,7 @@
 """测试用的假华为云 CodeArts 上游。
 
 模拟单进程版本用到的端点：OAuth 换 token、聊天 SSE、模型发现、福利领取、
-每日签到。测试把 `wb_codearts.SNAP_HOST` / `STS_HOST` / `BENEFIT_HOST`
+每日签到。测试把 `yk_codearts.SNAP_HOST` / `STS_HOST` / `BENEFIT_HOST`
 指到本服务，不碰外网、不碰真实账号。
 
 文件名不以 `_test_` 开头，`tests/run_all.py` 不会把它当套件跑。

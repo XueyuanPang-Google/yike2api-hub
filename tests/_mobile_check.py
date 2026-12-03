@@ -59,7 +59,7 @@ def build_fixtures():
         return {
             "uid": uid,
             "nickname": nick,
-            "domain": "www.workbuddy.ai" if realm == "intl" else "www.codebuddy.cn",
+            "domain": "www.yike.ai" if realm == "intl" else "www.codebuddy.cn",
             "realm": realm,
             "platform": "CLI",
             "enterpriseId": "",
@@ -151,9 +151,9 @@ def build_fixtures():
 def set_password():
     # Reuse the project's own hashing so the fixture matches production format.
     sys.path.insert(0, ROOT)
-    import wb_settings
+    import yk_settings
 
-    wb_settings.set_panel_password(os.path.join(FIX, "accounts"), PASSWORD)
+    yk_settings.set_panel_password(os.path.join(FIX, "accounts"), PASSWORD)
 
 
 def wait_port(timeout=20):
@@ -197,7 +197,7 @@ def start_server():
         proc = subprocess.Popen(
             [
                 sys.executable,
-                "wb_proxy.py",
+                "yk_proxy.py",
                 "--host",
                 host,
                 "--port",

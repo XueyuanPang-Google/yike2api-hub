@@ -22,12 +22,12 @@ os.environ["ACCOUNTS_DIR"] = _startup_dir.name
 # The 429 path now journals a limit event (usage/limit-events.jsonl, the
 # remaining-usage estimate's samples), so the usage dir has to be isolated too
 # or this suite would write that journal into the checkout.
-os.environ["WB_PROXY_USAGE_DIR"] = _startup_dir.name
+os.environ["YK_PROXY_USAGE_DIR"] = _startup_dir.name
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_accounts as accounts
-import wb_proxy as proxy
-import wb_settings as settings
+import yk_accounts as accounts
+import yk_proxy as proxy
+import yk_settings as settings
 
 # The real 429 shapes from the incident environment (issue #70, sanitized).
 # S1 is 229 of the 263 recorded 429s and carries no reset information at all;
@@ -52,7 +52,7 @@ S3_INTL_6004 = ('{"code":6004,"msg":"usage exceeds frequency limit, but don\'t '
                 'alternatively, you can switch to the other models to continue '
                 'using it."}')
 
-# A 429 also registers a window record (wb_window_probe) next to the gateway's
+# A 429 also registers a window record (yk_window_probe) next to the gateway's
 # accounts dir. The stub pool below has no `dir`, so the write would fall back
 # to the repo's own accounts/ folder - point the constant at the temp dir as
 # well, so running the suite never leaves state behind in the checkout.
@@ -435,7 +435,7 @@ class ModelCooldownTests(unittest.TestCase):
         """Allowed identities: all three by default; unknown entries rejected."""
         directory = tempfile.mkdtemp(prefix="auto-switch-products-")
         self.assertEqual(settings.auto_switch_products(directory),
-                         ["workbuddy", "vscode", "cli"])
+                         ["yike", "vscode", "cli"])
         self.assertEqual(
             settings.set_auto_switch_products(directory, ["vscode", "cli"]),
             ["vscode", "cli"])
@@ -461,7 +461,7 @@ class ModelCooldownTests(unittest.TestCase):
         try:
             account = self.account()
             self.drive_one_429(account)
-            self.assertEqual(account.product, "workbuddy")
+            self.assertEqual(account.product, "yike")
             self.assertEqual(proxy._SWITCH_LOG, {})
         finally:
             proxy.ACCOUNTS_DIR = old_dir
@@ -474,7 +474,7 @@ class ModelCooldownTests(unittest.TestCase):
         old_budget = proxy.MAX_PRODUCT_SWITCHES
         proxy.ACCOUNTS_DIR = directory
         # One switch makes the assertion exact and independent of how large the
-        # real budget is (an even number of rotations ends back at workbuddy).
+        # real budget is (an even number of rotations ends back at yike).
         proxy.MAX_PRODUCT_SWITCHES = 1
         proxy._SWITCH_LOG.clear()
         try:

@@ -19,7 +19,7 @@ import tempfile
 
 
 def isolated_data_dirs(prefix):
-    """An isolated ACCOUNTS_DIR + WB_PROXY_USAGE_DIR, removed at process exit.
+    """An isolated ACCOUNTS_DIR + YK_PROXY_USAGE_DIR, removed at process exit.
 
     The two overrides are assignments, never `setdefault`: a value already in
     the environment belongs to whatever started this process, and inheriting it
@@ -32,5 +32,5 @@ def isolated_data_dirs(prefix):
     os.makedirs(accounts, exist_ok=True)
     os.makedirs(usage, exist_ok=True)
     os.environ["ACCOUNTS_DIR"] = accounts
-    os.environ["WB_PROXY_USAGE_DIR"] = usage
+    os.environ["YK_PROXY_USAGE_DIR"] = usage
     return tmp

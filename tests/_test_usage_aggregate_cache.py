@@ -24,7 +24,7 @@ v4 起一类状态一份文件（usage-aggregate-cache-<kind>.json）：这一�
     状态照常采用——误拒就会天天全量重折（#26）；
   * 指纹：价格表或 realm 归属一变，checkpoint 必须作废；
   * 节流：默认阈值下连续刷新不写文件，推进到阈值才写；
-  * 开关：WB_USAGE_CACHE=0 时行为与 #189 原状一致（不读也不写）。
+  * 开关：YK_USAGE_CACHE=0 时行为与 #189 原状一致（不读也不写）。
 
 降级用例的写法：先给「应当被拒绝」的那份状态加一个一眼可见的载荷标记
 （poison），再做变异。标记没被采用就说明校验拦住了它；一旦被错误采用，结果
@@ -55,18 +55,18 @@ USAGE_DIR = os.path.join(_TMP, "usage")
 ACCOUNTS_DIR = os.path.join(_TMP, "accounts")
 os.makedirs(USAGE_DIR, exist_ok=True)
 os.makedirs(ACCOUNTS_DIR, exist_ok=True)
-os.environ["WB_PROXY_USAGE_DIR"] = USAGE_DIR
+os.environ["YK_PROXY_USAGE_DIR"] = USAGE_DIR
 os.environ["ACCOUNTS_DIR"] = ACCOUNTS_DIR
 
-import wb_proxy as P
-import wb_accounts
-import wb_pricing
+import yk_proxy as P
+import yk_accounts
+import yk_pricing
 
 # 这个套件不碰真 accounts/ 目录：ACCOUNTS_DIR 是脚本旁边的硬编码路径，只能
 # 在导入后重绑（_test_analytics_by_key.py 里记过同样的坑）。
 P.ACCOUNTS_DIR = ACCOUNTS_DIR
-wb_pricing.set_data_dir(USAGE_DIR)
-wb_pricing.set_settings_dir(ACCOUNTS_DIR)
+yk_pricing.set_data_dir(USAGE_DIR)
+yk_pricing.set_settings_dir(ACCOUNTS_DIR)
 
 USAGE_LOG = P.USAGE_LOG
 # v4 布局：一类状态一份文件。套件按 kind 读写这些文件，个别用例还会直接
@@ -218,7 +218,7 @@ PRICING = {
     },
 }
 PRICING_FILE = os.path.join(_TMP, "pricing.json")
-os.environ["WB_PRICING_FILE"] = PRICING_FILE
+os.environ["YK_PRICING_FILE"] = PRICING_FILE
 _MTIME = [FROZEN - 1000000.0]
 
 
@@ -246,9 +246,9 @@ def append_log(rows):
 
 def cache_env(enabled=None, min_bytes=None, min_seconds=None):
     """把三个开关写进环境（None = 删除该变量，用默认值）。"""
-    for name, value in (("WB_USAGE_CACHE", enabled),
-                        ("WB_USAGE_CACHE_MIN_BYTES", min_bytes),
-                        ("WB_USAGE_CACHE_MIN_SECONDS", min_seconds)):
+    for name, value in (("YK_USAGE_CACHE", enabled),
+                        ("YK_USAGE_CACHE_MIN_BYTES", min_bytes),
+                        ("YK_USAGE_CACHE_MIN_SECONDS", min_seconds)):
         if value is None:
             os.environ.pop(name, None)
         else:
@@ -319,10 +319,10 @@ import time as _t
 FROZEN = __FROZEN__
 _t.time = lambda: FROZEN
 sys.path.insert(0, __ROOT__)
-import wb_proxy as P
-import wb_pricing
-wb_pricing.set_data_dir(P.USAGE_DIR)
-wb_pricing.set_settings_dir(P.ACCOUNTS_DIR)
+import yk_proxy as P
+import yk_pricing
+yk_pricing.set_data_dir(P.USAGE_DIR)
+yk_pricing.set_settings_dir(P.ACCOUNTS_DIR)
 out = {
     "snap": P._usage_snapshot_uncached(),
     "snap_intl": P._usage_snapshot_uncached(realm="intl"),
@@ -332,7 +332,7 @@ out = {
     "analytics_intl": P._compute_usage_analytics_uncached(realm="intl"),
     "analytics_cn": P._compute_usage_analytics_uncached(realm="cn"),
 }
-with open(os.environ["WB_CHILD_OUT"], "w", encoding="utf-8") as fh:
+with open(os.environ["YK_CHILD_OUT"], "w", encoding="utf-8") as fh:
     # 不排序：键序本身就是要比的东西（父进程会连键序一起比对）。
     json.dump({"checkpointed": P._usage_cache_checkpointed, "results": out}, fh,
               ensure_ascii=False)
@@ -350,7 +350,7 @@ def run_child(extra_env=None):
         os.unlink(dest)
     env = dict(os.environ)
     env["PYTHONPATH"] = ROOT
-    env["WB_CHILD_OUT"] = dest
+    env["YK_CHILD_OUT"] = dest
     env.update(extra_env or {})
     done = subprocess.run([sys.executable, CHILD_SCRIPT], cwd=ROOT, env=env,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -519,7 +519,7 @@ check("新进程结果与不落盘一致", canon(child_raw) == GOLDEN,
 check_same_shape("新进程 vs 冷折叠（真·新进程）", GOLDEN_RAW, child_raw)
 check("新进程记录到了加载的 offset（三份都被采用）",
       adopted_all(child_state), child_state)
-child_off, child_state_off = run_child({"WB_USAGE_CACHE": "0"})
+child_off, child_state_off = run_child({"YK_USAGE_CACHE": "0"})
 check("新进程 + 关掉开关：结果一致", canon(child_off) == GOLDEN,
       first_diff(GOLDEN, canon(child_off)))
 check_same_shape("新进程（关掉开关）vs 冷折叠", GOLDEN_RAW, child_off)
@@ -1128,7 +1128,7 @@ try:
 
     # 判据：同一份磁盘 + 同一份配置，三种启动状态算出的指纹必须一模一样。
     fp_none = P._realm_inputs()
-    P.POOL = wb_accounts.AccountPool(REAL_ACCOUNTS)      # 建好了，还没 load()
+    P.POOL = yk_accounts.AccountPool(REAL_ACCOUNTS)      # 建好了，还没 load()
     fp_unloaded = P._realm_inputs()
     P.POOL.load()                                        # 加载完成
     fp_loaded = P._realm_inputs()
@@ -1144,7 +1144,7 @@ try:
           _entry(stored, "snapshot", None)["realm_inputs"]
           == P._realm_inputs_key(fp_loaded),
           _entry(stored, "snapshot", None)["realm_inputs"])
-    P.POOL = wb_accounts.AccountPool(REAL_ACCOUNTS)      # 重启：池还没 load()
+    P.POOL = yk_accounts.AccountPool(REAL_ACCOUNTS)      # 重启：池还没 load()
     cache_env_nowrite()
     restart()
     got, err = live_canon()

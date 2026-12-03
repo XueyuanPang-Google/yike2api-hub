@@ -18,11 +18,11 @@ from unittest import mock
 
 _startup_dir = tempfile.TemporaryDirectory(prefix="task-participation-")
 os.environ["ACCOUNTS_DIR"] = _startup_dir.name
-os.environ["WB_PROXY_USAGE_DIR"] = _startup_dir.name
+os.environ["YK_PROXY_USAGE_DIR"] = _startup_dir.name
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_accounts
-import wb_proxy
+import yk_accounts
+import yk_proxy
 
 
 def jwt(uid):
@@ -43,7 +43,7 @@ def account(uid="uid-task", **extra):
         "enabled": True,
     }
     data.update(extra)
-    return wb_accounts.Account(data)
+    return yk_accounts.Account(data)
 
 
 class AccountFlagTests(unittest.TestCase):
@@ -66,9 +66,9 @@ class AccountFlagTests(unittest.TestCase):
     def test_import_row_carries_the_flag(self):
         row = {"uid": "uid-import", "accessToken": jwt("uid-import"),
                "realm": "cn", "tasksEnabled": False}
-        kwargs = wb_accounts.normalise_import_row(row)
+        kwargs = yk_accounts.normalise_import_row(row)
         self.assertFalse(kwargs["tasksEnabled"])
-        default = wb_accounts.normalise_import_row(
+        default = yk_accounts.normalise_import_row(
             {"uid": "uid-default", "accessToken": jwt("uid-default"),
              "realm": "cn"})
         self.assertTrue(default["tasksEnabled"])
@@ -89,7 +89,7 @@ class PoolToggleTests(unittest.TestCase):
             with open(os.path.join(self.dir.name, name + ".json"), "w",
                       encoding="utf-8") as fh:
                 json.dump(data, fh)
-        self.pool = wb_accounts.AccountPool(self.dir.name)
+        self.pool = yk_accounts.AccountPool(self.dir.name)
         self.pool.load()
 
     def tearDown(self):
@@ -115,7 +115,7 @@ class PoolToggleTests(unittest.TestCase):
 
 
 class RouteTests(unittest.TestCase):
-    class Handler(wb_proxy.Handler):
+    class Handler(yk_proxy.Handler):
         def __init__(self):
             self.captured = None
 
@@ -136,14 +136,14 @@ class RouteTests(unittest.TestCase):
             json.dump({"uid": "uid-route",
                        "accessToken": jwt("uid-route"),
                        "realm": "cn", "enabled": True}, fh)
-        pool = wb_accounts.AccountPool(directory)
+        pool = yk_accounts.AccountPool(directory)
         pool.load()
         return pool
 
     def test_tasks_enabled_can_be_toggled_alone(self):
         with tempfile.TemporaryDirectory() as directory:
             pool = self._pool(directory)
-            with mock.patch.object(wb_proxy, "POOL", pool):
+            with mock.patch.object(yk_proxy, "POOL", pool):
                 code, body = self._call({"uid": "uid-route",
                                          "tasksEnabled": False})
             self.assertEqual(code, 200)
@@ -153,7 +153,7 @@ class RouteTests(unittest.TestCase):
     def test_disable_follows_and_explicit_task_flag_wins(self):
         with tempfile.TemporaryDirectory() as directory:
             pool = self._pool(directory)
-            with mock.patch.object(wb_proxy, "POOL", pool):
+            with mock.patch.object(yk_proxy, "POOL", pool):
                 code, body = self._call({"uid": "uid-route",
                                          "enabled": False})
                 self.assertEqual(code, 200)
@@ -173,7 +173,7 @@ class CheckinRouteTests(unittest.TestCase):
     只有签到路由漏了：`tasksEnabled=False` 的账号被顺手打了一遍上游。
     """
 
-    class Handler(wb_proxy.Handler):
+    class Handler(yk_proxy.Handler):
         def __init__(self):
             self.captured = None
 
@@ -187,7 +187,7 @@ class CheckinRouteTests(unittest.TestCase):
                           encoding="utf-8") as fh:
                     json.dump({"uid": uid, "accessToken": jwt(uid), "realm": "cn",
                                "enabled": True, "tasksEnabled": tasks}, fh)
-            pool = wb_accounts.AccountPool(directory)
+            pool = yk_accounts.AccountPool(directory)
             pool.load()
             called = []
 
@@ -196,8 +196,8 @@ class CheckinRouteTests(unittest.TestCase):
                 return {"ok": True, "code": 0, "msg": "ok"}
 
             handler = self.Handler()
-            with mock.patch.object(wb_proxy, "POOL", pool), \
-                    mock.patch.object(wb_accounts.Account, "checkin", fake_checkin):
+            with mock.patch.object(yk_proxy, "POOL", pool), \
+                    mock.patch.object(yk_accounts.Account, "checkin", fake_checkin):
                 handler._route_accounts_checkin({})
             self.assertEqual(called, ["uid-on"])
 
@@ -208,7 +208,7 @@ class CheckinRouteTests(unittest.TestCase):
                       encoding="utf-8") as fh:
                 json.dump({"uid": "uid-off", "accessToken": jwt("uid-off"),
                            "realm": "cn", "enabled": True, "tasksEnabled": False}, fh)
-            pool = wb_accounts.AccountPool(directory)
+            pool = yk_accounts.AccountPool(directory)
             pool.load()
             called = []
 
@@ -217,8 +217,8 @@ class CheckinRouteTests(unittest.TestCase):
                 return {"ok": True, "code": 0, "msg": "ok"}
 
             handler = self.Handler()
-            with mock.patch.object(wb_proxy, "POOL", pool), \
-                    mock.patch.object(wb_accounts.Account, "checkin", fake_checkin):
+            with mock.patch.object(yk_proxy, "POOL", pool), \
+                    mock.patch.object(yk_accounts.Account, "checkin", fake_checkin):
                 handler._route_accounts_checkin({"uid": "uid-off"})
             self.assertEqual(called, ["uid-off"])
 
@@ -226,7 +226,7 @@ class CheckinRouteTests(unittest.TestCase):
 class TaskPoolScopeTests(unittest.TestCase):
     """Media-pool labels must not remove an account from welfare tasks."""
 
-    class Handler(wb_proxy.Handler):
+    class Handler(yk_proxy.Handler):
         def __init__(self):
             self.captured = None
 
@@ -242,7 +242,7 @@ class TaskPoolScopeTests(unittest.TestCase):
             json.dump({"uid": "uid-media", "accessToken": jwt("uid-media"),
                        "realm": "cn", "enabled": True, "tasksEnabled": True,
                        "poolScope": "media"}, fh)
-        pool = wb_accounts.AccountPool(directory)
+        pool = yk_accounts.AccountPool(directory)
         pool.load()
         return pool
 
@@ -250,8 +250,8 @@ class TaskPoolScopeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             pool = self._pool(directory)
             handler = self.Handler()
-            with mock.patch.object(wb_proxy, "POOL", pool), \
-                    mock.patch.object(wb_proxy, "growth_snapshot",
+            with mock.patch.object(yk_proxy, "POOL", pool), \
+                    mock.patch.object(yk_proxy, "growth_snapshot",
                                       return_value=([], {})):
                 handler._get_tasks({})
             self.assertEqual(handler.captured[0], 200)
@@ -268,8 +268,8 @@ class TaskPoolScopeTests(unittest.TestCase):
                 return {"earned_credit": 0, "logs": []}
 
             handler = self.Handler()
-            with mock.patch.object(wb_proxy, "POOL", pool), \
-                    mock.patch("wb_tasks.run_growth_tasks", fake_run):
+            with mock.patch.object(yk_proxy, "POOL", pool), \
+                    mock.patch("yk_tasks.run_growth_tasks", fake_run):
                 handler._route_tasks_run({"uid": "all"})
             self.assertEqual(called, ["uid-media"])
 
@@ -278,7 +278,7 @@ class SchedulerPoolScopeTests(unittest.TestCase):
     """The background scheduler must use tasksEnabled, not poolScope."""
 
     def test_media_accounts_run_cn_tasks_in_scheduled_cycle(self):
-        import wb_scheduler
+        import yk_scheduler
 
         with tempfile.TemporaryDirectory() as directory:
             with open(os.path.join(directory, "uid-media.json"), "w",
@@ -286,9 +286,9 @@ class SchedulerPoolScopeTests(unittest.TestCase):
                 json.dump({"uid": "uid-media", "accessToken": jwt("uid-media"),
                            "realm": "cn", "enabled": True,
                            "tasksEnabled": True, "poolScope": "media"}, fh)
-            pool = wb_accounts.AccountPool(directory)
+            pool = yk_accounts.AccountPool(directory)
             pool.load()
-            scheduler = wb_scheduler.Scheduler.__new__(wb_scheduler.Scheduler)
+            scheduler = yk_scheduler.Scheduler.__new__(yk_scheduler.Scheduler)
             scheduler.pool = pool
             scheduler.log = lambda *_args, **_kwargs: None
             scheduler.checkin_hours = set()
@@ -310,13 +310,13 @@ class SchedulerPoolScopeTests(unittest.TestCase):
                 called.append(account.uid)
                 return {"ok": True, "code": 0, "msg": "ok"}
 
-            with mock.patch.object(wb_accounts.Account, "can_checkin",
+            with mock.patch.object(yk_accounts.Account, "can_checkin",
                                    return_value=True), \
-                    mock.patch.object(wb_accounts.Account, "can_report_activity",
+                    mock.patch.object(yk_accounts.Account, "can_report_activity",
                                       return_value=False), \
-                    mock.patch.object(wb_accounts.Account, "checkin",
+                    mock.patch.object(yk_accounts.Account, "checkin",
                                       fake_checkin), \
-                    mock.patch("wb_scheduler.time.sleep"):
+                    mock.patch("yk_scheduler.time.sleep"):
                 scheduler._run_cycle(force=True)
             self.assertEqual(called, ["uid-media"])
 

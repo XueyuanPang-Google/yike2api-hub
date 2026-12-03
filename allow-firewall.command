@@ -20,7 +20,7 @@ HERE="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SOCKETFILTERFW="/usr/libexec/ApplicationFirewall/socketfilterfw"
 
 echo "==========================================================="
-echo "  WorkBuddy proxy - macOS firewall helper (port $PORT)"
+echo "  Yike proxy - macOS firewall helper (port $PORT)"
 echo "==========================================================="
 echo
 echo "On macOS you normally do NOT need a firewall rule: the"

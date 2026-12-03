@@ -30,7 +30,7 @@ from _isolated_dirs import isolated_data_dirs  # noqa: E402  (its own data root)
 # Its own directories, removed when this process exits.
 _TMP = isolated_data_dirs("wb-sse-read-batching-")
 
-import wb_proxy as P  # noqa: E402
+import yk_proxy as P  # noqa: E402
 
 PASS = 0
 FAIL = 0

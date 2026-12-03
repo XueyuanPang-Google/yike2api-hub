@@ -32,12 +32,12 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _TMP = tempfile.mkdtemp(prefix="wb-daily-rotate-")
 os.environ["ACCOUNTS_DIR"] = os.path.join(_TMP, "accounts")
-os.environ["WB_PROXY_USAGE_DIR"] = _TMP
+os.environ["YK_PROXY_USAGE_DIR"] = _TMP
 os.makedirs(os.environ["ACCOUNTS_DIR"], exist_ok=True)
 
-import wb_proxy as P
+import yk_proxy as P
 
-LOG = os.path.join(os.environ["WB_PROXY_USAGE_DIR"], "usage.jsonl")
+LOG = os.path.join(os.environ["YK_PROXY_USAGE_DIR"], "usage.jsonl")
 
 
 def row(at, account, total, model="deepseek-v4.1-flash"):

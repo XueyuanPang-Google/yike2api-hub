@@ -1,6 +1,6 @@
 """把 usage.jsonl 里的坏行隔离出去，保持账本可解析。
 
-坏行来自并发追加交错（已由 `wb_usage_io.append_line` 修掉根因）。已经写坏的那一行
+坏行来自并发追加交错（已由 `yk_usage_io.append_line` 修掉根因）。已经写坏的那一行
 留在文件里没有任何好处：读的一侧 `except: continue` 会静默跳过它，于是它既不在
 请求数里、也不在合计里，只是让"为什么总数对不上"变得更难查。
 
@@ -23,7 +23,7 @@ sys.path.insert(0, ROOT)
 
 
 def default_log_path():
-    usage_dir = os.environ.get("WB_PROXY_USAGE_DIR") or os.path.join(ROOT, "usage")
+    usage_dir = os.environ.get("YK_PROXY_USAGE_DIR") or os.path.join(ROOT, "usage")
     return os.path.join(usage_dir, "usage.jsonl")
 
 

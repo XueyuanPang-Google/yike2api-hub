@@ -19,7 +19,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_accounts
+import yk_accounts
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -29,7 +29,7 @@ def make_account(uid, note=None, **extra):
     if note is not None:
         data["note"] = note
     data.update(extra)
-    return wb_accounts.Account(data)
+    return yk_accounts.Account(data)
 
 
 class NoteFieldTests(unittest.TestCase):
@@ -54,7 +54,7 @@ class NoteFieldTests(unittest.TestCase):
     def test_note_round_trips_through_the_credential_file(self):
         with tempfile.TemporaryDirectory(prefix="note-persist-") as directory:
             make_account("n-disk", note="批量01").save(directory)
-            pool = wb_accounts.AccountPool(directory, log=lambda _m: None)
+            pool = yk_accounts.AccountPool(directory, log=lambda _m: None)
             loaded = {a.uid: a for a in pool.load()}
             self.assertEqual(loaded["n-disk"].note, "批量01")
 
@@ -62,7 +62,7 @@ class NoteFieldTests(unittest.TestCase):
 class SetNoteTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.mkdtemp(prefix="note-set-")
-        self.pool = wb_accounts.AccountPool(self.directory, log=lambda _m: None)
+        self.pool = yk_accounts.AccountPool(self.directory, log=lambda _m: None)
         self.pool.accounts = [make_account("s-a"), make_account("s-b", note="旧备注")]
 
     def test_sets_and_clears(self):
@@ -83,7 +83,7 @@ class SetNoteTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="note-disk-") as directory:
             pass
         # 重新从原目录读，确认落盘
-        pool2 = wb_accounts.AccountPool(self.directory, log=lambda _m: None)
+        pool2 = yk_accounts.AccountPool(self.directory, log=lambda _m: None)
         self.assertEqual({a.uid: a for a in pool2.load()}["s-b"].note, "批量02")
 
 

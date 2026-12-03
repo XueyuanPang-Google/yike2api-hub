@@ -1,9 +1,9 @@
 """上游连接复用池（keep-alive pool）的行为套件。
 
-测的是 wb_upstream_pool 对 wb_accounts.urlopen 出站路径的接管：复用命中、容量与
+测的是 yk_upstream_pool 对 yk_accounts.urlopen 出站路径的接管：复用命中、容量与
 空闲回收、连接被对端掐掉时的探活与「安全重试一次」、Connection: close 与半截
 body 的丢弃、流式（chunked）读干净才归还、复用前重置读超时、按代理串分池、
-3xx 回退、TLS、WB_UPSTREAM_KEEPALIVE=0 时与改动前逐项一致、chat 路径的头名
+3xx 回退、TLS、YK_UPSTREAM_KEEPALIVE=0 时与改动前逐项一致、chat 路径的头名
 保真（有序原名原样上线）、以及按账号凭据分池（不同账号不共用 TCP/TLS 连接）。
 
 全部用本机假上游：真 TCP、会说 keep-alive / chunked / Connection: close / 429 /
@@ -44,11 +44,11 @@ os.environ["no_proxy"] = "127.0.0.1,localhost"
 os.environ["NO_PROXY"] = os.environ["no_proxy"]
 
 
-import wb_accounts            # noqa: E402
-import wb_media_client        # noqa: E402
-import wb_proxy               # noqa: E402  (_apply_stream_idle_timeout 的对齐)
-import wb_tasks               # noqa: E402
-import wb_upstream_pool as pool  # noqa: E402
+import yk_accounts            # noqa: E402
+import yk_media_client        # noqa: E402
+import yk_proxy               # noqa: E402  (_apply_stream_idle_timeout 的对齐)
+import yk_tasks               # noqa: E402
+import yk_upstream_pool as pool  # noqa: E402
 
 PASS = 0
 FAIL = 0
@@ -310,7 +310,7 @@ class FakeUpstream(object):
 
 def fetch(url, timeout=5, proxy="", data=None, headers=None, method=None):
     req = urllib.request.Request(url, data=data, method=method, headers=headers or {})
-    return wb_accounts.urlopen(req, timeout=timeout, proxy=proxy)
+    return yk_accounts.urlopen(req, timeout=timeout, proxy=proxy)
 
 
 def sdelta(before):
@@ -415,8 +415,8 @@ try:
     resp = fetch(srv.base() + "/sse")
     for i, line in enumerate(resp):
         if i == 0:
-            # 与 wb_proxy 的流式路径同款调用：池化响应必须同样支持
-            applied.append(wb_proxy._apply_stream_idle_timeout(resp, 0.15))
+            # 与 yk_proxy 的流式路径同款调用：池化响应必须同样支持
+            applied.append(yk_proxy._apply_stream_idle_timeout(resp, 0.15))
     resp.close()
     check("池化响应支持 _apply_stream_idle_timeout（fp 透传）",
           applied == [True], applied)
@@ -696,7 +696,7 @@ try:
     print("[14] 开关关闭：行为与改动前一致（Connection: close、无复用）")
     srv14 = new_server()
     pool.close_all()
-    os.environ["WB_UPSTREAM_KEEPALIVE"] = "0"
+    os.environ["YK_UPSTREAM_KEEPALIVE"] = "0"
     try:
         check("enabled() 认关闭开关", pool.enabled() is False)
         before = pool.stats()
@@ -718,17 +718,17 @@ try:
                 "Content-Type": "application/json",
                 "Authorization": "Bearer t",
                 "X-User-Id": "u1",
-                "User-Agent": "WorkBuddy/5.5.2",
+                "User-Agent": "Yike/5.5.2",
             })
             resp.read()
             resp.close()
 
-        os.environ.pop("WB_UPSTREAM_KEEPALIVE", None)
+        os.environ.pop("YK_UPSTREAM_KEEPALIVE", None)
         post_once()                       # 池路径
-        os.environ["WB_UPSTREAM_KEEPALIVE"] = "0"
+        os.environ["YK_UPSTREAM_KEEPALIVE"] = "0"
         post_once()                       # 原 urllib 路径
     finally:
-        os.environ.pop("WB_UPSTREAM_KEEPALIVE", None)
+        os.environ.pop("YK_UPSTREAM_KEEPALIVE", None)
     h_pool = srv14.requests[-2]["headers"]
     h_urllib = srv14.requests[-1]["headers"]
     pool_side = {k: v for k, v in h_pool.items() if k != "connection"}
@@ -783,19 +783,19 @@ try:
           and info["port"] == "", info)
     check("_split_proxy: 非数字端口 -> None（回退原路径）",
           sp("http://h:notaport") is None)
-    os.environ.pop("WB_UPSTREAM_KEEPALIVE", None)
+    os.environ.pop("YK_UPSTREAM_KEEPALIVE", None)
     check("enabled(): 未设置默认开", pool.enabled() is True)
     for off in ("0", "off", "FALSE", "No"):
-        os.environ["WB_UPSTREAM_KEEPALIVE"] = off
+        os.environ["YK_UPSTREAM_KEEPALIVE"] = off
         if pool.enabled() is not False:
             check("enabled(): %r 关闭" % off, False)
             break
     else:
         check("enabled(): 0/off/false/no 都关闭", True)
-    os.environ.pop("WB_UPSTREAM_KEEPALIVE", None)
-    os.environ["WB_UPSTREAM_KEEPALIVE"] = "1"
+    os.environ.pop("YK_UPSTREAM_KEEPALIVE", None)
+    os.environ["YK_UPSTREAM_KEEPALIVE"] = "1"
     check("enabled(): 1 开启", pool.enabled() is True)
-    os.environ.pop("WB_UPSTREAM_KEEPALIVE", None)
+    os.environ.pop("YK_UPSTREAM_KEEPALIVE", None)
     stale = pool._stale_connection_error
     check("死连接判定：RemoteDisconnected / BrokenPipe / 重置 都算",
           stale(http.client.RemoteDisconnected("x")) is True
@@ -822,20 +822,20 @@ try:
     print("[17] 头名保真：有序 (name, value) 原样上线（chat 路径）")
     srv17 = new_server()
     pool.close_all()
-    # 与 wb_identity.build_identity_headers 同形的头名：ID / IDE / B3 都是全大写
+    # 与 yk_identity.build_identity_headers 同形的头名：ID / IDE / B3 都是全大写
     # 缩写，traceparent / b3 是小写——正是 .title() 会改错的那批。
     exact = [
         ("Content-Type", "application/json"),
         ("Accept", "application/json, text/plain, */*"),
         ("X-Requested-With", "XMLHttpRequest"),
-        ("Origin", "https://www.workbuddy.ai"),
-        ("Referer", "https://www.workbuddy.ai/"),
+        ("Origin", "https://www.yike.ai"),
+        ("Referer", "https://www.yike.ai/"),
         ("X-CodeBuddy-Request", "1"),
         ("Accept-Language", "en-US"),
         ("X-Agent-Intent", "craft"),
-        ("X-IDE-Type", "WorkBuddy"),
+        ("X-IDE-Type", "Yike"),
         ("X-IDE-Version", "5.8.4"),
-        ("User-Agent", "WorkBuddy/5.8.4 workbuddy-ai/5.8.4 CLI/2.161.0"),
+        ("User-Agent", "Yike/5.8.4 yike-ai/5.8.4 CLI/2.161.0"),
         ("Authorization", "Bearer tok-exact"),
         ("X-User-Id", "uid-exact"),
         ("X-Conversation-ID", "4c470210-e6c7-41f4-a163-9b84b5a70485"),
@@ -852,8 +852,8 @@ try:
     ]
     req = urllib.request.Request(srv17.base() + "/echo", data=b'{"x":1}',
                                  method="POST")
-    req.wb_exact_headers = exact          # wb_proxy.open_upstream 的同款挂法
-    resp = wb_accounts.urlopen(req, timeout=5)
+    req.yk_exact_headers = exact          # yk_proxy.open_upstream 的同款挂法
+    resp = yk_accounts.urlopen(req, timeout=5)
     resp.read()
     resp.close()
     sent = [name for name, _value in srv17.requests[0]["header_lines"]]
@@ -870,11 +870,11 @@ try:
                                             "X-Ide-Type", "X-B3-Traceid",
                                             "X-B3-Spanid", "Traceparent", "B3")),
           sent)
-    # 默认路径（billing / 登录 / 签到等）不挂 wb_exact_headers，行为必须与改动前
+    # 默认路径（billing / 登录 / 签到等）不挂 yk_exact_headers，行为必须与改动前
     # 完全一致：仍是 .title() 形态。
     req = urllib.request.Request(srv17.base() + "/echo", data=b'{"x":1}',
                                  method="POST", headers=dict(exact))
-    resp = wb_accounts.urlopen(req, timeout=5)
+    resp = yk_accounts.urlopen(req, timeout=5)
     resp.read()
     resp.close()
     legacy = [name for name, _value in srv17.requests[-1]["header_lines"]]
@@ -890,7 +890,7 @@ try:
     def call(token):
         req = urllib.request.Request(srv18.base() + "/ok",
                                      headers={"Authorization": "Bearer " + token})
-        resp = wb_accounts.urlopen(req, timeout=5)
+        resp = yk_accounts.urlopen(req, timeout=5)
         body = resp.read()
         resp.close()
         return body
@@ -912,7 +912,7 @@ try:
     pool.close_all()
     for _ in range(2):
         req = urllib.request.Request(srv18b.base() + "/ok")
-        resp = wb_accounts.urlopen(req, timeout=5)
+        resp = yk_accounts.urlopen(req, timeout=5)
         resp.read()
         resp.close()
     check("无凭据请求仍复用一条连接", srv18b.accepted == 1, srv18b.accepted)
@@ -925,17 +925,17 @@ try:
     print("[19] 逐路径原始头捕获：chat / billing / 登录 / 刷新 / config / report / media")
     srv19 = new_server()
     pool.close_all()
-    account = wb_accounts.Account({
+    account = yk_accounts.Account({
         "accessToken": "fixture-access-token",
         "refreshToken": "fixture-refresh-token",
         "uid": "uid-header-fixture",
         "realm": "intl",
-        "product": "workbuddy",
-        "domain": "www.workbuddy.ai",
+        "product": "yike",
+        "domain": "www.yike.ai",
     })
 
     def exchange(req):
-        resp = wb_accounts.urlopen(req, timeout=5)
+        resp = yk_accounts.urlopen(req, timeout=5)
         resp.read()
         resp.close()
         return srv19.requests[-1]["header_lines"]
@@ -950,7 +950,7 @@ try:
     req = urllib.request.Request(
         srv19.base() + "/v2/chat/completions",
         data=b'{"messages":[]}', method="POST")
-    req.wb_exact_headers = list(chat_headers.items())
+    req.yk_exact_headers = list(chat_headers.items())
     raw = exchange(req)
     want = (["Accept-Encoding", "Content-Length", "Host"]
             + list(chat_headers) + ["Connection"])
@@ -971,11 +971,11 @@ try:
               "x-conversation-id", "x-ide-type", "traceparent", "b3"
           } for name, _value in raw), raw)
 
-    login_pool = wb_accounts.AccountPool(
+    login_pool = yk_accounts.AccountPool(
         os.path.join(_TMP.name, "accounts"))
-    base_cfg = dict(wb_accounts.get_realm_config("intl"))
+    base_cfg = dict(yk_accounts.get_realm_config("intl"))
     base_cfg["chat_upstream"] = srv19.base()
-    original_realm_config = wb_accounts.get_realm_config
+    original_realm_config = yk_accounts.get_realm_config
 
     def local_realm_config(realm):
         if realm == "intl":
@@ -983,7 +983,7 @@ try:
         return original_realm_config(realm)
 
     with mock.patch.object(
-            wb_accounts, "get_realm_config", local_realm_config):
+            yk_accounts, "get_realm_config", local_realm_config):
         started = login_pool._start_login("intl", "CLI", "", "", False)
         raw = srv19.requests[-1]["header_lines"]
         login_names = [name for name, _value in raw]
@@ -994,13 +994,13 @@ try:
               and "Origin" in login_names
               and "Referer" in login_names, login_names)
 
-        refresh_account = wb_accounts.Account({
+        refresh_account = yk_accounts.Account({
             "accessToken": "old-access-token",
             "refreshToken": "fixture-refresh-token",
             "uid": "uid-refresh-fixture",
             "realm": "intl",
-            "product": "workbuddy",
-            "domain": "www.workbuddy.ai",
+            "product": "yike",
+            "domain": "www.yike.ai",
         })
         refreshed = refresh_account.refresh()
         raw = srv19.requests[-1]["header_lines"]
@@ -1011,7 +1011,7 @@ try:
               and "X-Refresh-Token" in refresh_names
               and "Authorization" not in refresh_names, refresh_names)
 
-    config_headers = wb_proxy.remote_config_headers(account, "intl")
+    config_headers = yk_proxy.remote_config_headers(account, "intl")
     raw = exchange(urllib.request.Request(
         srv19.base() + "/v3/config", method="GET",
         headers=config_headers))
@@ -1026,7 +1026,7 @@ try:
           } for name, _value in raw), raw)
 
     report_expected = account.headers("chat")
-    report_ok = wb_tasks.report_events(
+    report_ok = yk_tasks.report_events(
         account, [{"eventCode": "fixture"}], base=srv19.base())
     raw = srv19.requests[-1]["header_lines"]
     check("report：默认 chat 头、响应 code=0 被接受",
@@ -1036,10 +1036,10 @@ try:
           (report_ok, business_names(raw, report_expected)))
 
     media_expected = account.headers(
-        "media", media_identity=wb_media_client._IDENTITY)
+        "media", media_identity=yk_media_client._IDENTITY)
     with mock.patch.object(account, "chat_base_url",
                            return_value=srv19.base()):
-        wb_media_client._get_json(account, "/echo", 5)
+        yk_media_client._get_json(account, "/echo", 5)
     raw = srv19.requests[-1]["header_lines"]
     media_names = [name for name, _value in raw]
     check("media：沿用媒体分支的头集合与顺序",

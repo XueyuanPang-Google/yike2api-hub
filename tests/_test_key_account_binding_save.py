@@ -3,7 +3,7 @@
 # 缺陷
 
 面板保存 API Key 走 `/settings/save` → `_handle_settings_save`。那里把每条
-key **重建成一个新 dict** 再交给 `wb_settings.set_api_keys()`：
+key **重建成一个新 dict** 再交给 `yk_settings.set_api_keys()`：
 
     cleaned.append({
         "id": ..., "name": ..., "key": ..., "realm": ..., "models": ...,
@@ -40,8 +40,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_proxy as proxy
-import wb_settings as S
+import yk_proxy as proxy
+import yk_settings as S
 
 
 class FakeRequest(object):

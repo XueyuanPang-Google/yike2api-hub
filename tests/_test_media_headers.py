@@ -20,8 +20,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_accounts
-import wb_identity
+import yk_accounts
+import yk_identity
 
 _TMP = tempfile.TemporaryDirectory(prefix="wb-media-headers-")
 os.environ["ACCOUNTS_DIR"] = os.path.join(_TMP.name, "accounts")
@@ -32,16 +32,16 @@ os.makedirs(os.environ["ACCOUNTS_DIR"], exist_ok=True)
 TOKEN = "media-header-test-token"
 
 
-def make_account(realm="cn", product=wb_identity.PRODUCT_DESKTOP,
+def make_account(realm="cn", product=yk_identity.PRODUCT_DESKTOP,
                  enterprise_id="", token=TOKEN):
-    return wb_accounts.Account({
+    return yk_accounts.Account({
         "accessToken": token,
         "uid": "u-media-1",
         "nickname": "tester",
         "realm": realm,
         "product": product,
         "enterpriseId": enterprise_id,
-        "domain": "copilot.tencent.com" if realm == "cn" else "www.workbuddy.ai",
+        "domain": "copilot.tencent.com" if realm == "cn" else "www.yike.ai",
     })
 
 
@@ -76,7 +76,7 @@ class MediaHeaderTests(unittest.TestCase):
 
     def test_international_omits_cn_only_headers(self):
         headers = make_account(realm="intl").headers(purpose="media")
-        self.assertEqual(headers["X-Domain"], "www.workbuddy.ai")
+        self.assertEqual(headers["X-Domain"], "www.yike.ai")
         self.assertNotIn("X-Device-Token", headers)
 
     def test_no_enterprise_sends_the_explicit_negation(self):

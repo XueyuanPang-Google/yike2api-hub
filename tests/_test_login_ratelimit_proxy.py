@@ -11,7 +11,7 @@ nginx 已经发了 X-Real-IP / X-Forwarded-For，但限流只认 socket 对端�
 套件钉两件事：
 
   1. 键的判定（login_rate_limit_key）：仅当对端可信（回环地址，或显式列进
-     WB_TRUSTED_PROXIES 的代理）才读代理头，X-Real-IP 优先、X-Forwarded-For
+     YK_TRUSTED_PROXIES 的代理）才读代理头，X-Real-IP 优先、X-Forwarded-For
      取链上第一个；其余对端一律退回 socket 对端地址，且任何多值/带端口/
      非法/超长的头都必须安静地退避，不能抛异常。
   2. 限流语义本身没有被动过：仍是每 IP 5 次失败 / 60 秒，成功即清桶，
@@ -38,11 +38,11 @@ from _isolated_dirs import isolated_data_dirs  # noqa: E402  (its own data root)
 
 _TMP = isolated_data_dirs("wb-login-ratelimit-")
 
-import wb_proxy as proxy  # noqa: E402
-import wb_settings  # noqa: E402
+import yk_proxy as proxy  # noqa: E402
+import yk_settings  # noqa: E402
 
 WRONG_PASSWORD = "definitely-not-the-panel-password"
-RIGHT_PASSWORD = wb_settings.DEFAULT_PANEL_PASSWORD
+RIGHT_PASSWORD = yk_settings.DEFAULT_PANEL_PASSWORD
 
 
 class RateLimitKeyTests(unittest.TestCase):

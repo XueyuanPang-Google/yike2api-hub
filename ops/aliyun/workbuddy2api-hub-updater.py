@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Install one verified WorkBuddy2API-Hub stable release, then health-check it.
+"""Install one verified Yike2API-Hub stable release, then health-check it.
 
 This process is started by a root-owned systemd path unit. The gateway can only
 write a tiny version request under /run; it cannot run commands as root or
@@ -32,15 +32,15 @@ except ImportError:  # The installed updater runs on Linux; source checks may ru
     pwd = None
 
 
-APP_DIR = "/opt/workbuddy2api-hub"
-SERVICE = "workbuddy2api-hub.service"
-REQUEST_DIR = "/run/workbuddy2api-hub-updater"
+APP_DIR = "/opt/yike2api-hub"
+SERVICE = "yike2api-hub.service"
+REQUEST_DIR = "/run/yike2api-hub-updater"
 REQUEST_FILE = os.path.join(REQUEST_DIR, "request.json")
 STATUS_FILE = os.path.join(REQUEST_DIR, "status.json")
-LOCK_FILE = "/run/lock/workbuddy2api-hub-updater.lock"
-BACKUP_ROOT = "/var/backups/workbuddy2api-hub"
-STAGE_ROOT = "/var/tmp/workbuddy2api-hub-updater"
-USER_AGENT = "workbuddy2api-hub-manual-updater"
+LOCK_FILE = "/run/lock/yike2api-hub-updater.lock"
+BACKUP_ROOT = "/var/backups/yike2api-hub"
+STAGE_ROOT = "/var/tmp/yike2api-hub-updater"
+USER_AGENT = "yike2api-hub-manual-updater"
 #: Inventory of retained backups, published next to status.json so the
 #: unprivileged gateway (and the panel behind it) can offer a rollback without
 #: being able to read BACKUP_ROOT.
@@ -60,11 +60,11 @@ HEALTH_TIMEOUT = 120
 
 BOOTSTRAP_FILES = frozenset((
     "ops/aliyun/install-updater.sh",
-    "ops/aliyun/workbuddy2api-hub-updater.py",
-    "ops/aliyun/workbuddy2api-hub-updater.service",
-    "ops/aliyun/workbuddy2api-hub-updater.path",
-    "ops/aliyun/workbuddy2api-hub-updater.conf",
-    "ops/aliyun/workbuddy2api-hub-updater-app.conf",
+    "ops/aliyun/yike2api-hub-updater.py",
+    "ops/aliyun/yike2api-hub-updater.service",
+    "ops/aliyun/yike2api-hub-updater.path",
+    "ops/aliyun/yike2api-hub-updater.conf",
+    "ops/aliyun/yike2api-hub-updater-app.conf",
 ))
 
 
@@ -77,7 +77,7 @@ def _log(message):
 
 
 def _repo():
-    value = str(os.environ.get("WB_UPDATE_REPO") or "").strip()
+    value = str(os.environ.get("YK_UPDATE_REPO") or "").strip()
     if not REPO_RE.fullmatch(value):
         raise UpdateError("更新源配置无效")
     return value
@@ -249,7 +249,7 @@ def _release(repo, tag):
     assets = data.get("assets")
     if not isinstance(assets, list):
         raise UpdateError("发布包清单无效")
-    wanted_zip = "workbuddy2api-hub-%s.zip" % tag
+    wanted_zip = "yike2api-hub-%s.zip" % tag
     found = {}
     base = "https://github.com/%s/releases/download/%s/" % (repo, tag)
     for item in assets:
@@ -304,7 +304,7 @@ def _extract_package(archive_path, target_version, target_tag, stage_root):
         except (UnicodeError, ValueError, KeyError) as exc:
             raise UpdateError("更新包清单格式无效") from exc
         if (not isinstance(manifest, dict) or manifest.get("schema") != 1
-                or manifest.get("name") != "workbuddy2api-hub"
+                or manifest.get("name") != "yike2api-hub"
                 or manifest.get("version") != target_version
                 or manifest.get("tag") != target_tag
                 or manifest.get("root") != "wb-proxy"):
@@ -323,7 +323,7 @@ def _extract_package(archive_path, target_version, target_tag, stage_root):
                 raise UpdateError("更新包清单触及受保护目录")
             names.add(name)
         required = BOOTSTRAP_FILES | frozenset((
-            "dashboard.html", "wb_proxy.py", "wb_updates.py", "wb_update_request.py"))
+            "dashboard.html", "yk_proxy.py", "yk_updates.py", "yk_update_request.py"))
         if not required.issubset(names):
             raise UpdateError("更新包缺少更新器或网关文件")
 
@@ -389,7 +389,7 @@ def _extract_package(archive_path, target_version, target_tag, stage_root):
 
 
 def _current_version():
-    path = os.path.join(APP_DIR, "wb_proxy.py")
+    path = os.path.join(APP_DIR, "yk_proxy.py")
     try:
         with open(path, "r", encoding="utf-8") as fh:
             text = fh.read(2 * 1024 * 1024)
@@ -708,7 +708,7 @@ def _do_update(request_data):
     try:
         _set_status("downloading", target_version, "正在读取稳定版发布信息")
         zip_url, sums_url = _release(repo, tag)
-        archive_name = "workbuddy2api-hub-%s.zip" % tag
+        archive_name = "yike2api-hub-%s.zip" % tag
         sums = _fetch(sums_url, CHECKSUM_LIMIT)
         expected = _expected_hash(sums, archive_name)
         archive_path = os.path.join(stage_root, archive_name)

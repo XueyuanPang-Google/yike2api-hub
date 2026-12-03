@@ -11,7 +11,7 @@
    tag 永远不命中，304 一次也拿不到。这条推理钉在 [5]/[7]：缓存没重建时 tag
    必须稳定，重建后必须变化。
 3. 校验符还必须**描述它跟着一起发出去的那份响应体**：取数前后各取一次缓存戳，
-   两次一致才发 tag（见 wb_proxy._json_cached 的注释）。不一致说明中间发生了
+   两次一致才发 tag（见 yk_proxy._json_cached 的注释）。不一致说明中间发生了
    重建，这次就不发校验符、走普通 200——宁可少一次 304，也不能让客户端拿着一个
    不描述当前响应体的 tag 回来命中 304、然后一直显示过期数字。[6] 钉住这条。
 4. 只改服务端等于没改：面板前端用 cache:'no-store' 发 fetch，浏览器既不存副本
@@ -20,7 +20,7 @@
 5. 304 是「内容没变」的答复，不是免鉴权的捷径：未授权时该 401 还是 401，哪怕
    请求带着一个完全正确的 If-None-Match。[9] 就是为这条安全红线设的。
 
-套件在空闲端口上起一个真实网关，用真 HTTP 走一遍完整周期。WB_STATS_TTL 压到
+套件在空闲端口上起一个真实网关，用真 HTTP 走一遍完整周期。YK_STATS_TTL 压到
 4 秒，让「缓存重建」在一次测试里就能发生，而不是等 30 分钟。
 
     python tests/_test_usage_etag_cache.py
@@ -100,10 +100,10 @@ write_rows([row(now - 600 - 30 * i, total_tokens=100 + i, account="a%d" % (i % 2
             for i in range(12)])
 
 proc = life.spawn_managed(
-    [PY, os.path.join(ROOT, "wb_proxy.py"), "--port", str(port), "--host", "127.0.0.1",
+    [PY, os.path.join(ROOT, "yk_proxy.py"), "--port", str(port), "--host", "127.0.0.1",
      "--accounts-dir", store],
     cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT,
-    env=dict(os.environ, WB_PROXY_USAGE_DIR=usage_dir, WB_STATS_TTL=str(TTL)))
+    env=dict(os.environ, YK_PROXY_USAGE_DIR=usage_dir, YK_STATS_TTL=str(TTL)))
 
 TOKEN = None
 

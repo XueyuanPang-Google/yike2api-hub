@@ -8,7 +8,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import wb_proxy as P
+import yk_proxy as P
 
 MODEL = "deepseek-v4.1-flash-sg"
 

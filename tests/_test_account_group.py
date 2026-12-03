@@ -8,8 +8,8 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-import wb_accounts
-import wb_proxy
+import yk_accounts
+import yk_proxy
 
 
 def make_account(uid, group=None, enabled=True):
@@ -21,7 +21,7 @@ def make_account(uid, group=None, enabled=True):
     }
     if group is not None:
         data["group"] = group
-    return wb_accounts.Account(data)
+    return yk_accounts.Account(data)
 
 
 class GroupFieldTests(unittest.TestCase):
@@ -42,14 +42,14 @@ class GroupFieldTests(unittest.TestCase):
     def test_group_round_trips_through_the_credential_file(self):
         with tempfile.TemporaryDirectory(prefix="group-persist-") as directory:
             make_account("g-disk", group="Team A").save(directory)
-            loaded = wb_accounts.AccountPool(directory, log=lambda _m: None).load()
+            loaded = yk_accounts.AccountPool(directory, log=lambda _m: None).load()
             self.assertEqual({a.uid: a for a in loaded}["g-disk"].group, "Team A")
 
 
 class GroupActionTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.mkdtemp(prefix="group-action-")
-        self.pool = wb_accounts.AccountPool(self.directory, log=lambda _m: None)
+        self.pool = yk_accounts.AccountPool(self.directory, log=lambda _m: None)
         self.pool.accounts = [
             make_account("g-a", group="Team A", enabled=False),
             make_account("g-b", group="Team A", enabled=True),
@@ -102,8 +102,8 @@ class GroupActionTests(unittest.TestCase):
 
     def test_route_accepts_group_and_rejects_bad_enabled(self):
         class Request(object):
-            _route_accounts_set = wb_proxy.Handler._route_accounts_set
-            _route_accounts_set_all = wb_proxy.Handler._route_accounts_set_all
+            _route_accounts_set = yk_proxy.Handler._route_accounts_set
+            _route_accounts_set_all = yk_proxy.Handler._route_accounts_set_all
 
             def __init__(self, payload):
                 self.payload = payload
@@ -118,7 +118,7 @@ class GroupActionTests(unittest.TestCase):
                 self.status, self.reply = status, payload
                 return status, payload
 
-        with mock.patch.object(wb_proxy, "POOL", self.pool):
+        with mock.patch.object(yk_proxy, "POOL", self.pool):
             request = Request({"uid": "g-none", "group": "Team C"})
             request._route_accounts_set(request.payload)
             self.assertEqual(request.status, 200)
@@ -136,7 +136,7 @@ class GroupActionTests(unittest.TestCase):
 
     def test_route_selected_uids_does_not_fall_back_to_the_whole_pool(self):
         class Request(object):
-            _route_accounts_set_all = wb_proxy.Handler._route_accounts_set_all
+            _route_accounts_set_all = yk_proxy.Handler._route_accounts_set_all
 
             def __init__(self, payload):
                 self.payload = payload
@@ -151,8 +151,8 @@ class GroupActionTests(unittest.TestCase):
                 self.status, self.reply = status, payload
                 return status, payload
 
-        with mock.patch.object(wb_proxy, "POOL", self.pool), \
-                mock.patch.object(wb_proxy, "account_views", lambda: []):
+        with mock.patch.object(yk_proxy, "POOL", self.pool), \
+                mock.patch.object(yk_proxy, "account_views", lambda: []):
             request = Request({"uids": ["g-c"], "enabled": False})
             request._route_accounts_set_all(request.payload)
             self.assertEqual(request.status, 200)
@@ -174,10 +174,10 @@ class GroupActionTests(unittest.TestCase):
 
     def test_route_batch_refresh_credits_and_test_are_group_scoped(self):
         class Request(object):
-            _route_accounts_refresh = wb_proxy.Handler._route_accounts_refresh
+            _route_accounts_refresh = yk_proxy.Handler._route_accounts_refresh
             _route_accounts_credits_fetch = (
-                wb_proxy.Handler._route_accounts_credits_fetch)
-            _route_accounts_test_all = wb_proxy.Handler._route_accounts_test_all
+                yk_proxy.Handler._route_accounts_credits_fetch)
+            _route_accounts_test_all = yk_proxy.Handler._route_accounts_test_all
 
             def __init__(self):
                 self.status = None
@@ -192,25 +192,25 @@ class GroupActionTests(unittest.TestCase):
                 return status, message
 
         seen = []
-        with mock.patch.object(wb_proxy, "POOL", self.pool), \
-                mock.patch.object(wb_proxy, "ACCOUNTS_DIR", self.directory), \
-                mock.patch.object(wb_proxy, "account_views", lambda: []), \
-                mock.patch.object(wb_proxy, "_credits_sweep",
+        with mock.patch.object(yk_proxy, "POOL", self.pool), \
+                mock.patch.object(yk_proxy, "ACCOUNTS_DIR", self.directory), \
+                mock.patch.object(yk_proxy, "account_views", lambda: []), \
+                mock.patch.object(yk_proxy, "_credits_sweep",
                                   lambda targets, paced: seen.append(
                                       ("credits", [a.uid for a in targets])) or []), \
-                mock.patch.object(wb_proxy, "_credits_sweep_begin",
+                mock.patch.object(yk_proxy, "_credits_sweep_begin",
                                   lambda: True), \
-                mock.patch.object(wb_proxy, "_credits_sweep_end", lambda: None), \
-                mock.patch.object(wb_proxy, "probe_account",
+                mock.patch.object(yk_proxy, "_credits_sweep_end", lambda: None), \
+                mock.patch.object(yk_proxy, "probe_account",
                                   lambda account, model: seen.append(
                                       ("test", account.uid)) or {
                                           "ok": True, "uid": account.uid,
                                           "model": model, "elapsed_ms": 1,
                                           "reply": "ok", "network": False,
                                       }), \
-                mock.patch.object(wb_proxy, "probe_local_network",
+                mock.patch.object(yk_proxy, "probe_local_network",
                                   lambda realm: {"ok": True}), \
-                mock.patch.object(wb_proxy, "CURRENT_REALM", "intl"):
+                mock.patch.object(yk_proxy, "CURRENT_REALM", "intl"):
             for account in self.pool.accounts:
                 account.refresh = lambda: True
                 account.save = lambda _directory: None
@@ -238,9 +238,9 @@ class GroupActionTests(unittest.TestCase):
                  "eyJzdWIiOiJpbXBvcnRlZCIsImV4cCI6NDEwMjQ0NDgwMH0.")
         row = {"uid": "imported", "accessToken": token, "realm": "intl",
                "group": "old"}
-        kwargs = wb_accounts.normalise_import_row(row)
+        kwargs = yk_accounts.normalise_import_row(row)
         self.assertEqual(kwargs["group"], "old")
-        kwargs = wb_accounts.normalise_import_row(dict(row, group="Team C"))
+        kwargs = yk_accounts.normalise_import_row(dict(row, group="Team C"))
         self.assertEqual(kwargs["group"], "Team C")
 
 

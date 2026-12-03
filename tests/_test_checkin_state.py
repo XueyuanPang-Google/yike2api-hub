@@ -18,11 +18,11 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_accounts
+import yk_accounts
 
 
 def _account(directory):
-    account = wb_accounts.Account(
+    account = yk_accounts.Account(
         {"uid": "checkinstate", "accessToken": "token", "realm": "cn"},
         path=os.path.join(directory, "checkinstate.json"))
     account.headers = lambda purpose=None: {}
@@ -49,7 +49,7 @@ class CheckinStateTests(unittest.TestCase):
         ]
         for code, msg, expected in cases:
             with self.subTest(code=code, msg=msg):
-                self.assertEqual(wb_accounts.checkin_state(code, msg), expected)
+                self.assertEqual(yk_accounts.checkin_state(code, msg), expected)
 
 
 class CheckinWriteGateTests(unittest.TestCase):
@@ -59,10 +59,10 @@ class CheckinWriteGateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="checkin-") as directory:
             account = _account(directory)
             account.last_checkin = ""
-            patcher = mock.patch.object(wb_accounts, "http_json",
+            patcher = mock.patch.object(yk_accounts, "http_json",
                                         return_value=payload if error is None else None)
             if error is not None:
-                patcher = mock.patch.object(wb_accounts, "http_json", side_effect=error)
+                patcher = mock.patch.object(yk_accounts, "http_json", side_effect=error)
             with patcher:
                 result = account._checkin_upstream()
             return result, account.last_checkin

@@ -1,6 +1,6 @@
 # wb-tls-bridge
 
-Optional local Go/uTLS bridge for the WorkBuddy upstream connection pool.
+Optional local Go/uTLS bridge for the Yike upstream connection pool.
 
 The bridge accepts a local HTTP `CONNECT host:port`, establishes the TCP route
 (directly or through `X-WB-Upstream-Proxy`), performs the TLS handshake with a
@@ -10,7 +10,7 @@ and SSE reads. The bridge validates the upstream certificate.
 
 The fingerprints, cipher order, extension order, groups, and signature
 algorithms follow `internal/upstream/tlsfingerprint.go` from
-[misakano7545/workbuddy2api-panel](https://github.com/misakano7545/workbuddy2api-panel).
+[misakano7545/yike2api-panel](https://github.com/misakano7545/yike2api-panel).
 The reference captures describe 18 ciphers, 10 extensions, no ALPN, and the
 groups `X25519 / P-256 / P-384`.
 
@@ -50,25 +50,25 @@ bridge alive by holding the stdin pipe.
 
 ## Python configuration
 
-- `WB_TLS_FINGERPRINT=auto` (default when unset or empty): try a bundled bridge
+- `YK_TLS_FINGERPRINT=auto` (default when unset or empty): try a bundled bridge
   once, then fall back to Python/OpenSSL for the rest of the process if it is
   missing, cannot start, is unsupported, or exits at runtime.
-- `WB_TLS_FINGERPRINT=node`: require the bridge. A missing/unusable bridge is a
+- `YK_TLS_FINGERPRINT=node`: require the bridge. A missing/unusable bridge is a
   clear request error; it is not silently reported as active.
-- `WB_TLS_FINGERPRINT=python` (also `0`, `off`, `false`, `no`, `native`,
+- `YK_TLS_FINGERPRINT=python` (also `0`, `off`, `false`, `no`, `native`,
   `stdlib`): use the Python/OpenSSL profile and never start the bridge.
-- `WB_TLS_BRIDGE=host:port`: use an already-running bridge on loopback, with
-  its secret supplied as `WB_TLS_BRIDGE_SECRET`.
-- `WB_TLS_BRIDGE=auto` or unset: launch a discovered bundled executable and
+- `YK_TLS_BRIDGE=host:port`: use an already-running bridge on loopback, with
+  its secret supplied as `YK_TLS_BRIDGE_SECRET`.
+- `YK_TLS_BRIDGE=auto` or unset: launch a discovered bundled executable and
   cache its loopback address for the process lifetime.
-- `WB_TLS_BRIDGE=0` (also `off`, `false`, `no`, `none`): explicitly disable
-  the bridge. With `WB_TLS_FINGERPRINT=node`, this is the documented
+- `YK_TLS_BRIDGE=0` (also `off`, `false`, `no`, `none`): explicitly disable
+  the bridge. With `YK_TLS_FINGERPRINT=node`, this is the documented
   "bridge explicitly off" combination and uses Python/OpenSSL.
 
 Only HTTPS requests to non-loopback hosts use the bridge. The local
 `X-WB-Upstream-Proxy` header is consumed by the bridge and is not forwarded to
 the origin server. TLS certificates are verified against Go's system trust
-store. A configured `WB_CA_BUNDLE` makes `auto` use Python/OpenSSL and makes
+store. A configured `YK_CA_BUNDLE` makes `auto` use Python/OpenSSL and makes
 `node` fail clearly; the gateway never disables certificate verification to
 force a bridge. For a private CA with the bridge, install the root in the
 bridge's trust store explicitly.

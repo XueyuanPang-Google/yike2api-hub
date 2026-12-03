@@ -38,10 +38,10 @@ USAGE_DIR = os.path.join(_TMP, "usage")
 ACCOUNTS_DIR = os.path.join(_TMP, "accounts")
 os.makedirs(USAGE_DIR, exist_ok=True)
 os.makedirs(ACCOUNTS_DIR, exist_ok=True)
-os.environ["WB_PROXY_USAGE_DIR"] = USAGE_DIR
+os.environ["YK_PROXY_USAGE_DIR"] = USAGE_DIR
 os.environ["ACCOUNTS_DIR"] = ACCOUNTS_DIR
 
-import wb_proxy as P
+import yk_proxy as P
 
 P.ACCOUNTS_DIR = ACCOUNTS_DIR
 P.POOL = None                     # 归属只走行自己的字段/模型前缀，可确定
@@ -49,7 +49,7 @@ P.CURRENT_REALM = "intl"
 # 计数 TTL 归零：本套件每次都要走「未缓存」路径，TTL 行为另有专门断言。
 P._COUNT_TTL = 0.0
 # 关闭 checkpoint：本套件只测这两个读者，别让落盘状态掺进来。
-os.environ["WB_USAGE_CACHE"] = "0"
+os.environ["YK_USAGE_CACHE"] = "0"
 
 USAGE_LOG = P.USAGE_LOG
 PASS = FAIL = 0

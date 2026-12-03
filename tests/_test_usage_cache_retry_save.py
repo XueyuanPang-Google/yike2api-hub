@@ -30,16 +30,16 @@ USAGE_DIR = os.path.join(_TMP, "usage")
 ACCOUNTS_DIR = os.path.join(_TMP, "accounts")
 os.makedirs(USAGE_DIR, exist_ok=True)
 os.makedirs(ACCOUNTS_DIR, exist_ok=True)
-os.environ["WB_PROXY_USAGE_DIR"] = USAGE_DIR
+os.environ["YK_PROXY_USAGE_DIR"] = USAGE_DIR
 os.environ["ACCOUNTS_DIR"] = ACCOUNTS_DIR
 # 补写退避压到毫秒级、写盘节流阈值关掉：套件要的是「会不会写」，不是等 30 秒。
-os.environ["WB_USAGE_CACHE_RETRY_MIN_SECONDS"] = "0.05"
-os.environ["WB_USAGE_CACHE_MIN_SECONDS"] = "0"
+os.environ["YK_USAGE_CACHE_RETRY_MIN_SECONDS"] = "0.05"
+os.environ["YK_USAGE_CACHE_MIN_SECONDS"] = "0"
 # 日志文件当场建出来：_usage_log_key() 要拿到真实 (size, dev, inode)。
 with open(os.path.join(USAGE_DIR, "usage.jsonl"), "wb") as _fh:
     _fh.write(b'{"at": 1}\n')
 
-import wb_proxy as P
+import yk_proxy as P
 
 P.ACCOUNTS_DIR = ACCOUNTS_DIR
 
@@ -184,7 +184,7 @@ check("写失败也登记补写", skip_retry_for(), P._usage_cache_retry_due)
 
 print("[5] 跳过日志有节流：短时间内反复跳过不刷屏")
 # 这一段不能被补写线程抢跑（它写成功会清掉 skip 节流状态），把退避临时拉长。
-os.environ["WB_USAGE_CACHE_RETRY_MIN_SECONDS"] = "60"
+os.environ["YK_USAGE_CACHE_RETRY_MIN_SECONDS"] = "60"
 del LOGS[:]
 reset_state()
 P._usage_cache_clear_retry("remaining")      # 清掉前面用例留下的节流时间戳
@@ -192,11 +192,11 @@ for _ in range(3):
     P._usage_cache_note_skip("remaining", why="test")
 check("三次跳过只记一条",
       len([m for m in LOGS if "skipped" in m]) == 1, LOGS)
-os.environ["WB_USAGE_CACHE_RETRY_MIN_SECONDS"] = "0.05"
+os.environ["YK_USAGE_CACHE_RETRY_MIN_SECONDS"] = "0.05"
 clear_all()
 
 print("[5b] 不可序列化的跳过被节流后不抛 UnboundLocalError")
-os.environ["WB_USAGE_CACHE_RETRY_MIN_SECONDS"] = "60"
+os.environ["YK_USAGE_CACHE_RETRY_MIN_SECONDS"] = "60"
 del LOGS[:]
 reset_state()
 P._usage_cache_clear_retry("remaining")
@@ -214,7 +214,7 @@ check("节流仍只记一条日志",
 check("跳过计数仍完整累加",
       P._usage_cache_skip_counts.get("remaining") == 3,
       P._usage_cache_skip_counts)
-os.environ["WB_USAGE_CACHE_RETRY_MIN_SECONDS"] = "0.05"
+os.environ["YK_USAGE_CACHE_RETRY_MIN_SECONDS"] = "0.05"
 clear_all()
 
 print("[5c] 定价关闭是显式状态：不告警、不登记无效补写")
@@ -233,8 +233,8 @@ with P._analytics_state_lock:
         "maps": {}, "offset": OFFSET, "key": P._usage_log_key(),
         "pricing": None, "realm": None, "tail": b"abc",
     }
-_real_pricing_enabled = P.wb_pricing.pricing_enabled
-P.wb_pricing.pricing_enabled = lambda: False
+_real_pricing_enabled = P.yk_pricing.pricing_enabled
+P.yk_pricing.pricing_enabled = lambda: False
 try:
     for kind in ("snapshot", "analytics"):
         collected = P._usage_cache_collect_kind(kind)
@@ -248,7 +248,7 @@ try:
         check("%s 不登记无效补写" % kind, not scheduled,
               P._usage_cache_retry_due)
 finally:
-    P.wb_pricing.pricing_enabled = _real_pricing_enabled
+    P.yk_pricing.pricing_enabled = _real_pricing_enabled
     with P._usage_snap_state_lock:
         P._usage_snap_state.clear()
     with P._analytics_state_lock:

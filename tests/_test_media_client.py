@@ -1,6 +1,6 @@
-"""媒体出站层（wb_media_client）的测试：端点、错误分类、轮询状态机、输入图与 SSRF。
+"""媒体出站层（yk_media_client）的测试：端点、错误分类、轮询状态机、输入图与 SSRF。
 
-这一层碰 I/O，所以 `wb_accounts.urlopen` 与 DNS 全部被替身接住——**一个字节都不出网**。
+这一层碰 I/O，所以 `yk_accounts.urlopen` 与 DNS 全部被替身接住——**一个字节都不出网**。
 钉住的是四件事：
 
 1. **端点与阶段**：生图走 /v2/images/generations、改图走 /v2/images/edits、
@@ -22,15 +22,15 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_media as M
-import wb_media_client as C
+import yk_media as M
+import yk_media_client as C
 
 _TMP = tempfile.TemporaryDirectory(prefix="wb-media-client-")
 
 
 class FakeAccount(object):
     realm = "cn"
-    product = "workbuddy"
+    product = "yike"
     uid = "u-media-1"
     access_token = "media-client-token"
     proxy = ""
@@ -101,7 +101,7 @@ class PostTests(unittest.TestCase):
     def test_uses_media_headers_and_expected_url(self):
         fake = FakeUrlopen(FakeResponse(json_body({"code": 0, "data": {
             "data": [{"url": "https://cos/x.png"}], "usage": {"credit": 5.71}}})))
-        with mock.patch.object(C.wb_accounts, "urlopen", fake):
+        with mock.patch.object(C.yk_accounts, "urlopen", fake):
             out = C.generate_image(FakeAccount(), {"model": "m", "prompt": "p", "size": "1024x1024"})
         self.assertEqual(out["url"], "https://cos/x.png")
         self.assertEqual(fake.calls[0]["url"],
@@ -112,7 +112,7 @@ class PostTests(unittest.TestCase):
     def test_edit_uses_edits_endpoint(self):
         fake = FakeUrlopen(FakeResponse(json_body({"code": 0, "data": {
             "data": [{"url": "https://cos/y.png"}]}})))
-        with mock.patch.object(C.wb_accounts, "urlopen", fake):
+        with mock.patch.object(C.yk_accounts, "urlopen", fake):
             C.edit_image(FakeAccount(), {"model": "m", "prompt": "p", "size": "1024x1024",
                                          "image": ["data:image/png;base64,AAA"]})
         self.assertEqual(fake.calls[0]["url"],
@@ -120,7 +120,7 @@ class PostTests(unittest.TestCase):
 
     def test_image_phase_400_is_upstream(self):
         fake = FakeUrlopen(http_error(400, '{"code":1,"msg":"bad size"}'))
-        with mock.patch.object(C.wb_accounts, "urlopen", fake):
+        with mock.patch.object(C.yk_accounts, "urlopen", fake):
             try:
                 C.generate_image(FakeAccount(), {"model": "m", "prompt": "p"})
             except M.MediaError as exc:
@@ -134,7 +134,7 @@ class PostTests(unittest.TestCase):
         fake = FakeUrlopen(http_error(
             400, '{"code":14407,"msg":"unsupported video duration: 1 seconds, '
                  'supported range: 4-15 seconds"}'))
-        with mock.patch.object(C.wb_accounts, "urlopen", fake):
+        with mock.patch.object(C.yk_accounts, "urlopen", fake):
             try:
                 C.submit_video(FakeAccount(), {"model": "m", "prompt": "p", "seconds": 1})
             except M.MediaError as exc:
@@ -145,7 +145,7 @@ class PostTests(unittest.TestCase):
 
     def test_auth_error_keeps_status(self):
         fake = FakeUrlopen(http_error(403, "restricted"))
-        with mock.patch.object(C.wb_accounts, "urlopen", fake):
+        with mock.patch.object(C.yk_accounts, "urlopen", fake):
             try:
                 C.generate_image(FakeAccount(), {"model": "m", "prompt": "p"})
             except M.MediaError as exc:
@@ -157,7 +157,7 @@ class PostTests(unittest.TestCase):
 
     def test_network_failure_is_upstream(self):
         fake = FakeUrlopen(OSError("connection reset"))
-        with mock.patch.object(C.wb_accounts, "urlopen", fake):
+        with mock.patch.object(C.yk_accounts, "urlopen", fake):
             try:
                 C.generate_image(FakeAccount(), {"model": "m", "prompt": "p"})
             except M.MediaError as exc:
@@ -168,7 +168,7 @@ class PostTests(unittest.TestCase):
 
     def test_non_json_body_is_upstream(self):
         fake = FakeUrlopen(FakeResponse(b"<html>gateway</html>"))
-        with mock.patch.object(C.wb_accounts, "urlopen", fake):
+        with mock.patch.object(C.yk_accounts, "urlopen", fake):
             self.assertEqual(
                 self._code(lambda: C.generate_image(FakeAccount(), {"model": "m"})), "UPSTREAM")
 
@@ -177,13 +177,13 @@ class PostTests(unittest.TestCase):
         account.proxy = "http://127.0.0.1:7897"
         fake = FakeUrlopen(FakeResponse(json_body({"code": 0, "data": {
             "data": [{"url": "u"}]}})))
-        with mock.patch.object(C.wb_accounts, "urlopen", fake):
+        with mock.patch.object(C.yk_accounts, "urlopen", fake):
             C.generate_image(account, {"model": "m", "prompt": "p"})
         self.assertEqual(fake.calls[0]["proxy"], "http://127.0.0.1:7897")
 
     def test_envelope_error_on_http_200(self):
         fake = FakeUrlopen(FakeResponse(json_body({"code": 11158, "msg": "pro only", "data": {}})))
-        with mock.patch.object(C.wb_accounts, "urlopen", fake):
+        with mock.patch.object(C.yk_accounts, "urlopen", fake):
             self.assertEqual(
                 self._code(lambda: C.generate_image(FakeAccount(), {"model": "m"})), "UPSTREAM")
 
@@ -208,7 +208,7 @@ class PollTests(unittest.TestCase):
 
     def test_returns_videos_when_completed(self):
         fake = FakeUrlopen(self.task("running"), self.task("completed", ["https://cos/a.mp4"], 71.43))
-        with mock.patch.object(C.wb_accounts, "urlopen", fake):
+        with mock.patch.object(C.yk_accounts, "urlopen", fake):
             out = C.poll_video_task(FakeAccount(), "t-1", sleep=lambda _: None)
         self.assertEqual(out["videos"], ["https://cos/a.mp4"])
         self.assertEqual(out["credit"], 71.43)
@@ -219,14 +219,14 @@ class PollTests(unittest.TestCase):
     def test_completed_without_videos_keeps_waiting(self):
         """完成态先给 status、后补产物：不该当成终态，也不该报 EMPTY_RESULT。"""
         fake = FakeUrlopen(self.task("completed"), self.task("completed", ["https://cos/a.mp4"]))
-        with mock.patch.object(C.wb_accounts, "urlopen", fake):
+        with mock.patch.object(C.yk_accounts, "urlopen", fake):
             out = C.poll_video_task(FakeAccount(), "t-1", sleep=lambda _: None)
         self.assertEqual(out["videos"], ["https://cos/a.mp4"])
         self.assertEqual(len(fake.calls), 2)
 
     def test_failed_task_raises_with_reason(self):
         fake = FakeUrlopen(self.task("failed", error="content rejected"))
-        with mock.patch.object(C.wb_accounts, "urlopen", fake):
+        with mock.patch.object(C.yk_accounts, "urlopen", fake):
             try:
                 C.poll_video_task(FakeAccount(), "t-1", sleep=lambda _: None)
             except M.MediaError as exc:
@@ -237,13 +237,13 @@ class PollTests(unittest.TestCase):
 
     def test_unknown_status_keeps_waiting(self):
         fake = FakeUrlopen(self.task("brand-new-state"), self.task("completed", ["u"]))
-        with mock.patch.object(C.wb_accounts, "urlopen", fake):
+        with mock.patch.object(C.yk_accounts, "urlopen", fake):
             out = C.poll_video_task(FakeAccount(), "t-1", sleep=lambda _: None)
         self.assertEqual(out["videos"], ["u"])
 
     def test_timeout_raises(self):
         fake = FakeUrlopen(self.task("running"))
-        with mock.patch.object(C.wb_accounts, "urlopen", fake):
+        with mock.patch.object(C.yk_accounts, "urlopen", fake):
             try:
                 C.poll_video_task(FakeAccount(), "t-1", timeout=-1, sleep=lambda _: None)
             except M.MediaError as exc:
@@ -255,7 +255,7 @@ class PollTests(unittest.TestCase):
     def test_sleep_interval_is_used(self):
         waits = []
         fake = FakeUrlopen(self.task("running"), self.task("completed", ["u"]))
-        with mock.patch.object(C.wb_accounts, "urlopen", fake):
+        with mock.patch.object(C.yk_accounts, "urlopen", fake):
             C.poll_video_task(FakeAccount(), "t-1", interval=7, sleep=waits.append)
         self.assertEqual(waits, [7])
 
@@ -265,13 +265,13 @@ class FetchBytesTests(unittest.TestCase):
 
     def test_returns_bytes(self):
         fake = FakeUrlopen(FakeResponse(bytes([0x89]) + b"PNGdata"))
-        with mock.patch.object(C.wb_accounts, "urlopen", fake):
+        with mock.patch.object(C.yk_accounts, "urlopen", fake):
             self.assertEqual(C.fetch_bytes(FakeAccount(), "https://cos/x.png"), bytes([0x89]) + b"PNGdata")
         self.assertEqual(fake.calls[0]["url"], "https://cos/x.png")
 
     def test_empty_body_is_an_error(self):
         fake = FakeUrlopen(FakeResponse(b""))
-        with mock.patch.object(C.wb_accounts, "urlopen", fake):
+        with mock.patch.object(C.yk_accounts, "urlopen", fake):
             try:
                 C.fetch_bytes(FakeAccount(), "https://cos/x.png")
             except M.MediaError as exc:
@@ -281,7 +281,7 @@ class FetchBytesTests(unittest.TestCase):
 
     def test_http_error_is_upstream(self):
         fake = FakeUrlopen(http_error(404, "gone"))
-        with mock.patch.object(C.wb_accounts, "urlopen", fake):
+        with mock.patch.object(C.yk_accounts, "urlopen", fake):
             try:
                 C.fetch_bytes(FakeAccount(), "https://cos/x.png")
             except M.MediaError as exc:
@@ -295,7 +295,7 @@ class DownloadTests(unittest.TestCase):
     def test_writes_mp4(self):
         fake = FakeUrlopen(FakeResponse(b"\x00\x00\x00\x18ftypmp42"))
         dest = os.path.join(_TMP.name, "out")
-        with mock.patch.object(C.wb_accounts, "urlopen", fake):
+        with mock.patch.object(C.yk_accounts, "urlopen", fake):
             path = C.download_video(FakeAccount(), "https://cos/a.mp4", dest, index=2)
         self.assertTrue(path.endswith("-2.mp4"))
         self.assertTrue(os.path.isfile(path))
@@ -304,7 +304,7 @@ class DownloadTests(unittest.TestCase):
 
     def test_empty_body_is_an_error(self):
         fake = FakeUrlopen(FakeResponse(b""))
-        with mock.patch.object(C.wb_accounts, "urlopen", fake):
+        with mock.patch.object(C.yk_accounts, "urlopen", fake):
             try:
                 C.download_video(FakeAccount(), "https://cos/a.mp4", _TMP.name)
             except M.MediaError as exc:
@@ -403,7 +403,7 @@ class MediaModelFetchTests(unittest.TestCase):
             {"id": "hunyuan-image-alpha", "tags": ["text-to-image"]},
         ]}}
         fake = FakeUrlopen(FakeResponse(json_body(payload)))
-        with mock.patch.object(C.wb_accounts, "urlopen", fake):
+        with mock.patch.object(C.yk_accounts, "urlopen", fake):
             models = C.fetch_media_models(FakeAccount())
         self.assertEqual([model["id"] for model in models], ["hunyuan-image-alpha"])
         self.assertEqual(fake.calls[0]["url"], "https://copilot.tencent.com/v3/config")

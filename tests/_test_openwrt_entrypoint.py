@@ -1,7 +1,7 @@
 """OpenWrt packaging must default to auto, with Python as the safe fallback.
 
-`python3 wb_proxy.py` runs the file as `__main__`; measured idle RSS is
-47-54 MB higher than `python3 -m wb_proxy` on every platform sampled so far
+`python3 yk_proxy.py` runs the file as `__main__`; measured idle RSS is
+47-54 MB higher than `python3 -m yk_proxy` on every platform sampled so far
 (Windows 11 / aarch64, Python 3.12-3.14, issue #702). The package's init
 script is the one launcher a router user cannot reasonably fix by hand, so
 pin the entry mode and the PYTHONPATH wiring here.
@@ -26,11 +26,11 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-INIT = os.path.join(ROOT, "wrt", "openwrt", "workbuddy2api",
-                    "files", "etc", "init.d", "workbuddy2api")
-CONFIG = os.path.join(ROOT, "wrt", "openwrt", "workbuddy2api",
-                      "files", "etc", "config", "workbuddy2api")
-MAKEFILE = os.path.join(ROOT, "wrt", "openwrt", "workbuddy2api", "Makefile")
+INIT = os.path.join(ROOT, "wrt", "openwrt", "yike2api",
+                    "files", "etc", "init.d", "yike2api")
+CONFIG = os.path.join(ROOT, "wrt", "openwrt", "yike2api",
+                      "files", "etc", "config", "yike2api")
+MAKEFILE = os.path.join(ROOT, "wrt", "openwrt", "yike2api", "Makefile")
 BUILD_IPK = os.path.join(ROOT, "wrt", "openwrt", "build-ipk.sh")
 BUILD_APK = os.path.join(ROOT, "wrt", "openwrt", "build-apk.sh")
 README = os.path.join(ROOT, "wrt", "README.md")
@@ -82,8 +82,8 @@ SH_DRIVER = textwrap.dedent(r"""
             tls_bridge) _value=$CFG_TLS_BRIDGE ;;
             host) _value=127.0.0.1 ;;
             port) _value=8788 ;;
-            accounts_dir) _value=/tmp/workbuddy2api-test-accounts ;;
-            usage_dir) _value=/tmp/workbuddy2api-test-usage ;;
+            accounts_dir) _value=/tmp/yike2api-test-accounts ;;
+            usage_dir) _value=/tmp/yike2api-test-usage ;;
             stats_ttl) _value=900 ;;
             *) _value=$_default ;;
         esac
@@ -174,7 +174,7 @@ class OpenWrtEntrypointTests(unittest.TestCase):
         self.text = read(INIT)
 
     def test_starts_as_module(self):
-        self.assertIn("-m wb_proxy", self.text)
+        self.assertIn("-m yk_proxy", self.text)
 
     def test_does_not_pass_the_script_path(self):
         self.assertNotIn('python3 "$PROG"', self.text)
@@ -184,9 +184,9 @@ class OpenWrtEntrypointTests(unittest.TestCase):
                      if "procd_set_param env" in line]
         self.assertEqual(len(env_lines), 1)
         self.assertIn('PYTHONPATH="$PROG_DIR"', env_lines[0])
-        self.assertIn("WB_STATS_TTL", env_lines[0])
-        self.assertIn('WB_TLS_FINGERPRINT="$tls_fingerprint"', env_lines[0])
-        self.assertIn('WB_TLS_BRIDGE="$tls_bridge"', env_lines[0])
+        self.assertIn("YK_STATS_TTL", env_lines[0])
+        self.assertIn('YK_TLS_FINGERPRINT="$tls_fingerprint"', env_lines[0])
+        self.assertIn('YK_TLS_BRIDGE="$tls_bridge"', env_lines[0])
 
     def test_bridge_switch_only_changes_an_explicit_setting(self):
         self.assertIn("config_get tls_mode_setting main tls_mode ''", self.text)
@@ -197,15 +197,15 @@ class OpenWrtEntrypointTests(unittest.TestCase):
         self.assertIn("tls_fingerprint=auto", self.text)
         self.assertIn("tls_fingerprint=python", self.text)
         self.assertIn("tls_bridge=off", self.text)
-        self.assertIn('uci -q set workbuddy2api.main.tls_mode="$tls_mode_setting"',
+        self.assertIn('uci -q set yike2api.main.tls_mode="$tls_mode_setting"',
                       self.text)
 
     def test_legacy_tls_bridge_migrates_without_touching_data(self):
         self.assertIn("tls_mode_setting=node", self.text)
         self.assertIn("旧 tls_bridge 已启用", self.text)
         self.assertIn("tls_mode=python", self.text)
-        self.assertNotIn("uci set workbuddy2api.main.tls_bridge", self.text)
-        self.assertNotIn("uci commit workbuddy2api.main", self.text)
+        self.assertNotIn("uci set yike2api.main.tls_bridge", self.text)
+        self.assertNotIn("uci commit yike2api.main", self.text)
 
     def test_supported_cpu_names_select_the_exact_bundled_binaries(self):
         self.assertIn("x86_64|amd64) bridge_binary=\"$PROG_DIR/bin/wb-tls-bridge-linux-amd64\"", self.text)
@@ -215,7 +215,7 @@ class OpenWrtEntrypointTests(unittest.TestCase):
     def test_unsupported_cpu_falls_back_with_a_visible_notice(self):
         self.assertIn('[ -z "$bridge_binary" ] || [ ! -x "$bridge_binary" ]',
                       self.text)
-        self.assertIn("logger -t workbuddy2api", self.text)
+        self.assertIn("logger -t yike2api", self.text)
         self.assertIn("回退 Python/OpenSSL", self.text)
 
     def test_init_passes_posix_sh_syntax(self):
@@ -231,42 +231,42 @@ class OpenWrtEntrypointTests(unittest.TestCase):
     def test_new_install_uses_auto_without_migration(self):
         result = simulate_start(tls_mode="auto")
         env = env_from_procd(result["procd"])
-        self.assertEqual(env["WB_TLS_FINGERPRINT"], "auto")
-        self.assertEqual(env["WB_TLS_BRIDGE"], "auto")
+        self.assertEqual(env["YK_TLS_FINGERPRINT"], "auto")
+        self.assertEqual(env["YK_TLS_BRIDGE"], "auto")
         self.assertEqual(result["uci"], [])
 
     def test_legacy_bridge_off_migrates_to_auto(self):
         result = simulate_start(tls_mode="", tls_bridge="0")
         env = env_from_procd(result["procd"])
-        self.assertEqual(env["WB_TLS_FINGERPRINT"], "auto")
-        self.assertEqual(env["WB_TLS_BRIDGE"], "auto")
+        self.assertEqual(env["YK_TLS_FINGERPRINT"], "auto")
+        self.assertEqual(env["YK_TLS_BRIDGE"], "auto")
         self.assertEqual(result["uci"], [
-            "-q set workbuddy2api.main.tls_mode=auto",
-            "-q commit workbuddy2api",
+            "-q set yike2api.main.tls_mode=auto",
+            "-q commit yike2api",
         ])
 
     def test_legacy_bridge_on_migrates_to_node(self):
         result = simulate_start(tls_mode="", tls_bridge="1")
         env = env_from_procd(result["procd"])
-        self.assertEqual(env["WB_TLS_FINGERPRINT"], "node")
-        self.assertEqual(env["WB_TLS_BRIDGE"], "auto")
+        self.assertEqual(env["YK_TLS_FINGERPRINT"], "node")
+        self.assertEqual(env["YK_TLS_BRIDGE"], "auto")
         self.assertEqual(result["uci"], [
-            "-q set workbuddy2api.main.tls_mode=node",
-            "-q commit workbuddy2api",
+            "-q set yike2api.main.tls_mode=node",
+            "-q commit yike2api",
         ])
 
     def test_existing_mode_is_not_overwritten(self):
         result = simulate_start(tls_mode="python", tls_bridge="1")
         env = env_from_procd(result["procd"])
-        self.assertEqual(env["WB_TLS_FINGERPRINT"], "python")
-        self.assertEqual(env["WB_TLS_BRIDGE"], "off")
+        self.assertEqual(env["YK_TLS_FINGERPRINT"], "python")
+        self.assertEqual(env["YK_TLS_BRIDGE"], "off")
         self.assertEqual(result["uci"], [])
 
     def test_unknown_mode_falls_back_to_auto_with_a_notice(self):
         result = simulate_start(tls_mode="mystery")
         env = env_from_procd(result["procd"])
-        self.assertEqual(env["WB_TLS_FINGERPRINT"], "auto")
-        self.assertEqual(env["WB_TLS_BRIDGE"], "auto")
+        self.assertEqual(env["YK_TLS_FINGERPRINT"], "auto")
+        self.assertEqual(env["YK_TLS_BRIDGE"], "auto")
         self.assertEqual(result["uci"], [])
         self.assertTrue(any("未知 tls_mode" in line
                             for line in result["logger"]), result["logger"])
@@ -274,8 +274,8 @@ class OpenWrtEntrypointTests(unittest.TestCase):
     def test_unsupported_cpu_keeps_auto_and_logs_fallback(self):
         result = simulate_start(tls_mode="auto", machine="mips")
         env = env_from_procd(result["procd"])
-        self.assertEqual(env["WB_TLS_FINGERPRINT"], "auto")
-        self.assertEqual(env["WB_TLS_BRIDGE"], "auto")
+        self.assertEqual(env["YK_TLS_FINGERPRINT"], "auto")
+        self.assertEqual(env["YK_TLS_BRIDGE"], "auto")
         self.assertTrue(any("回退 Python/OpenSSL" in line
                             for line in result["logger"]), result["logger"])
 
@@ -291,7 +291,7 @@ class OpenWrtPackageTests(unittest.TestCase):
         makefile = read(MAKEFILE)
         self.assertIn("PKGARCH:=all", makefile)
         self.assertIn(
-            "BRIDGE_BINS:=$(wildcard $(CURDIR)/files/usr/lib/workbuddy2api/bin/wb-tls-bridge-linux-*)",
+            "BRIDGE_BINS:=$(wildcard $(CURDIR)/files/usr/lib/yike2api/bin/wb-tls-bridge-linux-*)",
             makefile)
         self.assertIn('[ -z "$(BRIDGE_BINS)" ]', makefile)
         self.assertIn("$(INSTALL_BIN) $(BRIDGE_BINS)", makefile)
@@ -324,7 +324,7 @@ class OpenWrtPackageTests(unittest.TestCase):
             self.assertIn(
                 'BRIDGE_LICENSE_NAMES="brotli.txt compress.txt utls.txt x-crypto.txt x-sys.txt"',
                 text)
-            self.assertIn("usr/share/licenses/workbuddy2api", text)
+            self.assertIn("usr/share/licenses/yike2api", text)
             self.assertIn("$_license", text)
             self.assertIn("wb-tls-bridge-README.md", text)
 
@@ -334,19 +334,19 @@ class OpenWrtPackageTests(unittest.TestCase):
             self.assertIn(name, makefile)
         self.assertIn("ifneq ($(words $(BRIDGE_LICENSES)),6)", makefile)
         self.assertIn("$(INSTALL_DATA) $(BRIDGE_LICENSES)", makefile)
-        self.assertIn("$(1)/usr/share/licenses/workbuddy2api", makefile)
+        self.assertIn("$(1)/usr/share/licenses/yike2api", makefile)
 
     def test_apk_stages_source_outside_the_worktree(self):
         text = read(BUILD_APK)
-        self.assertIn('SDK_PKG="$SDK/package/workbuddy2api"', text)
-        self.assertIn('DST="$SDK_PKG/files/usr/lib/workbuddy2api"', text)
-        self.assertNotIn('DST="$REPO/openwrt/workbuddy2api/files/usr/lib/workbuddy2api"', text)
+        self.assertIn('SDK_PKG="$SDK/package/yike2api"', text)
+        self.assertIn('DST="$SDK_PKG/files/usr/lib/yike2api"', text)
+        self.assertNotIn('DST="$REPO/openwrt/yike2api/files/usr/lib/yike2api"', text)
 
     def test_ipk_normalizes_cross_platform_file_modes(self):
         text = read(BUILD_IPK)
         self.assertIn("ti.mode = 0o755 if executable", text)
         self.assertIn('"/bin/wb-tls-bridge-linux-" in name', text)
-        self.assertIn('0o600 if name == "./etc/config/workbuddy2api"', text)
+        self.assertIn('0o600 if name == "./etc/config/yike2api"', text)
 
     def test_readme_states_the_real_support_boundary(self):
         text = read(README)
@@ -356,7 +356,7 @@ class OpenWrtPackageTests(unittest.TestCase):
         self.assertIn("不等于所有", text)
         self.assertIn("mips、riscv64、armv6", text)
         self.assertIn("Python/OpenSSL", text)
-        self.assertIn("/usr/share/licenses/workbuddy2api/", text)
+        self.assertIn("/usr/share/licenses/yike2api/", text)
         self.assertIn("wb-tls-bridge-README.md", text)
 
 

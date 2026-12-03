@@ -38,10 +38,10 @@ from _isolated_dirs import isolated_data_dirs  # noqa: E402  (its own data root)
 # Its own directories, removed when this process exits.
 _TMP = isolated_data_dirs("wb-shared-ssl-")
 
-# A host-level WB_CA_BUNDLE would otherwise change the "system CA" baseline
+# A host-level YK_CA_BUNDLE would otherwise change the "system CA" baseline
 # this suite compares against.
-os.environ.pop("WB_CA_BUNDLE", None)
-import wb_upstream_pool as U  # noqa: E402
+os.environ.pop("YK_CA_BUNDLE", None)
+import yk_upstream_pool as U  # noqa: E402
 
 PASS = 0
 FAIL = 0
@@ -168,25 +168,25 @@ check("and that rebuilt context is cached again",
 check("the relaxed context is gone from the cache",
       U._SSL_CONTEXT is not custom)
 
-print("-- WB_CA_BUNDLE is trusted on top of the system roots --")
+print("-- YK_CA_BUNDLE is trusted on top of the system roots --")
 
 ca_file = os.path.join(_TMP.name, "private-ca.pem")
 with open(ca_file, "w", encoding="ascii", newline="\n") as fh:
     fh.write(CERT_PEM)
 
 try:
-    os.environ["WB_CA_BUNDLE"] = os.path.join(_TMP.name, "does-not-exist.pem")
+    os.environ["YK_CA_BUNDLE"] = os.path.join(_TMP.name, "does-not-exist.pem")
     try:
         U.shared_ssl_context()
     except RuntimeError as exc:
-        check("a missing WB_CA_BUNDLE is a clear error",
-              "WB_CA_BUNDLE" in str(exc) and "does-not-exist" in str(exc), exc)
+        check("a missing YK_CA_BUNDLE is a clear error",
+              "YK_CA_BUNDLE" in str(exc) and "does-not-exist" in str(exc), exc)
     else:
-        check("a missing WB_CA_BUNDLE is a clear error", False)
+        check("a missing YK_CA_BUNDLE is a clear error", False)
 
-    os.environ["WB_CA_BUNDLE"] = ca_file
+    os.environ["YK_CA_BUNDLE"] = ca_file
     bundled = U.shared_ssl_context()
-    check("setting WB_CA_BUNDLE invalidates the cached context",
+    check("setting YK_CA_BUNDLE invalidates the cached context",
           bundled is not restored, "same object as before the bundle")
     base_certs = ssl.create_default_context().cert_store_stats()["x509"]
     bundled_certs = bundled.cert_store_stats()["x509"]
@@ -198,7 +198,7 @@ try:
           "check_hostname=%r verify_mode=%r" % (bundled.check_hostname,
                                                 bundled.verify_mode))
 finally:
-    os.environ.pop("WB_CA_BUNDLE", None)
+    os.environ.pop("YK_CA_BUNDLE", None)
     U.shared_ssl_context()  # restore the system-only cache
 
 print("PASS=%d FAIL=%d" % (PASS, FAIL))

@@ -44,9 +44,9 @@ from _isolated_dirs import isolated_data_dirs  # noqa: E402  (its own data root)
 
 _TMP = isolated_data_dirs("wb-panel-route-auth-")
 
-import wb_proxy as proxy  # noqa: E402
-import wb_accounts  # noqa: E402
-import wb_settings  # noqa: E402
+import yk_proxy as proxy  # noqa: E402
+import yk_accounts  # noqa: E402
+import yk_settings  # noqa: E402
 
 KEY = "panel-route-key"
 PANEL_ONLY_MESSAGE = "panel password required"
@@ -55,8 +55,8 @@ LATEST = "1.6.18"
 
 
 def clear_device_token_cache():
-    with wb_accounts._DEVICE_TOKEN_LOCK:
-        wb_accounts._DEVICE_TOKEN_CACHE.update(
+    with yk_accounts._DEVICE_TOKEN_LOCK:
+        yk_accounts._DEVICE_TOKEN_CACHE.update(
             {"key": None, "token": "", "at": 0.0})
 
 
@@ -149,7 +149,7 @@ class BoundaryCase(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory(prefix="panel-route-")
         self.addCleanup(self._tmp.cleanup)
         self.directory = self._tmp.name
-        wb_settings.set_api_keys(self.directory, [
+        yk_settings.set_api_keys(self.directory, [
             {"id": "k1", "name": "k", "key": KEY, "enabled": True}])
         self.updates = StubUpdates()
 
@@ -285,7 +285,7 @@ class DeviceTokenSettingsTests(BoundaryCase):
         token_file = os.path.join(self.directory, "device-token.txt")
         with open(token_file, "w", encoding="utf-8") as fh:
             fh.write("file-secret")
-        wb_settings.set_upstream_config(self.directory, {
+        yk_settings.set_upstream_config(self.directory, {
             "device_token": "literal-secret",
             "device_token_file": token_file,
         })
@@ -303,7 +303,7 @@ class DeviceTokenSettingsTests(BoundaryCase):
         token_file = os.path.join(self.directory, "device-token.txt")
         with open(token_file, "w", encoding="utf-8") as fh:
             fh.write("file-secret-one")
-        wb_settings.set_upstream_config(self.directory, {
+        yk_settings.set_upstream_config(self.directory, {
             "device_token": "",
             "device_token_file": token_file,
         })
@@ -325,7 +325,7 @@ class DeviceTokenSettingsTests(BoundaryCase):
         self.assertEqual(payload["device_token_status"]["length"],
                          len("file-secret-one"))
         self.assertIs(payload["desktop_chat_compat"], True)
-        self.assertTrue(wb_settings.desktop_chat_compat(self.directory))
+        self.assertTrue(yk_settings.desktop_chat_compat(self.directory))
 
         with open(token_file, "w", encoding="utf-8") as fh:
             fh.write("file-secret-two")
@@ -380,7 +380,7 @@ class RemoteAgentsTests(BoundaryCase):
 
     def test_the_capability_probe_answers_for_both_sides(self):
         # 看板启动时问的就是它：本机 true、远程 false，两侧都不 import
-        # wb_agents、不做任何探测。
+        # yk_agents、不做任何探测。
         request = DispatchRequest("/agents/available", headers=self.session())
         with mock.patch.multiple(proxy, ACCOUNTS_DIR=self.directory, API_KEY=None,
                                  POOL=None, PRICING=None, UPDATES=self.updates,

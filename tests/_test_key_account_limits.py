@@ -13,53 +13,53 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_accounts
-import wb_settings
+import yk_accounts
+import yk_settings
 
 
 def make_account(uid, realm="intl"):
-    return wb_accounts.Account(
+    return yk_accounts.Account(
         {"uid": uid, "realm": realm, "accessToken": "t", "enabled": True})
 
 
 class AccountListTests(unittest.TestCase):
     def test_comma_string_list_and_dedupe(self):
         self.assertEqual(
-            wb_settings._clean_account_refs("a, b; a\nc"),
+            yk_settings._clean_account_refs("a, b; a\nc"),
             ["a", "b", "c"])
         self.assertEqual(
-            wb_settings._clean_account_refs(["a", " a ", "", None, "b"]),
+            yk_settings._clean_account_refs(["a", " a ", "", None, "b"]),
             ["a", "b"])
 
     def test_length_and_count_are_bounded(self):
-        long_ref = "x" * (wb_settings.KEY_ACCOUNT_MAX_LEN + 1)
-        stored = wb_settings._clean_account_refs(
-            [long_ref] + ["u%d" % i for i in range(wb_settings.KEY_ACCOUNTS_MAX + 5)])
+        long_ref = "x" * (yk_settings.KEY_ACCOUNT_MAX_LEN + 1)
+        stored = yk_settings._clean_account_refs(
+            [long_ref] + ["u%d" % i for i in range(yk_settings.KEY_ACCOUNTS_MAX + 5)])
         self.assertNotIn(long_ref, stored)
-        self.assertEqual(len(stored), wb_settings.KEY_ACCOUNTS_MAX)
+        self.assertEqual(len(stored), yk_settings.KEY_ACCOUNTS_MAX)
 
     def test_empty_means_unrestricted(self):
         entry = {"accounts": []}
-        self.assertIsNone(wb_settings.key_allowed_accounts(entry))
-        self.assertTrue(wb_settings.key_allows_account(entry, "any"))
-        self.assertIsNone(wb_settings.key_allowed_accounts(None))
+        self.assertIsNone(yk_settings.key_allowed_accounts(entry))
+        self.assertTrue(yk_settings.key_allows_account(entry, "any"))
+        self.assertIsNone(yk_settings.key_allowed_accounts(None))
 
     def test_matching_is_exact(self):
         entry = {"accounts": ["uid-1", "uid-2"]}
-        self.assertTrue(wb_settings.key_allows_account(entry, "uid-1"))
-        self.assertFalse(wb_settings.key_allows_account(entry, "uid-"))
-        self.assertFalse(wb_settings.key_allows_account(entry, "UID-1"))
-        self.assertEqual(wb_settings.key_allowed_accounts(entry),
+        self.assertTrue(yk_settings.key_allows_account(entry, "uid-1"))
+        self.assertFalse(yk_settings.key_allows_account(entry, "uid-"))
+        self.assertFalse(yk_settings.key_allows_account(entry, "UID-1"))
+        self.assertEqual(yk_settings.key_allowed_accounts(entry),
                          {"uid-1", "uid-2"})
 
     def test_legacy_entry_without_accounts_stays_unrestricted(self):
-        cleaned = wb_settings._clean_key_entry(
+        cleaned = yk_settings._clean_key_entry(
             {"id": "k1", "name": "old", "key": "sk-1"})
         self.assertEqual(cleaned["accounts"], [])
-        self.assertIsNone(wb_settings.key_allowed_accounts(cleaned))
+        self.assertIsNone(yk_settings.key_allowed_accounts(cleaned))
 
     def test_clean_entry_keeps_the_list(self):
-        cleaned = wb_settings._clean_key_entry(
+        cleaned = yk_settings._clean_key_entry(
             {"id": "k1", "name": "new", "key": "sk-1",
              "accounts": ["uid-1", "uid-1", "uid-2"]})
         self.assertEqual(cleaned["accounts"], ["uid-1", "uid-2"])
@@ -68,7 +68,7 @@ class AccountListTests(unittest.TestCase):
 class SchedulerFilterTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.mkdtemp(prefix="key-accounts-")
-        self.pool = wb_accounts.AccountPool(self.directory, log=lambda _m: None)
+        self.pool = yk_accounts.AccountPool(self.directory, log=lambda _m: None)
         self.pool.accounts = [make_account("uid-a"), make_account("uid-b"),
                               make_account("uid-c")]
 

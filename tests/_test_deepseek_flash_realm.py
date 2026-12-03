@@ -7,21 +7,21 @@ import unittest
 
 _startup_dir = tempfile.TemporaryDirectory(prefix="flash-realm-")
 os.environ["ACCOUNTS_DIR"] = _startup_dir.name
-os.environ["WB_PROXY_USAGE_DIR"] = _startup_dir.name
+os.environ["YK_PROXY_USAGE_DIR"] = _startup_dir.name
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_proxy
+import yk_proxy
 
 
 class FlashRealmTest(unittest.TestCase):
     def test_domestic_keeps_catalog_credits(self):
-        item = wb_proxy.model_entry(
+        item = yk_proxy.model_entry(
             "deepseek-v4.1-flash", {"credits": "x0.11"}, "cn")
         self.assertEqual(item["credits"], "x0.11")
         self.assertNotIn("upstream_target", item)
 
     def test_international_keeps_catalog_credits(self):
-        item = wb_proxy.model_entry(
+        item = yk_proxy.model_entry(
             "deepseek-v4.1-flash", {"credits": "x0.11"}, "intl")
         self.assertEqual(item["credits"], "x0.11")
         self.assertNotIn("upstream_target", item)

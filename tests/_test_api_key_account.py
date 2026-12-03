@@ -20,7 +20,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_accounts
+import yk_accounts
 
 #: 合成样例，不是真实凭证。前缀与段数对齐 ck_<id>.<secret>。
 KEY = "ck_sampleid123.samplesecret456"
@@ -28,36 +28,36 @@ KEY = "ck_sampleid123.samplesecret456"
 
 def make_api_key_account(uid="apikey-sampleid123", **extra):
     data = {"uid": uid, "accessToken": KEY, "realm": "cn",
-            "source": wb_accounts.SOURCE_API_KEY}
+            "source": yk_accounts.SOURCE_API_KEY}
     data.update(extra)
-    return wb_accounts.Account(data)
+    return yk_accounts.Account(data)
 
 
 class RecognitionTests(unittest.TestCase):
     def test_ck_and_pt_are_api_keys(self):
-        self.assertTrue(wb_accounts.is_api_key_token("ck_a.b"))
-        self.assertTrue(wb_accounts.is_api_key_token("pt_a.b"))
+        self.assertTrue(yk_accounts.is_api_key_token("ck_a.b"))
+        self.assertTrue(yk_accounts.is_api_key_token("pt_a.b"))
 
     def test_jwt_and_junk_are_not(self):
         # 三段式 JWT（真实 OAuth token 的形态）不能被当成静态 Key。
         jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1MSJ9.signature"
         for token in (jwt, "", "sk_live", "ck", "CK_upper.case", None, 123):
-            self.assertFalse(wb_accounts.is_api_key_token(token), token)
+            self.assertFalse(yk_accounts.is_api_key_token(token), token)
 
     def test_uid_derived_from_key_id_segment(self):
-        self.assertEqual(wb_accounts.api_key_id(KEY), "sampleid123")
-        self.assertEqual(wb_accounts.api_key_id("pt_xyz.abc"), "xyz")
+        self.assertEqual(yk_accounts.api_key_id(KEY), "sampleid123")
+        self.assertEqual(yk_accounts.api_key_id("pt_xyz.abc"), "xyz")
         # 点之前的部分会拼进文件名，所以非法字符必须被剔掉。`ck_a/../b.c`
         # 在第一个点处截断，只剩 `a/`，斜杠被剔掉 → `a`；路径穿越的片段
         # 压根到不了文件名。
-        self.assertEqual(wb_accounts.api_key_id("ck_a/../b.c"), "a")
-        self.assertEqual(wb_accounts.api_key_id("nope"), "nope")
+        self.assertEqual(yk_accounts.api_key_id("ck_a/../b.c"), "a")
+        self.assertEqual(yk_accounts.api_key_id("nope"), "nope")
 
 
 class CredentialShapeTests(unittest.TestCase):
     def test_realm_forced_to_cn(self):
         # 落盘写着 intl 也不能照单全收：国际版出口不认这套签发。
-        account = wb_accounts.Account({"uid": "k1", "accessToken": KEY,
+        account = yk_accounts.Account({"uid": "k1", "accessToken": KEY,
                                        "realm": "intl"})
         self.assertEqual(account.realm, "cn")
 
@@ -72,12 +72,12 @@ class CredentialShapeTests(unittest.TestCase):
         self.assertTrue(account.ready())
 
     def test_source_defaults_to_api_key(self):
-        account = wb_accounts.Account({"uid": "k2", "accessToken": KEY})
-        self.assertEqual(account.source, wb_accounts.SOURCE_API_KEY)
+        account = yk_accounts.Account({"uid": "k2", "accessToken": KEY})
+        self.assertEqual(account.source, yk_accounts.SOURCE_API_KEY)
 
     def test_oauth_account_is_unaffected(self):
         jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1MSIsImV4cCI6OTk5OTk5OTk5OX0.sig"
-        account = wb_accounts.Account({"uid": "o1", "accessToken": jwt})
+        account = yk_accounts.Account({"uid": "o1", "accessToken": jwt})
         self.assertFalse(account.is_api_key)
         self.assertEqual(account.source, "oauth")
         self.assertGreater(account.expires_at, 0)
@@ -120,7 +120,7 @@ class OutboundHeaderTests(unittest.TestCase):
 
     def test_oauth_account_does_not_send_x_api_key(self):
         jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1MSJ9.sig"
-        account = wb_accounts.Account({"uid": "o2", "accessToken": jwt})
+        account = yk_accounts.Account({"uid": "o2", "accessToken": jwt})
         headers = account.headers(purpose="chat")
         self.assertNotIn("X-API-Key", headers)
 
@@ -143,20 +143,20 @@ class MaskTests(unittest.TestCase):
 
     def test_oauth_account_exposes_no_mask(self):
         jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1MSJ9.sig"
-        account = wb_accounts.Account({"uid": "o3", "accessToken": jwt})
+        account = yk_accounts.Account({"uid": "o3", "accessToken": jwt})
         self.assertEqual(account.credential_mask(), "")
 
 
 class ImportTests(unittest.TestCase):
     def test_import_accepts_a_bare_api_key_without_uid(self):
-        kwargs = wb_accounts.normalise_import_row({"accessToken": KEY})
+        kwargs = yk_accounts.normalise_import_row({"accessToken": KEY})
         self.assertEqual(kwargs["uid"], "apikey-sampleid123")
         self.assertEqual(kwargs["realm"], "cn")
         self.assertEqual(kwargs["expiresAt"], 0)
-        self.assertEqual(kwargs["source"], wb_accounts.SOURCE_API_KEY)
+        self.assertEqual(kwargs["source"], yk_accounts.SOURCE_API_KEY)
 
     def test_import_ignores_a_conflicting_realm(self):
-        kwargs = wb_accounts.normalise_import_row(
+        kwargs = yk_accounts.normalise_import_row(
             {"accessToken": KEY, "realm": "intl"})
         self.assertEqual(kwargs["realm"], "cn")
 
@@ -164,18 +164,18 @@ class ImportTests(unittest.TestCase):
         # 非静态 Key 且不是三段式的串，仍然拒绝：那是「这串东西确实是 OAuth
         # token」唯一可靠的本地判据。
         with self.assertRaises(ValueError):
-            wb_accounts.normalise_import_row({"accessToken": "not-a-jwt"})
+            yk_accounts.normalise_import_row({"accessToken": "not-a-jwt"})
 
     def test_import_keeps_an_explicit_uid(self):
-        kwargs = wb_accounts.normalise_import_row(
+        kwargs = yk_accounts.normalise_import_row(
             {"accessToken": KEY, "uid": "custom-id"})
         self.assertEqual(kwargs["uid"], "custom-id")
 
     def test_export_round_trip_keeps_the_type(self):
         account = make_api_key_account()
-        exported = wb_accounts.account_to_export(account)
+        exported = yk_accounts.account_to_export(account)
         self.assertTrue(exported["apiKey"])
-        kwargs = wb_accounts.normalise_import_row(exported)
+        kwargs = yk_accounts.normalise_import_row(exported)
         self.assertEqual(kwargs["uid"], account.uid)
         self.assertEqual(kwargs["realm"], "cn")
 

@@ -1,4 +1,4 @@
-"""Pin Codex remote-compaction v2 handling in the WorkBuddy gateway.
+"""Pin Codex remote-compaction v2 handling in the Yike gateway.
 
 The gateway translates Responses to Chat Completions, but Codex's native
 compaction turn (`input` ends with {"type":"compaction_trigger"}) needs exactly
@@ -18,7 +18,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import wb_proxy as proxy
+import yk_proxy as proxy
 
 
 def _chat_stream(text):

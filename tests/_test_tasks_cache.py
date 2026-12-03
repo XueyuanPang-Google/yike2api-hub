@@ -21,8 +21,8 @@ from _isolated_dirs import isolated_data_dirs  # noqa: E402  (its own data root)
 # and left directories in the repo after a run.
 _TMP = isolated_data_dirs("wb-tasks-cache-")
 
-import wb_proxy as P        # noqa: E402
-import wb_tasks as T        # noqa: E402
+import yk_proxy as P        # noqa: E402
+import yk_tasks as T        # noqa: E402
 
 
 class StubAccount(object):
@@ -33,7 +33,7 @@ class StubAccount(object):
         self.enabled = True
         self.checkins = 0
 
-    # 与 wb_accounts.Account.checkin 同形：调用方会带 trigger（手动/定时），
+    # 与 yk_accounts.Account.checkin 同形：调用方会带 trigger（手动/定时），
     # 桩只关心调用发生了没有。
     def checkin(self, trigger="unknown"):
         self.checkins += 1

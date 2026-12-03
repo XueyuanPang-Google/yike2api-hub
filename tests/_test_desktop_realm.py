@@ -2,8 +2,8 @@
 
     python tests/_test_desktop_realm.py
 
-背景：国内版出口换过几轮（copilot.tencent.com → codebuddy.cn → workbuddy.cn），
-旧识别只认前两个，于是 workbuddy.cn 的国内账号被判成国际版——手动导入 JSON 时
+背景：国内版出口换过几轮（copilot.tencent.com → codebuddy.cn → yike.cn），
+旧识别只认前两个，于是 yike.cn 的国内账号被判成国际版——手动导入 JSON 时
 「明明是国内的却进了国际版」就是这么来的。这里把判定规则钉住。
 """
 import base64
@@ -15,12 +15,12 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-import wb_accounts as A  # noqa: E402
+import yk_accounts as A  # noqa: E402
 
-CN_ISS = "https://www.workbuddy.cn/auth/realms/copilot"
+CN_ISS = "https://www.yike.cn/auth/realms/copilot"
 CN_ISS_LEGACY = "https://www.codebuddy.cn/auth/realms/copilot"
 CN_ISS_TENCENT = "https://copilot.tencent.com/auth/realms/copilot"
-INTL_ISS = "https://www.workbuddy.ai/auth/realms/copilot"
+INTL_ISS = "https://www.yike.ai/auth/realms/copilot"
 
 
 def jwt(iss, sub="u-1"):
@@ -41,14 +41,14 @@ OPAQUE_TOKEN = jwt("https://example.invalid/realms/x")   # 看不出区域
 class RealmEvidenceTests(unittest.TestCase):
     def test_cn_markers(self):
         for token, domain in ((CN_TOKEN, ""), (CN_TOKEN_LEGACY, ""), (CN_TOKEN_TENCENT, ""),
-                              (OPAQUE_TOKEN, "www.workbuddy.cn"),
+                              (OPAQUE_TOKEN, "www.yike.cn"),
                               (OPAQUE_TOKEN, "copilot.tencent.com"),
                               (OPAQUE_TOKEN, "www.codebuddy.cn")):
             self.assertEqual(A.realm_evidence(token, domain), "cn",
                              "should read as CN: %s / %s" % (token[-8:], domain))
 
     def test_intl_markers(self):
-        for token, domain in ((INTL_TOKEN, ""), (OPAQUE_TOKEN, "www.workbuddy.ai")):
+        for token, domain in ((INTL_TOKEN, ""), (OPAQUE_TOKEN, "www.yike.ai")):
             self.assertEqual(A.realm_evidence(token, domain), "intl")
 
     def test_unknown_is_none_not_intl(self):
@@ -61,9 +61,9 @@ class RealmEvidenceTests(unittest.TestCase):
         self.assertEqual(A.detect_realm_from_token(OPAQUE_TOKEN), "intl")
         self.assertEqual(A.detect_realm_from_token(CN_TOKEN), "cn")
 
-    def test_workbuddy_cn_is_not_confused_with_intl(self):
-        self.assertEqual(A.realm_evidence(OPAQUE_TOKEN, "www.workbuddy.cn"), "cn")
-        self.assertEqual(A.realm_evidence(OPAQUE_TOKEN, "www.workbuddy.ai"), "intl")
+    def test_yike_cn_is_not_confused_with_intl(self):
+        self.assertEqual(A.realm_evidence(OPAQUE_TOKEN, "www.yike.cn"), "cn")
+        self.assertEqual(A.realm_evidence(OPAQUE_TOKEN, "www.yike.ai"), "intl")
 
 
 class DesktopRealmTests(unittest.TestCase):
@@ -71,8 +71,8 @@ class DesktopRealmTests(unittest.TestCase):
 
     def test_token_wins_over_filename(self):
         # 国内账号登录在国际版那套客户端里（切区登录），文件名叫 -ai.info
-        self.assertEqual(A.desktop_effective_realm("intl", CN_TOKEN, "www.workbuddy.cn"), "cn")
-        self.assertEqual(A.desktop_effective_realm("cn", INTL_TOKEN, "www.workbuddy.ai"), "intl")
+        self.assertEqual(A.desktop_effective_realm("intl", CN_TOKEN, "www.yike.cn"), "cn")
+        self.assertEqual(A.desktop_effective_realm("cn", INTL_TOKEN, "www.yike.ai"), "intl")
 
     def test_filename_used_when_token_has_no_evidence(self):
         self.assertEqual(A.desktop_effective_realm("cn", OPAQUE_TOKEN), "cn")
@@ -90,17 +90,17 @@ class ImportRowRealmTests(unittest.TestCase):
         row.update(extra)
         return A.normalise_import_row(row)
 
-    def test_cn_account_with_workbuddy_cn_domain(self):
-        """报的那个 bug：域名是 workbuddy.cn 的国内账号不能再被判成国际版。"""
-        self.assertEqual(self.row(OPAQUE_TOKEN, domain="www.workbuddy.cn")["realm"], "cn")
+    def test_cn_account_with_yike_cn_domain(self):
+        """报的那个 bug：域名是 yike.cn 的国内账号不能再被判成国际版。"""
+        self.assertEqual(self.row(OPAQUE_TOKEN, domain="www.yike.cn")["realm"], "cn")
 
     def test_stale_realm_field_does_not_win(self):
         """行里带着过期的 realm（当初就存错了）时，按 token 纠正回来。"""
-        out = self.row(CN_TOKEN, realm="intl", domain="www.workbuddy.cn")
+        out = self.row(CN_TOKEN, realm="intl", domain="www.yike.cn")
         self.assertEqual(out["realm"], "cn")
 
     def test_intl_account_stays_intl(self):
-        out = self.row(INTL_TOKEN, domain="www.workbuddy.ai")
+        out = self.row(INTL_TOKEN, domain="www.yike.ai")
         self.assertEqual(out["realm"], "intl")
 
     def test_row_without_domain_uses_issuer(self):
@@ -118,7 +118,7 @@ class ImportRowRealmTests(unittest.TestCase):
 
     def test_domain_follows_realm(self):
         """区域定了，X-Domain 就不能还指着另一边。"""
-        self.assertEqual(self.row(CN_TOKEN, domain="www.workbuddy.ai")["domain"],
+        self.assertEqual(self.row(CN_TOKEN, domain="www.yike.ai")["domain"],
                          A.get_realm_config("cn")["domain"])
         self.assertEqual(self.row(INTL_TOKEN, domain="www.codebuddy.cn")["domain"],
                          A.get_realm_config("intl")["domain"])
@@ -126,8 +126,8 @@ class ImportRowRealmTests(unittest.TestCase):
     def test_matching_domain_is_kept(self):
         self.assertEqual(self.row(CN_TOKEN, domain="www.codebuddy.cn")["domain"],
                          "www.codebuddy.cn")
-        self.assertEqual(self.row(INTL_TOKEN, domain="www.workbuddy.ai")["domain"],
-                         "www.workbuddy.ai")
+        self.assertEqual(self.row(INTL_TOKEN, domain="www.yike.ai")["domain"],
+                         "www.yike.ai")
 
     def test_exported_account_survives_round_trip(self):
         """导出再导入，区域不能漂移。"""
