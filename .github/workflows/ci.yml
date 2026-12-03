@@ -1,0 +1,103 @@
+name: ci
+
+# Everything runs on GitHub's runners — nothing is built or tested on the
+# developer machine. Three legs, each proving a different failure mode:
+#   test    — the suite on both supported OSes and Node versions
+#   syntax  — a fast fail before spending runner minutes on the suite
+#   docker  — the image builds and a container answers /health
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  syntax:
+    name: 语法检查
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: |
+          set -euo pipefail
+          for file in src/*.js tests/*.js; do
+            node --check "$file"
+          done
+          node -e "import('./src/guard.js').then(m=>{if(!m.DEFAULTS||m.DEFAULTS.enforce!==false){process.exit(1)}})"
+
+  test:
+    name: ${{ matrix.os }} / node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            node: "20"
+          - os: ubuntu-latest
+            node: "22"
+          - os: windows-latest
+            node: "22"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Run the suite
+        run: npm test
+      - name: Keep the checkout clean
+        # A suite that writes into the repository must fail here instead of
+        # being noticed later by whoever finds the stray file.
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --porcelain
+            echo "::error::the suite left the checkout dirty"
+            exit 1
+          fi
+
+  docker:
+    name: docker build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: yike2api-hub:ci
+      - name: 容器内冒烟：进程起来并回答 /health
+        run: |
+          set -euo pipefail
+          docker run -d --name yike-ci -p 18787:8787 yike2api-hub:ci
+          for i in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:18787/health > /tmp/health.json; then break; fi
+            sleep 2
+          done
+          cat /tmp/health.json
+          node -e "
+            const h = require('/tmp/health.json');
+            if (h.status !== 'ok') throw new Error('bad health: ' + JSON.stringify(h));
+            if (!h.guard) throw new Error('guard block missing');
+            if (h.guard.enforce !== false) throw new Error('guard must default to off');
+            console.log('container ok; guard.enforce =', h.guard.enforce);
+          "
+          docker rm -f yike-ci
+      - name: 失败留容器日志
+        if: failure()
+        run: docker logs yike-ci || true

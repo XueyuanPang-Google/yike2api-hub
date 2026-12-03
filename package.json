@@ -1,0 +1,24 @@
+{
+  "name": "yike2api-hub",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "希沃一刻 (Seewo Yike) 多账号网关：OpenAI 兼容 API + 出站防护（限速 / IP 账号数 / 拉黑风险）",
+  "main": "src/cli.js",
+  "bin": {
+    "yike2api-hub": "src/cli.js"
+  },
+  "scripts": {
+    "start": "node src/cli.js serve",
+    "login": "node src/cli.js login",
+    "status": "node src/cli.js status",
+    "models": "node src/cli.js models",
+    "test": "node --test tests/"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
