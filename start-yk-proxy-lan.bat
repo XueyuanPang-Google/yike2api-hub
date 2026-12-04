@@ -90,7 +90,7 @@ exit /b 0
 echo.
 echo  Nothing was started from this window - read the lines above.
 echo  To restart the copy that is already running, use
-echo  restart-wb-proxy.bat (it stops the old ones first).
+echo  restart-yk-proxy.bat (it stops the old ones first).
 echo.
 pause
 exit /b 0

@@ -303,7 +303,7 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(client.polls, [])
         store.stop()
 
-    def test_resolver_is_required_and_never_imports_wb_proxy(self):
+    def test_resolver_is_required_and_never_imports_yk_proxy(self):
         """没有注入 resolver 时返回 None，绝不 `import yk_proxy`。
 
         踩过的坑：yk_proxy 以脚本方式运行时模块名是 `__main__`，`import yk_proxy`

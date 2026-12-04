@@ -5,7 +5,7 @@
 独立的日志查看器：连接到本地 yk_proxy 服务，轮询 /logs 增量并打印到
 *本进程自己的* 控制台窗口。关闭本窗口只会关掉这个查看器，服务进程照常运行。
 
-由启动脚本（start-wb-proxy.bat）或面板「显示控制台」按钮拉起。仅依赖标准库。
+由启动脚本（start-yk-proxy.bat）或面板「显示控制台」按钮拉起。仅依赖标准库。
 
 用法:
     python console_tail.py --port 8788 [--host 127.0.0.1] [--token <panel-token>]

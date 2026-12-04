@@ -1,13 +1,13 @@
 #!/bin/bash
 # ===========================================================
-#  Double-clickable macOS wrapper for start-wb-proxy-lan.sh
+#  Double-clickable macOS wrapper for start-yk-proxy-lan.sh
 #
 #  Starts the proxy in LAN mode (reachable from phones and
 #  other computers on the same network).
 #
 #  Right-click > Open the first time if Gatekeeper asks.
 #  If double-clicking does nothing:
-#      chmod +x start-wb-proxy-lan.command start-wb-proxy-lan.sh
+#      chmod +x start-yk-proxy-lan.command start-yk-proxy-lan.sh
 # ===========================================================
 
 set -u
@@ -23,9 +23,9 @@ while [ -L "$SOURCE" ]; do
 done
 HERE="$(cd -P "$(dirname "$SOURCE")" && pwd)"
 
-if [ ! -f "$HERE/start-wb-proxy-lan.sh" ]; then
-  echo "[ERROR] start-wb-proxy-lan.sh not found next to this file."
-  echo "        expected: $HERE/start-wb-proxy-lan.sh"
+if [ ! -f "$HERE/start-yk-proxy-lan.sh" ]; then
+  echo "[ERROR] start-yk-proxy-lan.sh not found next to this file."
+  echo "        expected: $HERE/start-yk-proxy-lan.sh"
   if [ -t 0 ]; then
     echo
     read -n 1 -s -r -p "Press any key to close..."
@@ -33,7 +33,7 @@ if [ ! -f "$HERE/start-wb-proxy-lan.sh" ]; then
   exit 1
 fi
 
-bash "$HERE/start-wb-proxy-lan.sh" "$@"
+bash "$HERE/start-yk-proxy-lan.sh" "$@"
 STATUS=$?
 
 if [ -t 0 ]; then

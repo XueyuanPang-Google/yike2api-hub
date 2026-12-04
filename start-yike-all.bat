@@ -238,7 +238,7 @@ exit /b 1
 :probe_failed
 echo [ERROR] Port %PORT% is already in use, but it is not a healthy
 echo         Yike proxy (foreign service or a wedged instance).
-echo         Run restart-wb-proxy.bat to stop the old instance, or
+echo         Run restart-yk-proxy.bat to stop the old instance, or
 echo         choose another port: start-yike-all.bat 8789
 pause
 exit /b 1

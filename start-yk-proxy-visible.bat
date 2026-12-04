@@ -2,7 +2,7 @@
 rem ===========================================================
 rem  Yike international proxy - visible-window launcher
 rem
-rem  Same service as start-wb-proxy.bat, but it runs in THIS
+rem  Same service as start-yk-proxy.bat, but it runs in THIS
 rem  console window; closing the window stops the server.
 rem
 rem  The default launcher stays silent (pythonw + log viewer).
@@ -11,4 +11,4 @@ rem  behaviour.
 rem ===========================================================
 setlocal
 set "YK_LAUNCH_MODE=console"
-call "%~dp0start-wb-proxy.bat" %*
+call "%~dp0start-yk-proxy.bat" %*

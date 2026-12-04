@@ -6,7 +6,7 @@
 跑"的判断打印永远进空设备：用户双击启动脚本只见窗口一闪，读成"启动失败"。启动脚本
 改为先在本 cmd 窗口里用同一个判据问一次，所以三个退出码是被 .bat 依赖的公开契约：
 
-    0 = 已经有一个 wb-proxy 在这个端口上（或端口被别的服务占着，原因由 -only 打印）
+    0 = 已经有一个 yk-proxy 在这个端口上（或端口被别的服务占着，原因由 -only 打印）
     3 = 端口是空的，可以拉起服务
     1 = 端口属于别的服务（不是我们的 /health），或端口能连上但一个字都不答
         （卡死的实例；此前这种超时被读成"端口空闲"，于是又叠了一层实例）
@@ -127,7 +127,7 @@ try:
     check("备用端口 %d 上的网关已就绪" % port, ready)
     if ready:
         code, out = probe(port)
-        check("已有 wb-proxy 时 --probe-only 退 0", code == 0, "rc=%s" % code)
+        check("已有 yk-proxy 时 --probe-only 退 0", code == 0, "rc=%s" % code)
         check("并打印可给用户看的看板地址", ("http://127.0.0.1:%d/" % port) in out,
               repr(out[:160]))
     life.stop_managed(proc)

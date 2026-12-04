@@ -39,10 +39,10 @@ def check(label, cond, extra=""):
 
 
 def provider_block(text):
-    """settings.yaml 里 wb-proxy 那段的内联 JSON，解析成 dict。"""
+    """settings.yaml 里 yk-proxy 那段的内联 JSON，解析成 dict。"""
     for line in text.split("\n"):
         stripped = line.strip()
-        if stripped.startswith("wb-proxy: "):
+        if stripped.startswith("yk-proxy: "):
             return json.loads(stripped.split(":", 1)[1].strip())
     return {}
 
@@ -132,17 +132,17 @@ A.integrate(acct2, "dsh", "http://gw:1", "k", model="m-thinky",
 with open(os.path.join(home2, ".dsh", "settings.yaml"), encoding="utf-8") as fh:
     line2 = default_model_line(fh.read())
 check("路由换成网关的 provider / model",
-      '"provider": "wb-proxy"' in line2 and '"model": "m-thinky"' in line2,
+      '"provider": "yk-proxy"' in line2 and '"model": "m-thinky"' in line2,
       line2)
 check("用户设的 reasoningEffort 被保留", '"reasoningEffort": "max"' in line2,
       line2)
 check("块状写法退回裸路由（不猜）",
       A.dsh_default_model("agent-default-model:\n  provider: x\n",
-                          "wb-proxy", "m")
-      == {"provider": "wb-proxy", "model": "m"})
+                          "yk-proxy", "m")
+      == {"provider": "yk-proxy", "model": "m"})
 check("空内联映射同样退回裸路由",
-      A.dsh_default_model("agent-default-model: {}", "wb-proxy", "m")
-      == {"provider": "wb-proxy", "model": "m"})
+      A.dsh_default_model("agent-default-model: {}", "yk-proxy", "m")
+      == {"provider": "yk-proxy", "model": "m"})
 
 # ---------------------------------------------------------------------------
 print()

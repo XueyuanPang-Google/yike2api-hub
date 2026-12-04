@@ -1,6 +1,6 @@
 #!/bin/bash
 # ===========================================================
-#  Double-clickable macOS wrapper for restart-wb-proxy.sh
+#  Double-clickable macOS wrapper for restart-yk-proxy.sh
 #
 #  Stops every yk_proxy.py instance on this machine, then
 #  starts the proxy in LAN mode (reachable from phones and
@@ -8,10 +8,10 @@
 #
 #  Right-click > Open the first time if Gatekeeper asks.
 #  If double-clicking does nothing:
-#      chmod +x restart-wb-proxy.command restart-wb-proxy.sh
+#      chmod +x restart-yk-proxy.command restart-yk-proxy.sh
 # ===========================================================
 
 set -u
 
 cd "$(dirname "$0")" || exit 1
-exec ./restart-wb-proxy.sh "$@"
+exec ./restart-yk-proxy.sh "$@"

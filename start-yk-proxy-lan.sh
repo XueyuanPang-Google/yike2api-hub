@@ -9,13 +9,13 @@
 #  to accounts/settings.json when you do not pass one).
 #
 #  Usage:
-#     ./start-wb-proxy-lan.sh                 # random/persisted key
-#     ./start-wb-proxy-lan.sh 8788            # custom port
-#     ./start-wb-proxy-lan.sh 8788 MyApiKey   # custom port + key
+#     ./start-yk-proxy-lan.sh                 # random/persisted key
+#     ./start-yk-proxy-lan.sh 8788            # custom port
+#     ./start-yk-proxy-lan.sh 8788 MyApiKey   # custom port + key
 #
-#  On macOS you can also double-click start-wb-proxy-lan.command.
+#  On macOS you can also double-click start-yk-proxy-lan.command.
 #
-#  This is the POSIX counterpart of start-wb-proxy-lan.bat. The
+#  This is the POSIX counterpart of start-yk-proxy-lan.bat. The
 #  .bat launchers are left in place for Windows users.
 # ===========================================================
 
@@ -39,7 +39,7 @@ SCRIPT="$HERE/yk_proxy.py"
 case "$PORT" in
   ''|*[!0-9]*)
     echo "[ERROR] invalid port: $PORT"
-    echo "        usage: ./start-wb-proxy-lan.sh [port] [api-key]"
+    echo "        usage: ./start-yk-proxy-lan.sh [port] [api-key]"
     exit 1
     ;;
 esac

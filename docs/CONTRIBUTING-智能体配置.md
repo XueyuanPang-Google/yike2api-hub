@@ -18,7 +18,7 @@
 ## 2. 模块架构与文件布局
 
 ```
-wb-proxy/
+yk-proxy/
 ├── yk_agents.py               # 核心模块：文本编辑器、注册表、备份还原、公共 API、CLI 入口
 ├── yk_proxy.py                # 路由层：/agents, /agents/cli, /agents/apply, /agents/restore
 ├── dashboard.html             # 交互层：智能体配置看板、状态渲染与异步请求
@@ -76,7 +76,7 @@ ctx = {
 
 - **输入模态**：只认模型条目的 `input: [text, image]`（`inputModalities`），不认 `supportsVision`，也不读 `/v1/models` 的 `capabilities`。所以只有网关宣告 `capabilities.vision` 的模型才写 `image`。
 - **思考档位**：只认模型条目的 `reasoningEfforts`（键=档位、值=发给网关的拼写），不读 `/v1/models` 的 `reasoning_efforts`。
-- **限流重试**：provider 条目的 `retryPolicy` 决定 DSH 在失败请求上等多久（见 `yk_agents.DSH_RETRY_POLICY`）。DSH 默认 normal / 5 次 / 退避 500ms→10s，合计不到 16 秒；Yike 的 429 冷却约一分钟，默认值会在冷却结束前用光重试，回合以 `RATE_LIMIT` 失败（用户看到的是「对话到一半链接中断」）。一键配置给 `wb-proxy` 写到 8 次 / 2s 起 / 封顶 30s（合计约 2 分半），字段与取值按 `@deepseek-ai/dsh-llm` 的 `RetryPolicySchema`；`retryableCodes` 不写，沿用 DSH 默认（含 `RATE_LIMIT`，429 落在其中）。只影响 `wb-proxy`，其它 provider 不受影响。
+- **限流重试**：provider 条目的 `retryPolicy` 决定 DSH 在失败请求上等多久（见 `yk_agents.DSH_RETRY_POLICY`）。DSH 默认 normal / 5 次 / 退避 500ms→10s，合计不到 16 秒；Yike 的 429 冷却约一分钟，默认值会在冷却结束前用光重试，回合以 `RATE_LIMIT` 失败（用户看到的是「对话到一半链接中断」）。一键配置给 `yk-proxy` 写到 8 次 / 2s 起 / 封顶 30s（合计约 2 分半），字段与取值按 `@deepseek-ai/dsh-llm` 的 `RetryPolicySchema`；`retryableCodes` 不写，沿用 DSH 默认（含 `RATE_LIMIT`，429 落在其中）。只影响 `yk-proxy`，其它 provider 不受影响。
 
 同一份 provider 字典会分别写进各 profile 的 `cordis.patch.yml`（或 legacy `settings.yaml`），因此 `_apply_dsh()` 为每个 profile 做深拷贝（`json.loads(json.dumps(...))`），避免共享可变子表。
 
@@ -150,7 +150,7 @@ python tests/run_all.py
 ### 5.1 YAML 编辑器
 - `yaml_upsert_inline(text, key_path, value)`:
   - 递归缩进块扫描：识别标准 2 空格/4 空格缩进层次；
-  - 点号路径解析：如 `llm-pi-ai.providers.wb-proxy`，逐级查找父 block；
+  - 点号路径解析：如 `llm-pi-ai.providers.yk-proxy`，逐级查找父 block；
   - Inline Flow 自动展开：若父节点原先为单行内联 flow 语法（如 `providers: {}`），会自动安全展开为多行 block；
   - 叶子节点内联写入：叶子节点作为紧凑 JSON 对象写入对应缩进下方，避免多层嵌套重构失真；
   - 注释保护：跳过以 `#` 开头的行，不修改原有注释与行尾内容。
@@ -162,7 +162,7 @@ python tests/run_all.py
 ### 5.2 TOML 编辑器
 - `toml_upsert_top_key(text, key, value)`:
   - TOML 规范要求：未归属于任何 `[table]` 的顶层键必须出现在整个文件的第一个 `[table]` 声明之前；
-  - 该函数扫描首个 table 出现的位置，将顶层键（如 Codex 的 `model_provider = "wb-proxy"`）插入在该区域内部或就地替换已有键，严禁错位插入到后续 table 中。
+  - 该函数扫描首个 table 出现的位置，将顶层键（如 Codex 的 `model_provider = "yk-proxy"`）插入在该区域内部或就地替换已有键，严禁错位插入到后续 table 中。
 - `toml_upsert_table(text, table, mapping)`:
   - 定位匹配的 `[table_name]` 起止范围；
   - 在 table 范围内逐一匹配键并替换；未出现的键追加在 table 末尾；

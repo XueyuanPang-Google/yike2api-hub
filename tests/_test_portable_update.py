@@ -21,7 +21,7 @@ import yk_update_portable as U
 
 
 def proxy_source(version):
-    return 'server_version = "wb-proxy/%s"\n' % version
+    return 'server_version = "yk-proxy/%s"\n' % version
 
 
 def read(path):
@@ -33,7 +33,7 @@ def make_zip(path, version, files, profiles=None):
     manifest = {
         "schema": 1,
         "version": version,
-        "root": "wb-proxy",
+        "root": "yk-proxy",
         "files": list(files),
         "protected": ["accounts/", "usage/"],
     }
@@ -43,7 +43,7 @@ def make_zip(path, version, files, profiles=None):
         zf.writestr("release-manifest.json",
                     json.dumps(manifest, ensure_ascii=False))
         for rel, data in files.items():
-            zf.writestr("wb-proxy/" + rel, data)
+            zf.writestr("yk-proxy/" + rel, data)
     return path
 
 
@@ -75,11 +75,11 @@ class ExtractTests(unittest.TestCase):
             path = os.path.join(d, "a.zip")
             with zipfile.ZipFile(path, "w") as zf:
                 zf.writestr("release-manifest.json", "{}")
-                zf.writestr("wb-proxy/a.txt", "ok")
+                zf.writestr("yk-proxy/a.txt", "ok")
                 zf.writestr("other/b.txt", "drop")
             out = os.path.join(d, "out")
-            U.safe_extract(path, out, "wb-proxy")
-            self.assertTrue(os.path.isfile(os.path.join(out, "wb-proxy", "a.txt")))
+            U.safe_extract(path, out, "yk-proxy")
+            self.assertTrue(os.path.isfile(os.path.join(out, "yk-proxy", "a.txt")))
             self.assertFalse(os.path.exists(os.path.join(out, "other")))
 
     def test_safe_extract_rejects_traversal(self):
@@ -88,7 +88,7 @@ class ExtractTests(unittest.TestCase):
             with zipfile.ZipFile(path, "w") as zf:
                 zf.writestr("../evil.txt", "x")
             with self.assertRaises(U.UpdateError):
-                U.safe_extract(path, os.path.join(d, "out"), "wb-proxy")
+                U.safe_extract(path, os.path.join(d, "out"), "yk-proxy")
 
     def test_safe_extract_preserves_unix_modes(self):
         # 启动脚本在包里是 755，解包后必须保持可执行：否则一键更新在
@@ -100,29 +100,29 @@ class ExtractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "modes.zip")
             with zipfile.ZipFile(path, "w") as zf:
-                info = zipfile.ZipInfo("wb-proxy/start-wb-proxy.sh")
+                info = zipfile.ZipInfo("yk-proxy/start-yk-proxy.sh")
                 info.external_attr = 0o755 << 16
                 zf.writestr(info, "#!/bin/sh\n")
-                info = zipfile.ZipInfo("wb-proxy/yk_proxy.py")
+                info = zipfile.ZipInfo("yk-proxy/yk_proxy.py")
                 info.external_attr = 0o644 << 16
                 zf.writestr(info, "x = 1\n")
-                info = zipfile.ZipInfo("wb-proxy/plain.txt")
+                info = zipfile.ZipInfo("yk-proxy/plain.txt")
                 info.external_attr = 0
                 zf.writestr(info, "plain\n")
             out = os.path.join(d, "out")
-            U.safe_extract(path, out, "wb-proxy")
+            U.safe_extract(path, out, "yk-proxy")
             if os.name == "nt":
                 # Windows stores no exec bit (chmod only maps the read-only
                 # bit); extraction succeeding without an error is the contract.
                 self.assertTrue(os.path.isfile(
-                    os.path.join(out, "wb-proxy", "start-wb-proxy.sh")))
+                    os.path.join(out, "yk-proxy", "start-yk-proxy.sh")))
                 return
             self.assertEqual(stat.S_IMODE(os.lstat(os.path.join(
-                out, "wb-proxy", "start-wb-proxy.sh")).st_mode), 0o755)
+                out, "yk-proxy", "start-yk-proxy.sh")).st_mode), 0o755)
             self.assertEqual(stat.S_IMODE(os.lstat(os.path.join(
-                out, "wb-proxy", "yk_proxy.py")).st_mode), 0o644)
+                out, "yk-proxy", "yk_proxy.py")).st_mode), 0o644)
             self.assertFalse(stat.S_IMODE(os.lstat(os.path.join(
-                out, "wb-proxy", "plain.txt")).st_mode) & 0o111)
+                out, "yk-proxy", "plain.txt")).st_mode) & 0o111)
 
 
 class StageTests(unittest.TestCase):
@@ -130,26 +130,26 @@ class StageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             stage = os.path.join(d, "stage")
             files = new_files("2.0.0")
-            manifest = {"version": "2.0.0", "root": "wb-proxy",
+            manifest = {"version": "2.0.0", "root": "yk-proxy",
                         "files": list(files)}
-            os.makedirs(os.path.join(stage, "wb-proxy"))
+            os.makedirs(os.path.join(stage, "yk-proxy"))
             for rel, data in files.items():
-                with open(os.path.join(stage, "wb-proxy", rel), "w",
+                with open(os.path.join(stage, "yk-proxy", rel), "w",
                           encoding="utf-8") as fh:
                     fh.write(data)
             with open(os.path.join(stage, "release-manifest.json"), "w",
                       encoding="utf-8") as fh:
                 json.dump(manifest, fh)
-            got = U.validate_stage(stage, "2.0.0", "wb-proxy")
+            got = U.validate_stage(stage, "2.0.0", "yk-proxy")
             self.assertEqual(got["version"], "2.0.0")
             with self.assertRaises(U.UpdateError):
-                U.validate_stage(stage, "3.0.0", "wb-proxy")
+                U.validate_stage(stage, "3.0.0", "yk-proxy")
 
 
 class ApplyTests(unittest.TestCase):
     def _layout(self, d):
         package = os.path.join(d, "package")
-        root = os.path.join(package, "wb-proxy")
+        root = os.path.join(package, "yk-proxy")
         os.makedirs(os.path.join(root, "accounts"))
         with open(os.path.join(root, "yk_proxy.py"), "w", encoding="utf-8") as fh:
             fh.write(proxy_source("1.0.0"))
@@ -159,7 +159,7 @@ class ApplyTests(unittest.TestCase):
             fh.write("keep")
         with open(os.path.join(package, "release-manifest.json"), "w",
                   encoding="utf-8") as fh:
-            json.dump({"version": "1.0.0", "root": "wb-proxy",
+            json.dump({"version": "1.0.0", "root": "yk-proxy",
                        "files": ["yk_proxy.py", "dashboard.html"]}, fh)
         return package, root
 
@@ -168,12 +168,12 @@ class ApplyTests(unittest.TestCase):
             package, root = self._layout(d)
             stage = os.path.join(d, "stage")
             files = new_files("2.0.0")
-            os.makedirs(os.path.join(stage, "wb-proxy"))
+            os.makedirs(os.path.join(stage, "yk-proxy"))
             for rel, data in files.items():
-                with open(os.path.join(stage, "wb-proxy", rel), "w",
+                with open(os.path.join(stage, "yk-proxy", rel), "w",
                           encoding="utf-8") as fh:
                     fh.write(data)
-            manifest = {"version": "2.0.0", "root": "wb-proxy",
+            manifest = {"version": "2.0.0", "root": "yk-proxy",
                         "files": list(files)}
             with open(os.path.join(stage, "release-manifest.json"), "w",
                       encoding="utf-8") as fh:
@@ -241,7 +241,7 @@ class ApplyTests(unittest.TestCase):
 class ProfileTests(unittest.TestCase):
     """#573：镜像 / rootfs 部署只拥有应用层。
 
-    便携包按整份清单更新；镜像部署没有 start-wb-proxy*、ops/ 和随包价格快照，
+    便携包按整份清单更新；镜像部署没有 start-yk-proxy*、ops/ 和随包价格快照，
     把它们写进去只会多出镜像本来没有的文件，其中 pricing/pricing.json 还会盖掉
     yk_pricing.py 的内联快照且两份永不同步。
     """
@@ -250,20 +250,20 @@ class ProfileTests(unittest.TestCase):
         "yk_proxy.py": proxy_source("2.0.0"),
         "yk_update_apply.py": "# helper 2.0.0\n",
         "dashboard.html": "<html>2.0.0</html>",
-        "start-wb-proxy.bat": "@echo off\r\n",
+        "start-yk-proxy.bat": "@echo off\r\n",
         "pricing/pricing.json": '{"generated_at": "2.0.0"}',
     }
     APP = ["yk_proxy.py", "yk_update_apply.py", "dashboard.html"]
 
     def _manifest(self):
-        return {"version": "2.0.0", "root": "wb-proxy",
+        return {"version": "2.0.0", "root": "yk-proxy",
                 "files": list(self.ALL), "profiles": {"app": self.APP}}
 
     def _stage(self, directory):
         stage = os.path.join(directory, "stage")
-        os.makedirs(os.path.join(stage, "wb-proxy", "pricing"))
+        os.makedirs(os.path.join(stage, "yk-proxy", "pricing"))
         for rel, data in self.ALL.items():
-            with open(os.path.join(stage, "wb-proxy", rel), "w",
+            with open(os.path.join(stage, "yk-proxy", rel), "w",
                       encoding="utf-8") as fh:
                 fh.write(data)
         manifest = self._manifest()
@@ -282,10 +282,10 @@ class ProfileTests(unittest.TestCase):
         with self.assertRaises(U.UpdateError):
             U.profile_files(self._manifest(), "image")
         with self.assertRaises(U.UpdateError):
-            U.profile_files({"version": "2.0.0", "root": "wb-proxy",
+            U.profile_files({"version": "2.0.0", "root": "yk-proxy",
                              "files": ["yk_proxy.py"]}, "app")
         with self.assertRaises(U.UpdateError):
-            U.profile_files({"version": "2.0.0", "root": "wb-proxy",
+            U.profile_files({"version": "2.0.0", "root": "yk-proxy",
                              "files": list(self.ALL),
                              "profiles": {"app": ["dashboard.html"]}}, "app")
 
@@ -298,7 +298,7 @@ class ProfileTests(unittest.TestCase):
                           U.profile_files(manifest, "app"))
             self.assertIn("2.0.0", read(os.path.join(root, "yk_proxy.py")))
             self.assertFalse(os.path.exists(
-                os.path.join(root, "start-wb-proxy.bat")))
+                os.path.join(root, "start-yk-proxy.bat")))
             self.assertFalse(os.path.exists(
                 os.path.join(root, "pricing", "pricing.json")))
 
@@ -314,7 +314,7 @@ class ProfileTests(unittest.TestCase):
                 fh.write(proxy_source("1.0.0"))
             with open(os.path.join(package, "release-manifest.json"), "w",
                       encoding="utf-8") as fh:
-                json.dump({"version": "1.0.0", "root": "wb-proxy",
+                json.dump({"version": "1.0.0", "root": "yk-proxy",
                            "files": list(self.ALL)}, fh)
             backup, saved, absent = U.backup_current(
                 root, package, self.APP, "2.0.0")
@@ -332,7 +332,7 @@ class ProfileTests(unittest.TestCase):
                 fh.write(proxy_source("1.0.0"))
             with open(os.path.join(package, "release-manifest.json"), "w",
                       encoding="utf-8") as fh:
-                json.dump({"version": "1.0.0", "root": "wb-proxy",
+                json.dump({"version": "1.0.0", "root": "yk-proxy",
                            "files": list(self.ALL)}, fh)
             zip_path = os.path.join(d, "new.zip")
             make_zip(zip_path, "2.0.0", self.ALL,
@@ -361,7 +361,7 @@ class ProfileTests(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertIn("2.0.0", read(os.path.join(root, "yk_proxy.py")))
             self.assertFalse(os.path.exists(
-                os.path.join(root, "start-wb-proxy.bat")))
+                os.path.join(root, "start-yk-proxy.bat")))
             self.assertFalse(os.path.exists(
                 os.path.join(root, "pricing", "pricing.json")))
 
@@ -389,7 +389,7 @@ class RequestTests(unittest.TestCase):
 
     def test_request_spawns_helper_with_port_and_mode(self):
         with tempfile.TemporaryDirectory() as d:
-            root = os.path.join(d, "wb-proxy")
+            root = os.path.join(d, "yk-proxy")
             os.makedirs(root)
             open(os.path.join(root, "yk_update_apply.py"), "w").close()
             status_file = os.path.join(root, "updates", "status.json")
@@ -465,10 +465,10 @@ class ExternalBridgeTests(unittest.TestCase):
                 self.assertEqual(R.status()["installation"]["state"], "queued")
 
     def test_portable_request_carries_no_profile(self):
-        # 便携包照旧按整份清单更新；多带一个档位会让它少写 start-wb-proxy*。
+        # 便携包照旧按整份清单更新；多带一个档位会让它少写 start-yk-proxy*。
         import yk_update_request as R
         with mock.patch.object(R.yk_update_portable, "app_root",
-                               return_value="/pkg/wb-proxy"), \
+                               return_value="/pkg/yk-proxy"), \
                 mock.patch.object(R.yk_update_portable, "package_root",
                                   return_value="/pkg"):
             self.assertNotIn("profile", R._request_fields("2.0.0", 8788))

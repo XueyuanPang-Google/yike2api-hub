@@ -37,7 +37,7 @@ def _package(path, files=None, protected=None, extra=()):
         "name": "yike2api-hub",
         "version": "1.7.13",
         "tag": "v1.7.13",
-        "root": "wb-proxy",
+        "root": "yk-proxy",
         "files": files,
         "runtime": {"prefix": "python/", "python": "3.12", "files": 0},
         "protected": ["accounts/", "usage/"] if protected is None else protected,
@@ -45,7 +45,7 @@ def _package(path, files=None, protected=None, extra=()):
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("release-manifest.json", json.dumps(manifest))
         for name in files:
-            archive.writestr("wb-proxy/" + name, "pass\n")
+            archive.writestr("yk-proxy/" + name, "pass\n")
         for name, value in extra:
             archive.writestr(name, value)
 
@@ -98,7 +98,7 @@ class PackageManifestTests(unittest.TestCase):
             archive_path = os.path.join(directory, "release.zip")
             stage = os.path.join(directory, "stage")
             os.mkdir(stage)
-            _package(archive_path, extra=(("wb-proxy/python/python.exe", b"ignored"),))
+            _package(archive_path, extra=(("yk-proxy/python/python.exe", b"ignored"),))
             extracted = yk_systemd_updater._extract_package(
                 archive_path, "1.7.13", "v1.7.13", stage)
             self.assertEqual(set(extracted), set(REQUIRED_PACKAGE_FILES))
@@ -129,7 +129,7 @@ class PackageManifestTests(unittest.TestCase):
             archive_path = os.path.join(directory, "release.zip")
             stage = os.path.join(directory, "stage")
             os.mkdir(stage)
-            _package(archive_path, extra=(("wb-proxy/unlisted.py", b"pass\n"),))
+            _package(archive_path, extra=(("yk-proxy/unlisted.py", b"pass\n"),))
             with self.assertRaises(yk_systemd_updater.UpdateError):
                 yk_systemd_updater._extract_package(
                     archive_path, "1.7.13", "v1.7.13", stage)

@@ -189,7 +189,7 @@ fi
 [ -f "$APP_SRC/yk_proxy.py" ] || {
 	echo "错误: $APP_SRC 里没有 yk_proxy.py（--app-src 应指向含 yk_*.py 的仓库根）" >&2; exit 1; }
 [ -f "$APP_SRC/dashboard.html" ] || { echo "错误: $APP_SRC 里没有 dashboard.html" >&2; exit 1; }
-DETECTED_VER="$(sed -n 's/.*server_version = "wb-proxy\/\([0-9.]*\)".*/\1/p' "$APP_SRC/yk_proxy.py" | head -n1)"
+DETECTED_VER="$(sed -n 's/.*server_version = "yk-proxy\/\([0-9.]*\)".*/\1/p' "$APP_SRC/yk_proxy.py" | head -n1)"
 MAKE_VER="$(mk_var "$REPO/openwrt/yike2api/Makefile" PKG_VERSION)"
 [ -n "$DETECTED_VER" ] || {
 	echo "错误: 从 $APP_SRC/yk_proxy.py 解析不出 server_version" >&2; exit 1; }

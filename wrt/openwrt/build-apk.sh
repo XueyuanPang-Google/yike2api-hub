@@ -159,7 +159,7 @@ fi
 	echo "错误: $APP_SRC 里没有 yk_proxy.py（应用源码目录应指向含 yk_*.py 的仓库根）" >&2; exit 1; }
 [ -f "$APP_SRC/dashboard.html" ] || { echo "错误: $APP_SRC 里没有 dashboard.html" >&2; exit 1; }
 
-DETECTED_VER="$(sed -n 's/.*server_version = "wb-proxy\/\([0-9.]*\)".*/\1/p' "$APP_SRC/yk_proxy.py" | head -n1)"
+DETECTED_VER="$(sed -n 's/.*server_version = "yk-proxy\/\([0-9.]*\)".*/\1/p' "$APP_SRC/yk_proxy.py" | head -n1)"
 MAKE_VER="$(mk_var "$REPO/openwrt/yike2api/Makefile" PKG_VERSION)"
 PKG_REL="$(mk_var "$REPO/openwrt/yike2api/Makefile" PKG_RELEASE)"
 echo "    源码版本: ${DETECTED_VER:-未知}    Makefile: $MAKE_VER-r${PKG_REL:-?}"

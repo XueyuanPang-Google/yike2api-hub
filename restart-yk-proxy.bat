@@ -6,9 +6,9 @@ rem
 rem  Stops every yk_proxy.py instance on this machine (from
 rem  any folder - that is what would otherwise refuse to start
 rem  the new copy with "already running"), then launches
-rem  start-wb-proxy-lan.bat so phones / other PCs can connect.
+rem  start-yk-proxy-lan.bat so phones / other PCs can connect.
 rem
-rem  Usage: restart-wb-proxy.bat [port] [api-key]
+rem  Usage: restart-yk-proxy.bat [port] [api-key]
 rem         (both optional, forwarded to the LAN launcher)
 rem
 rem  ASCII-only on purpose: .bat files are parsed using the
@@ -24,4 +24,4 @@ powershell -NoProfile -Command "$p = Get-CimInstance Win32_Process | Where-Objec
 
 echo.
 echo Starting LAN mode ...
-call "%~dp0start-wb-proxy-lan.bat" %*
+call "%~dp0start-yk-proxy-lan.bat" %*

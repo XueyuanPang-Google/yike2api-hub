@@ -58,7 +58,7 @@ fi
 
 # 2. 确定工作目录
 APP_DIR="yike2api-hub"
-if [ -f "docker-compose.yml" ] && grep -q "wb-proxy" docker-compose.yml 2>/dev/null; then
+if [ -f "docker-compose.yml" ] && grep -q "yk-proxy" docker-compose.yml 2>/dev/null; then
     TARGET_DIR="$(pwd)"
     echo -e "${BLUE}[信息] 在当前目录检测到项目配置: ${TARGET_DIR}${NC}"
 else
@@ -83,9 +83,9 @@ else
     echo -e "${BLUE}[安装模式] 正在进行首次初始化部署...${NC}"
     cat > docker-compose.yml << EOF
 services:
-  wb-proxy:
+  yk-proxy:
     image: ghcr.io/ardeyouxipianyi/yike2api-hub:latest
-    container_name: wb-proxy
+    container_name: yk-proxy
     restart: unless-stopped
     ports:
       - "${PORT_BINDING}"
@@ -122,7 +122,7 @@ if [ "${DEPLOY_MODE}" = "public" ]; then
     echo -e "${YELLOW}公网部署:${NC} 8788 只绑在本机回环地址，请用 Nginx / Caddy / Cloudflare Tunnel 反代并加 TLS，不要直接把 8788 开到公网。"
 fi
 echo -e "${BLUE}------------------------------------------------------${NC}"
-echo -e "${YELLOW}查看初始 API Key:${NC}  $COMPOSE_CMD logs wb-proxy | grep -i 'api key'"
-echo -e "${YELLOW}查看实时运行日志:${NC}  $COMPOSE_CMD logs -f wb-proxy"
+echo -e "${YELLOW}查看初始 API Key:${NC}  $COMPOSE_CMD logs yk-proxy | grep -i 'api key'"
+echo -e "${YELLOW}查看实时运行日志:${NC}  $COMPOSE_CMD logs -f yk-proxy"
 echo -e "${YELLOW}后续如何更新:${NC}      再次运行本脚本，或执行: $COMPOSE_CMD pull && $COMPOSE_CMD up -d"
 echo -e "${BLUE}======================================================${NC}\n"

@@ -33,15 +33,15 @@ import time
 import urllib.error
 import urllib.request
 
-PROVIDER_ID = "wb-proxy"
+PROVIDER_ID = "yk-proxy"
 PROVIDER_NAME = "WB Proxy"
 CREDENTIAL_REF = "YK_PROXY_API_KEY"
 
 # Yike 的模型冷却（429）通常持续一分钟左右，而 DSH 自带的重试策略是
 # normal / 5 次 / 退避 500ms→10s：合计约 15s 就放弃，冷却还没结束整个回合
-# 就以 RATE_LIMIT 失败收场，表现就是「调用到一半链接中断」。给 wb-proxy 这个
+# 就以 RATE_LIMIT 失败收场，表现就是「调用到一半链接中断」。给 yk-proxy 这个
 # provider 单独放宽：最多 8 次、退避从 2s 起、封顶 30s，合计约 2 分半，足够
-# 熬过一次 60s 冷却。只影响 wb-proxy，DSH 其它 provider 仍用默认策略。
+# 熬过一次 60s 冷却。只影响 yk-proxy，DSH 其它 provider 仍用默认策略。
 # 字段名与取值范围见 @deepseek-ai/dsh-llm 的 RetryPolicySchema。
 DSH_RETRY_POLICY = {
     "mode": "normal",
@@ -361,8 +361,8 @@ def _yaml_emit_list(items, indent):
 def yaml_upsert_inline(text, key_path, value):
     """Upsert a nested mapping key with an inline-flow (JSON-compatible) value.
 
-    `key_path` is a dotted path (e.g. "llm-pi-ai.providers.wb-proxy"); the
-    leaf is written as `wb-proxy: <json value>` at the right indentation.
+    `key_path` is a dotted path (e.g. "llm-pi-ai.providers.yk-proxy"); the
+    leaf is written as `yk-proxy: <json value>` at the right indentation.
     Lines outside the touched block are preserved byte for byte. When a key
     of the path is missing it is created; when a parent key currently holds
     an inline `{..}` mapping the mapping is expanded into a block first.
@@ -1105,7 +1105,7 @@ def _apply_dsh(paths, ctx):
         "apiKeyEnv": CREDENTIAL_REF,
         "api": "openai-completions",
         "baseURL": ctx["base_url_v1"],
-        # wb-proxy 不在 DSH 的内置目录里，推理字段的线上形状必须自己说明：
+        # yk-proxy 不在 DSH 的内置目录里，推理字段的线上形状必须自己说明：
         # 走标准 reasoning_effort，不发 thinking 块——DeepSeek 系需要的那份
         # thinking / reasoning_content 由网关补（yk_proxy.build_upstream_body）。
         "compat": {"thinkingFormat": "openai", "supportsReasoningEffort": True},
@@ -1166,7 +1166,7 @@ def _apply_crush(paths, ctx):
 
 
 def _apply_zcode(paths, ctx):
-    """Add or update a wb-proxy provider rule in ZCode's provider config.
+    """Add or update a yk-proxy provider rule in ZCode's provider config.
 
     The rule is addressed by a stable providerId, so re-applying updates that
     one entry instead of stacking new ones, and everything else in the
@@ -1256,7 +1256,7 @@ CLIENTS = {
     "codex": {
         "id": "codex",
         "label": "Codex CLI",
-        "desc": "OpenAI Codex CLI; adds a wb-proxy model provider.",
+        "desc": "OpenAI Codex CLI; adds a yk-proxy model provider.",
         "protocol": "openai",
         "files": lambda home: {
             "config": os.path.join(_codex_home(home), "config.toml"),
@@ -1287,7 +1287,7 @@ CLIENTS = {
     "dsh": {
         "id": "dsh",
         "label": "DeepSeek Harness",
-        "desc": "DSH; adds a wb-proxy provider to the profile patch layer "
+        "desc": "DSH; adds a yk-proxy provider to the profile patch layer "
                 "(legacy settings.yaml kept).",
         "protocol": "openai",
         "files": _dsh_files,
@@ -1301,7 +1301,7 @@ CLIENTS = {
     "crush": {
         "id": "crush",
         "label": "Crush",
-        "desc": "Charm Crush; adds a wb-proxy provider entry.",
+        "desc": "Charm Crush; adds a yk-proxy provider entry.",
         "protocol": "openai",
         "files": lambda home: {
             "config": os.path.join(home, ".config", "crush", "crush.json"),
@@ -1316,7 +1316,7 @@ CLIENTS = {
     "zcode": {
         "id": "zcode",
         "label": "ZCode",
-        "desc": "ZCode; adds a wb-proxy provider to its provider config. "
+        "desc": "ZCode; adds a yk-proxy provider to its provider config. "
                 "Quit ZCode first - it rewrites that file while running.",
         "protocol": "openai",
         "files": lambda home: {

@@ -67,9 +67,9 @@ This project is for protocol research and personal use only. Prefer the official
 
 ### 1. 本机运行
 
-- **Windows**：双击 `start-wb-proxy.bat`（静默后台运行 + 独立日志窗口）；如需前台控制台窗口，双击 `start-wb-proxy-visible.bat`。
-- **macOS / Linux**：双击 `start-wb-proxy.command` 或在终端执行 `./start-wb-proxy.sh [端口]`（默认 8788，需要 Python 3.9+）。
-- **局域网共享模式**：运行 `start-wb-proxy-lan.bat`（Windows）或 `./start-wb-proxy-lan.sh`（macOS/Linux），首次启动将自动生成高强度 API Key 并在控制台打印。
+- **Windows**：双击 `start-yk-proxy.bat`（静默后台运行 + 独立日志窗口）；如需前台控制台窗口，双击 `start-yk-proxy-visible.bat`。
+- **macOS / Linux**：双击 `start-yk-proxy.command` 或在终端执行 `./start-yk-proxy.sh [端口]`（默认 8788，需要 Python 3.9+）。
+- **局域网共享模式**：运行 `start-yk-proxy-lan.bat`（Windows）或 `./start-yk-proxy-lan.sh`（macOS/Linux），首次启动将自动生成高强度 API Key 并在控制台打印。
 - 启动后访问：
   - **Web 看板**：`http://127.0.0.1:8788/`（默认访问密码 `admin`，首次登录请在设置中修改）
   - **API 地址**：`http://127.0.0.1:8788/v1`
@@ -94,9 +94,9 @@ curl -fsSL https://gh-proxy.com/https://raw.githubusercontent.com/ardeyouxipiany
 
 ```yaml
 services:
-  wb-proxy:
+  yk-proxy:
     image: ghcr.io/ardeyouxipianyi/yike2api-hub:latest
-    container_name: wb-proxy
+    container_name: yk-proxy
     restart: unless-stopped
     ports:
       - "8788:8788"
@@ -128,7 +128,7 @@ python3 -m yk_proxy --port 8788
 
 `-m` 把**当前目录**放进 `sys.path`，而脚本方式放的是脚本所在目录，所以务必先 `cd`。
 仓库内的资源路径都基于 `__file__` 解析，不受影响。Docker 镜像和 OpenWrt 包已改用 `-m`；
-Windows / macOS 的 `start-wb-proxy.*` 启动脚本暂未改动。
+Windows / macOS 的 `start-yk-proxy.*` 启动脚本暂未改动。
 
 ### 4. TLS 出站桥（默认 `auto`）
 

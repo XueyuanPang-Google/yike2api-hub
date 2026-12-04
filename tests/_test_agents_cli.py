@@ -157,7 +157,7 @@ check("--json after the subcommand parses",
 
 # ---------------------------------------------------------------------------
 print()
-print("[2] apply codex: only the wb-proxy block is added, everything else survives")
+print("[2] apply codex: only the yk-proxy block is added, everything else survives")
 
 home2 = os.path.join(TMP, "home2")
 codex_dir = os.path.join(home2, ".codex")
@@ -184,10 +184,10 @@ check("original lines survive verbatim", original2 in after2, after2)
 check("comment preserved", "# hand-written comment" in after2, after2)
 check("other provider preserved",
       "[model_providers.other]" in after2 and 'name = "Other"' in after2, after2)
-check("wb-proxy provider added", "[model_providers.wb-proxy]" in after2, after2)
+check("yk-proxy provider added", "[model_providers.yk-proxy]" in after2, after2)
 check("base_url points at the gateway", 'base_url = "%s/v1"' % GW in after2, after2)
 check("wire_api is responses", 'wire_api = "responses"' in after2, after2)
-check("model_provider selected", 'model_provider = "wb-proxy"' in after2, after2)
+check("model_provider selected", 'model_provider = "yk-proxy"' in after2, after2)
 auth2 = json.loads(read(os.path.join(codex_dir, "auth.json")))
 check("auth.json carries the key", auth2.get("OPENAI_API_KEY") == "sk-cli-test-0001", auth2)
 check("state file written", os.path.isfile(os.path.join(state2, "integration-state.json")))
@@ -257,12 +257,12 @@ code, out, err = run_cli(["--home", home5, "--state-dir", state5, "apply",
                           "--key", "sk-models-0004", "--model", "m-one"])
 check("exit 0", code == 0, (code, err))
 oc5 = json.loads(read(os.path.join(home5, ".config", "opencode", "opencode.json")))
-provider5 = oc5["provider"]["wb-proxy"]
+provider5 = oc5["provider"]["yk-proxy"]
 check("provider registered", provider5["npm"] == "@ai-sdk/openai-compatible", provider5)
 check("baseURL uses the /v1 form", provider5["options"]["baseURL"] == GW + "/v1", provider5)
 check("models carried over, duplicates collapsed",
       sorted(provider5["models"]) == ["m-one", "m-two"], provider5.get("models"))
-check("default model selected", oc5.get("model") == "wb-proxy/m-one", oc5.get("model"))
+check("default model selected", oc5.get("model") == "yk-proxy/m-one", oc5.get("model"))
 check("the Bearer key was sent",
       StubGateway.seen_auth == "Bearer sk-models-0004", StubGateway.seen_auth)
 check("the gateway saw /v1/models", "/v1/models" in StubGateway.seen_paths,

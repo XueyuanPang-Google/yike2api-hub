@@ -391,6 +391,19 @@ REALM_CONFIGS = {
         "cache_dir_name": ".yike",
         "has_checkin": True,
     },
+    "yike": {
+        "name": "希沃一刻 (Seewo Yike)",
+        "chat_upstream": "https://easywork-ai-server.seewo.com/agent-work-ai/v1/ai",
+        "chat_path": "/chat/completions",
+        "billing_upstream": "",
+        "origin": "https://easywork-ai-server.seewo.com",
+        "domain": "easywork-ai-server.seewo.com",
+        "chat_ua": "Yike/1.0.1.3167 (Windows NT 10.0; Win64; x64)",
+        "billing_ua": "",
+        "info_filename": "yike-desktop.info",
+        "cache_dir_name": ".yike",
+        "has_checkin": False,
+    },
 }
 
 AUTH_STATE_PATH = "/v2/plugin/auth/state"
@@ -2068,6 +2081,12 @@ class Account(object):
         accounts_dir = (getattr(self, "accounts_dir", "")
                         or (os.path.dirname(self.path) if self.path else ""))
 
+        if self.realm == "yike":
+            # 希沃只认 Cookie: x-auth-token=...; x-auth-app=EasiNote5。
+            # 不带任何 Yike 身份头（那些头对希沃是噪音，反而更像非官方客户端）。
+            import yk_yike
+            return yk_yike.headers(self.access_token)
+
         if purpose != "chat":
             if purpose == "media":
                 # 媒体端点（/v2/images/*、/v2/videos/*）的出站标头。
@@ -2252,8 +2271,16 @@ class Account(object):
             pass
         return True
 
+    def chat_path(self):
+        """该出口的对话路径。希沃是 /chat/completions，Yike 是 /v2/chat/completions。"""
+        cfg = get_realm_config(self.realm)
+        return cfg.get("chat_path") or "/v2/chat/completions"
+
     def chat_base_url(self):
         """这个帐号目前身分该打的端点。"""
+        cfg = get_realm_config(self.realm)
+        if cfg.get("chat_upstream"):
+            return cfg["chat_upstream"]
         return yk_identity.endpoint_for(self.realm, self.product)[0]
 
     def refresh(self):

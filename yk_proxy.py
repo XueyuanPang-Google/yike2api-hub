@@ -11,8 +11,8 @@ Only the Python standard library is required.
     python3 yk_proxy.py                    # bind 127.0.0.1:8788
     python3 yk_proxy.py --port 9000
     python3 yk_proxy.py --api-key sk-local # require a bearer token
-Launchers: start-wb-proxy.bat / start-wb-proxy-lan.bat on Windows,
-start-wb-proxy.command (or ./start-wb-proxy.sh) on macOS/Linux.
+Launchers: start-yk-proxy.bat / start-yk-proxy-lan.bat on Windows,
+start-yk-proxy.command (or ./start-yk-proxy.sh) on macOS/Linux.
 """
 import argparse
 import base64
@@ -90,6 +90,7 @@ import yk_tiers
 import yk_upstream_pool
 import yk_webtools
 import yk_identity
+import yk_yike
 import yk_prompt
 import yk_modelsdev
 import yk_probes
@@ -193,8 +194,8 @@ def enrich_agent_models(models, specs):
 def launcher_hint(port):
     """Platform-appropriate launcher command for starting on another port."""
     if IS_WINDOWS:
-        return "start-wb-proxy.bat %d" % port
-    return "./start-wb-proxy.sh %d" % port
+        return "start-yk-proxy.bat %d" % port
+    return "./start-yk-proxy.sh %d" % port
 def port_owner_hint(port):
     """Command that lists the process holding a local TCP port."""
     if IS_WINDOWS:
@@ -202,9 +203,12 @@ def port_owner_hint(port):
     return "lsof -nP -iTCP:%d -sTCP:LISTEN" % port
 def restart_hint():
     """Launcher that stops every running copy first."""
-    return "restart-wb-proxy.bat" if IS_WINDOWS else "./restart-wb-proxy.sh"
-CURRENT_REALM = os.environ.get("YK_PROXY_DEFAULT_REALM", "intl")
+    return "restart-yk-proxy.bat" if IS_WINDOWS else "./restart-yk-proxy.sh"
+CURRENT_REALM = os.environ.get("YK_PROXY_DEFAULT_REALM", "yike")
 def detect_model_realm(model_id):
+    # 希沃部署只有一个出口：模型名对不对由上游判定，这里不做国际/国内版猜测。
+    if CURRENT_REALM == "yike":
+        return "yike"
     if not model_id:
         return CURRENT_REALM
     m = str(model_id).lower()
@@ -12292,7 +12296,7 @@ def log(msg, level=None, tag=None):
         add_log_entry(msg, level=level, tag=tag)
         return
     _ensure_log_writer()
-    line = f"[wb-proxy] {time.strftime('%H:%M:%S')} {_mask_text(str(msg))}\n"
+    line = f"[yk-proxy] {time.strftime('%H:%M:%S')} {_mask_text(str(msg))}\n"
     try:
         _LOG_QUEUE.put_nowait(line)
     except queue.Full:
@@ -15430,6 +15434,10 @@ def build_starved_retry_body(body, floor=0):
 
 
 def build_upstream_body(payload):
+    # 希沃出口：只留 OpenAI 白名单字段并强制 stream=true。Yike 的
+    # conversation/cache_retention/metadata 注入对希沃是噪音，全部不转发。
+    if CURRENT_REALM == "yike":
+        return yk_yike.chat_body(payload)
     model = payload.get("model") or ""
     # Map an unsupported level before anything below reads the effort, so the
     # thinking backfill and the logged level describe what will actually run.
@@ -17414,7 +17422,7 @@ def open_upstream(payload, session_key=None, target_realm=None, prebuilt_body=No
         last_uid = account.uid
         slot_held = account
         cfg = yk_accounts.get_realm_config(account.realm)
-        chat_url = account.chat_base_url() + CHAT_PATH
+        chat_url = account.chat_base_url() + account.chat_path()
         # The cache key is account scoped, so it is rebuilt per candidate rather
         # than once up front. Opt-in only: measurement showed the upstream
         # caches prefixes without it (see prompt_cache_key_enabled).
@@ -18184,7 +18192,7 @@ def probe_account(account, model=None, timeout=30):
     row = {"uid": account.uid, "nickname": account.nickname or account.uid[:8],
            "realm": account.realm, "model": logical_model, "ok": False, "elapsed_ms": 0,
            "status": None, "reply": "", "error": "", "network": False}
-    chat_url = account.chat_base_url() + CHAT_PATH
+    chat_url = account.chat_base_url() + account.chat_path()
     test_body = {"model": upstream_model, "messages": [{"role": "user", "content": "hi"}],
                  "stream": False}
     probe_body = build_upstream_body(test_body)
@@ -19357,7 +19365,7 @@ def _responses_input_to_messages(payload):
                         # the output carries images. Keep them as multimodal
                         # user content instead of crashing on .strip().
                         try:
-                            log("[wb-proxy] orphan function_call_output kept as multimodal parts (%d)"
+                            log("[yk-proxy] orphan function_call_output kept as multimodal parts (%d)"
                                 % len(_txt))
                         except Exception:
                             pass
@@ -21194,7 +21202,7 @@ class Handler(BaseHTTPRequestHandler):
             super().finish()
         except (ConnectionResetError, BrokenPipeError, ConnectionAbortedError):
             pass
-    server_version = "wb-proxy/2.1.1"
+    server_version = "yk-proxy/2.1.1"
     def log_message(self, fmt, *args):
         # 静默过滤前端看板高频定时心跳的正常 200 GET 请求（/logs、/usage、/accounts 轮询等）
         # 避免自增死循环刷屏与日志污染。遇 4xx/5xx 异常或所有非 GET 业务操作依然如实记录。
@@ -22162,12 +22170,30 @@ class Handler(BaseHTTPRequestHandler):
         }
         return self._json(200, payload)
 
+    def _get_yike_models(self):
+        """希沃目录：直接用池里第一个可用账号的 token 去拉 /models。"""
+        account = None
+        for candidate in (POOL.accounts if POOL else []):
+            if getattr(candidate, "realm", "") == "yike" and candidate.enabled \
+                    and getattr(candidate, "access_token", ""):
+                account = candidate
+                break
+        if account is None:
+            return self._json(200, {"object": "list", "data": []})
+        try:
+            rows = yk_yike.models(account.access_token)
+        except Exception as exc:
+            return self._error(502, "希沃模型目录获取失败：%s" % exc)
+        return self._json(200, {"object": "list", "data": rows})
+
     def _get_v1_models(self):
         if not self._authorized():
             return
         req_realm = self._request_realm() or CURRENT_REALM
         if req_realm == "codearts":
             return self._get_codearts_models()
+        if req_realm == "yike":
+            return self._get_yike_models()
         try:
             entries = fetch_models(realm=req_realm)
         except Exception as exc:
@@ -22598,7 +22624,7 @@ class Handler(BaseHTTPRequestHandler):
         lines = [f"[{item['ts']}] [{item['level']}] [{item['tag']}] {_mask_text(str(item['msg']))}"
                  for item in log_data["logs"]]
         text_content = "\n".join(lines).encode("utf-8")
-        filename = f"wb-proxy-{time.strftime('%Y%m%d-%H%M%S')}.log"
+        filename = f"yk-proxy-{time.strftime('%Y%m%d-%H%M%S')}.log"
         self.send_response(200)
         self.send_header("Content-Type", "text/plain; charset=utf-8")
         self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
@@ -27731,13 +27757,13 @@ def _probe_running_instance(args):
     except _SilentListener:
         print()
         print(f"  [ERROR] port {args.port} accepts connections but answers nothing:")
-        print("          a stuck wb-proxy (or another silent program) is holding it.")
-        print("          wb-proxy itself did NOT start - a second copy would only")
+        print("          a stuck yk-proxy (or another silent program) is holding it.")
+        print("          yk-proxy itself did NOT start - a second copy would only")
         print("          split the port and leave every request hanging.")
         print()
         print("  Fix: stop whatever holds the port, then start again.")
         print("          %s   (shows the PID)" % port_owner_hint(args.port))
-        print("          %s   (stops every wb-proxy on this machine)"
+        print("          %s   (stops every yk-proxy on this machine)"
               % restart_hint())
         print()
         raise SystemExit(1)
@@ -27752,9 +27778,9 @@ def _probe_running_instance(args):
             who = existing.get("service") or "an unknown HTTP service"
             print()
             print(f"  [ERROR] port {args.port} is already taken by another program: {who}")
-            print("          wb-proxy itself is NOT running - nothing was started.")
+            print("          yk-proxy itself is NOT running - nothing was started.")
             print()
-            print("  Fix: start wb-proxy on a different port, e.g.")
+            print("  Fix: start yk-proxy on a different port, e.g.")
             print("          %s" % launcher_hint(args.port + 1))
             print(f"          python3 yk_proxy.py --port {args.port + 1}")
             print()
@@ -28001,7 +28027,7 @@ def _serve_forever(args):
         print()
         print(f"  [ERROR] failed to listen on {args.host}:{args.port} - {exc}")
         print("          the port is reserved or held by another program;")
-        print("          wb-proxy did NOT start.")
+        print("          yk-proxy did NOT start.")
         print()
         print("  Fix: stop the program holding the port, or pick another port:")
         print("          %s" % port_owner_hint(args.port))

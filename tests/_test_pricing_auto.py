@@ -338,12 +338,12 @@ class SingleGatewayInstanceTests(PricingTestCase):
                                                     "yk_proxy": twin}):
             self.assertIs(yk_pricing.gateway_module(), running)
 
-    def test_a_plain_process_uses_the_imported_wb_proxy_module(self):
+    def test_a_plain_process_uses_the_imported_yk_proxy_module(self):
         with unittest.mock.patch.dict(
                 sys.modules, {"__main__": types.ModuleType("__main__")}):
             self.assertIs(yk_pricing.gateway_module(), P)
 
-    def test_nothing_imports_wb_proxy_behind_the_resolver(self):
+    def test_nothing_imports_yk_proxy_behind_the_resolver(self):
         """Importing yk_pricing must not bring a second yk_proxy with it.
 
         The gateway runs as `python yk_proxy.py`, so the live instance is

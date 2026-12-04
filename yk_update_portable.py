@@ -49,7 +49,7 @@ class UpdateError(Exception):
 
 
 def app_root():
-    """The folder holding yk_proxy.py (the package's `wb-proxy/`)."""
+    """The folder holding yk_proxy.py (the package's `yk-proxy/`)."""
     return os.path.dirname(os.path.abspath(__file__))
 
 
@@ -143,7 +143,7 @@ def sha256_file(path):
 
 
 def download(url, dest, timeout=60):
-    req = urllib.request.Request(url, headers={"User-Agent": "wb-proxy-updater"})
+    req = urllib.request.Request(url, headers={"User-Agent": "yk-proxy-updater"})
     with urllib.request.urlopen(req, timeout=timeout) as src:
         with open(dest, "wb") as out:
             shutil.copyfileobj(src, out)
@@ -223,7 +223,7 @@ def validate_stage(stage, version, root_name):
     proxy = os.path.join(stage, root_name, "yk_proxy.py")
     with open(proxy, encoding="utf-8") as fh:
         text = fh.read()
-    match = re.search(r'server_version\s*=\s*"wb-proxy/([^"]+)"', text)
+    match = re.search(r'server_version\s*=\s*"yk-proxy/([^"]+)"', text)
     if not match or match.group(1) != version:
         raise UpdateError("更新包里的 yk_proxy.py 版本不一致")
     if not os.path.isfile(os.path.join(stage, root_name, HELPER_NAME)):
@@ -383,13 +383,13 @@ def read_backup_meta(backup):
 
 
 def _served_version(path):
-    """`wb-proxy/<version>` out of a yk_proxy.py, or "" when it is not there."""
+    """`yk-proxy/<version>` out of a yk_proxy.py, or "" when it is not there."""
     try:
         with open(path, encoding="utf-8") as fh:
             text = fh.read()
     except OSError:
         return ""
-    match = re.search(r'server_version\s*=\s*"wb-proxy/([^"]+)"', text)
+    match = re.search(r'server_version\s*=\s*"yk-proxy/([^"]+)"', text)
     return match.group(1) if match else ""
 
 
@@ -620,13 +620,13 @@ def start_service(root, port, lan, visible=False):
     try:
         if os.name == "nt":
             if lan and visible:
-                bat = "start-wb-proxy-lan-visible.bat"
+                bat = "start-yk-proxy-lan-visible.bat"
             elif lan:
-                bat = "start-wb-proxy-lan.bat"
+                bat = "start-yk-proxy-lan.bat"
             elif visible:
-                bat = "start-wb-proxy-visible.bat"
+                bat = "start-yk-proxy-visible.bat"
             else:
-                bat = "start-wb-proxy.bat"
+                bat = "start-yk-proxy.bat"
             flags = (getattr(subprocess, "DETACHED_PROCESS", 0)
                      | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
             subprocess.Popen(["cmd", "/c", bat, str(port)], cwd=root,
@@ -634,7 +634,7 @@ def start_service(root, port, lan, visible=False):
                              stderr=subprocess.DEVNULL, creationflags=flags,
                              close_fds=True)
         else:
-            script = "start-wb-proxy-lan.sh" if lan else "start-wb-proxy.sh"
+            script = "start-yk-proxy-lan.sh" if lan else "start-yk-proxy.sh"
             subprocess.Popen([os.path.join(root, script), str(port)], cwd=root,
                              stdin=devnull, stdout=subprocess.DEVNULL,
                              stderr=subprocess.DEVNULL, start_new_session=True)
@@ -648,7 +648,7 @@ def wait_health(port, timeout=45, expect_version=None):
     A 200 alone does not prove the new code is running: a supervisor that
     restarts the gateway quickly can answer the probe with the *old* process
     before the files are replaced. The version comes from the `Server` header
-    (`wb-proxy/1.7.24 Python/3.11.17`); the /health body carries no version.
+    (`yk-proxy/1.7.24 Python/3.11.17`); the /health body carries no version.
     """
     want = str(expect_version or "").strip()
     deadline = time.time() + timeout
@@ -668,12 +668,12 @@ def wait_health(port, timeout=45, expect_version=None):
 
 
 def _header_version(headers):
-    """`1.7.24` out of a `Server: wb-proxy/1.7.24 Python/3.11` header."""
+    """`1.7.24` out of a `Server: yk-proxy/1.7.24 Python/3.11` header."""
     try:
         server = str(headers.get("Server") or "")
     except AttributeError:
         return ""
-    match = re.search(r"wb-proxy/([0-9][^\s]*)", server)
+    match = re.search(r"yk-proxy/([0-9][^\s]*)", server)
     return match.group(1) if match else ""
 
 

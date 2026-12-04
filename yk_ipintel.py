@@ -86,7 +86,7 @@ def lookup(ip, timeout=LOOKUP_TIMEOUT):
         return empty()
     url = GEO_ENDPOINT % urllib.parse.quote(address, safe="")
     try:
-        request = urllib.request.Request(url, headers={"User-Agent": "wb-proxy"})
+        request = urllib.request.Request(url, headers={"User-Agent": "yk-proxy"})
         with _open(request, timeout) as response:
             payload = json.loads(response.read().decode("utf-8", "replace"))
     except Exception:

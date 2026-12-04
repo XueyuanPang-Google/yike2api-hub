@@ -5,9 +5,9 @@
 #  Stops every yk_proxy.py instance on this machine (from any
 #  folder - that is what would otherwise refuse to start the
 #  new copy with "already running"), then launches
-#  start-wb-proxy-lan.sh so phones / other PCs can connect.
+#  start-yk-proxy-lan.sh so phones / other PCs can connect.
 #
-#  Usage: ./restart-wb-proxy.sh [port] [api-key]
+#  Usage: ./restart-yk-proxy.sh [port] [api-key]
 #         (both optional, forwarded to the LAN launcher)
 # ===========================================================
 
@@ -26,4 +26,4 @@ else
 fi
 
 echo "Starting LAN mode ..."
-exec "$HERE/start-wb-proxy-lan.sh" "$@"
+exec "$HERE/start-yk-proxy-lan.sh" "$@"

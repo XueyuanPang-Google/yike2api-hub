@@ -96,7 +96,7 @@ def read(path):
 
 
 def model_block(text, model_id):
-    """The lines of one wb-proxy model entry (until the next `- id:`)."""
+    """The lines of one yk-proxy model entry (until the next `- id:`)."""
     lines = text.split("\n")
     start = None
     for idx, line in enumerate(lines):
@@ -156,7 +156,7 @@ check("其他 provider 原样保留",
       "qwen-token-plan-cn:" in out and "apiKeyEnv: QWEN_KEY" in out)
 check("其他条目原样保留",
       "- id: compaction-basic" in out and "thresholdRatio: 0.6" in out)
-check("默认路由换成网关", 'provider: "wb-proxy"' in out
+check("默认路由换成网关", 'provider: "yk-proxy"' in out
       and 'model: "m-vision"' in out, out)
 check("用户设的 reasoningEffort 不丢", "reasoningEffort: max" in out, out)
 check("幂等：再跑一次字节不变", A.dsh_patch_upsert(
@@ -208,7 +208,7 @@ check("重复 apply 幂等（patch 字节不变）", read(patch3) == before)
 
 # ---------------------------------------------------------------------------
 print()
-print("[4] 限流冷却等待：wb-proxy 的 retryPolicy 放宽到能跨过 ~60s 冷却")
+print("[4] 限流冷却等待：yk-proxy 的 retryPolicy 放宽到能跨过 ~60s 冷却")
 # ---------------------------------------------------------------------------
 
 
@@ -261,9 +261,9 @@ patch_r = write_patch(home_r, PATCH)
 A.integrate(acct_r, "dsh", "http://gw:1", "k", model="m-vision",
             models=MODELS, home=home_r)
 text_r = read(patch_r)
-yk_block = provider_block(text_r, "wb-proxy")
+yk_block = provider_block(text_r, "yk-proxy")
 qwen_block = provider_block(text_r, "qwen-token-plan-cn")
-check("wb-proxy 条目写入 retryPolicy", "retryPolicy:" in yk_block, yk_block)
+check("yk-proxy 条目写入 retryPolicy", "retryPolicy:" in yk_block, yk_block)
 check("mode / maxRetries 落到 YAML",
       "mode: normal" in yk_block and "maxRetries: 8" in yk_block, yk_block)
 check("backoff 三个字段都写",
@@ -303,7 +303,7 @@ desktop = write_patch(home4, PATCH, "desktop")
 web = write_patch(home4, "# web\n[]\n", "web")
 A.integrate(acct4, "dsh", "http://gw:1", "k", model="m-vision",
             models=MODELS, home=home4)
-check("desktop patch 写入 provider", "wb-proxy:" in read(desktop))
+check("desktop patch 写入 provider", "yk-proxy:" in read(desktop))
 web_text = read(web)
 check("web 的空 patch 也写入", "- id: llm-pi-ai" in web_text
       and "[]" not in web_text, web_text)

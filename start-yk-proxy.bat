@@ -2,7 +2,7 @@
 setlocal EnableExtensions
 rem ===========================================================
 rem  Yike international proxy - launcher
-rem  Usage: double-click, or  start-wb-proxy.bat [port]
+rem  Usage: double-click, or  start-yk-proxy.bat [port]
 rem
 rem  ASCII-only on purpose: .bat files are read using the
 rem  console code page, so non-ASCII text breaks the parser.
@@ -84,7 +84,7 @@ exit /b 0
 echo.
 echo  Nothing was started from this window - read the lines above.
 echo  To restart the copy that is already running, use
-echo  restart-wb-proxy.bat (it stops the old ones first).
+echo  restart-yk-proxy.bat (it stops the old ones first).
 echo.
 pause
 exit /b 0

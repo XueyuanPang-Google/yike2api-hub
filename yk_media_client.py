@@ -354,7 +354,7 @@ def upload_reference_file(account, data, filename, timeout=UPLOAD_TIMEOUT_SECOND
 def assert_public_url(url, label="输入图"):
     """校验一个 http(s) URL 指向公网地址；不合法就抛 INVALID_ARGS。
 
-    防的是 SSRF：网关可能监听在 LAN 上（`start-wb-proxy-lan.bat`），一个
+    防的是 SSRF：网关可能监听在 LAN 上（`start-yk-proxy-lan.bat`），一个
     `image: "http://192.168.1.10:8080/admin"` 就能拿它当内网扫描器；
     `http://127.0.0.1:8788/accounts` 更直接——自己打自己。
 

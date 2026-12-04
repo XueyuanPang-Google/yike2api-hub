@@ -31,7 +31,7 @@ _OPS_SPEC.loader.exec_module(OPS)
 
 
 def proxy_source(version):
-    return 'server_version = "wb-proxy/%s"\n' % version
+    return 'server_version = "yk-proxy/%s"\n' % version
 
 
 def write(path, text):
@@ -299,7 +299,7 @@ class WaitHealthVersionTests(unittest.TestCase):
     def test_a_200_from_the_old_version_is_not_success(self):
         with mock.patch.object(U.urllib.request, "urlopen",
                                return_value=self._response(
-                                   "wb-proxy/2.0.0 Python/3.11.17")), \
+                                   "yk-proxy/2.0.0 Python/3.11.17")), \
                 mock.patch.object(U.time, "sleep"):
             self.assertFalse(U.wait_health(8788, timeout=0.1,
                                            expect_version="1.0.0"))
@@ -307,7 +307,7 @@ class WaitHealthVersionTests(unittest.TestCase):
     def test_the_expected_version_is_success(self):
         with mock.patch.object(U.urllib.request, "urlopen",
                                return_value=self._response(
-                                   "wb-proxy/1.0.0 Python/3.11.17")):
+                                   "yk-proxy/1.0.0 Python/3.11.17")):
             self.assertTrue(U.wait_health(8788, timeout=5,
                                           expect_version="1.0.0"))
 

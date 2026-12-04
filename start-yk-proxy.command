@@ -1,12 +1,12 @@
 #!/bin/bash
 # ===========================================================
-#  Double-clickable macOS wrapper for start-wb-proxy.sh
+#  Double-clickable macOS wrapper for start-yk-proxy.sh
 #
 #  Finder runs *.command files in Terminal. Right-click > Open
 #  the first time if Gatekeeper asks for confirmation.
 #
 #  If double-clicking does nothing, restore the executable bit:
-#      chmod +x start-wb-proxy.command start-wb-proxy.sh
+#      chmod +x start-yk-proxy.command start-yk-proxy.sh
 # ===========================================================
 
 set -u
@@ -22,9 +22,9 @@ while [ -L "$SOURCE" ]; do
 done
 HERE="$(cd -P "$(dirname "$SOURCE")" && pwd)"
 
-if [ ! -f "$HERE/start-wb-proxy.sh" ]; then
-  echo "[ERROR] start-wb-proxy.sh not found next to this file."
-  echo "        expected: $HERE/start-wb-proxy.sh"
+if [ ! -f "$HERE/start-yk-proxy.sh" ]; then
+  echo "[ERROR] start-yk-proxy.sh not found next to this file."
+  echo "        expected: $HERE/start-yk-proxy.sh"
   if [ -t 0 ]; then
     echo
     read -n 1 -s -r -p "Press any key to close..."
@@ -32,7 +32,7 @@ if [ ! -f "$HERE/start-wb-proxy.sh" ]; then
   exit 1
 fi
 
-bash "$HERE/start-wb-proxy.sh" "$@"
+bash "$HERE/start-yk-proxy.sh" "$@"
 STATUS=$?
 
 if [ -t 0 ]; then

@@ -22,7 +22,7 @@
 
 ```yaml
 services:
-  wb-proxy:
+  yk-proxy:
     image: ghcr.io/ardeyouxipianyi/yike2api-hub:latest
     volumes:
       - ./accounts:/app/accounts

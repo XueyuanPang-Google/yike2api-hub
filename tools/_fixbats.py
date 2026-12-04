@@ -130,7 +130,7 @@ PLAIN = [
     "setlocal EnableExtensions",
     "rem ===========================================================",
     "rem  Yike international proxy - launcher",
-    "rem  Usage: double-click, or  start-wb-proxy.bat [port]",
+    "rem  Usage: double-click, or  start-yk-proxy.bat [port]",
     "rem",
     "rem  ASCII-only on purpose: .bat files are read using the",
     "rem  console code page, so non-ASCII text breaks the parser.",
@@ -241,5 +241,5 @@ def dump(path, lines):
 
 
 base = pathlib.Path(__file__).parent
-dump(base / "start-wb-proxy-lan.bat", LAN)
-dump(base / "start-wb-proxy.bat", PLAIN)
+dump(base / "start-yk-proxy-lan.bat", LAN)
+dump(base / "start-yk-proxy.bat", PLAIN)

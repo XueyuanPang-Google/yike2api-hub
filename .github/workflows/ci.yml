@@ -61,8 +61,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: 跑限速相关套件
-        run: python tests/run_all.py guard --jobs 2 --timeout 120
+      - name: 跑限速 / 并发准入套件
+        run: |
+          python tests/_test_yike_rate.py -v
+          python tests/_test_key_concurrency.py
 
   account-pool:
     name: 多账户 / 账号池
@@ -73,5 +75,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: 跑账号池相关套件
-        run: python tests/run_all.py account --jobs 2 --timeout 120
+      - name: 跑多账户 / 账号池套件
+        run: |
+          python tests/_test_yike_accounts.py -v
+          python tests/_test_account_concurrency.py

@@ -15,8 +15,8 @@
 <script>
 /* 面板会话令牌的存储键。全页只在这里定义一次：首帧判定要用它，所以必须先于
    任何页面内容；后面的脚本直接复用这个绑定，不要再写一遍字面量。 */
-const PANEL_STORE = 'wb-proxy-panel-token';
-const PANEL_REMEMBER_KEY = 'wb-proxy-panel-remember';
+const PANEL_STORE = 'yk-proxy-panel-token';
+const PANEL_REMEMBER_KEY = 'yk-proxy-panel-remember';
 (function(){
   var panelToken = '';
   try { panelToken = sessionStorage.getItem(PANEL_STORE) || ''; } catch(e){}
@@ -2017,7 +2017,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
   var pick = null;
   try {
     var q = new URLSearchParams(location.search).get('tab');
-    var s = localStorage.getItem('wb-proxy-main-tab');
+    var s = localStorage.getItem('yk-proxy-main-tab');
     pick = [q, s].find(function(t){ return TABS.indexOf(t) !== -1; }) || fallback;
   } catch(e) { pick = fallback; }
   window.__MAIN_TAB__ = pick;
@@ -7749,7 +7749,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
           <span style="width:10px;height:10px;border-radius:50%;background:var(--terminal-error);display:inline-block"></span>
           <span style="width:10px;height:10px;border-radius:50%;background:var(--terminal-warn);display:inline-block"></span>
           <span style="width:10px;height:10px;border-radius:50%;background:var(--terminal-ok);display:inline-block"></span>
-          <span style="font-size:11px;color:var(--terminal-fg);font-family:monospace;margin-left:8px">wb-proxy-console.log</span>
+          <span style="font-size:11px;color:var(--terminal-fg);font-family:monospace;margin-left:8px">yk-proxy-console.log</span>
         </div>
         <div id="logTerminalStatus" style="font-size:11px;color:var(--terminal-dim);font-family:monospace">就绪</div>
       </div>
@@ -10645,7 +10645,7 @@ function card(k, v, sub, cls){
 }
 
 /* ---- api key handling ---- */
-const KEY_STORE = 'wb-proxy-api-key';
+const KEY_STORE = 'yk-proxy-api-key';
 // PANEL_STORE 在 <head> 里定义（首帧判定要用它），这里不再重复声明。
 let API_KEY = '';
 let PANEL_TOKEN = '';
@@ -14251,7 +14251,7 @@ function generatePageList(current, total){
 // Tab ids in nav order. One list so the restore path and the nav cannot
 // drift apart.
 const MAIN_TABS = ['overview', 'gateway', 'accounts', 'tasks', 'media', 'analytics', 'agents', 'settings', 'logs'];
-const MAIN_TAB_STORE = 'wb-proxy-main-tab';
+const MAIN_TAB_STORE = 'yk-proxy-main-tab';
 let currentMainTab = 'gateway';
 let analyticsRange = 'today';
 let cachedMatrixData = null;
@@ -19872,7 +19872,7 @@ async function exportLogsFile(){
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-    a.download = 'wb-proxy-' + ts + '.log';
+    a.download = 'yk-proxy-' + ts + '.log';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     toast('已导出 ' + data.logs.length + ' 行日志', 'ok');

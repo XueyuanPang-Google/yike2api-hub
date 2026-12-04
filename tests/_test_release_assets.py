@@ -262,8 +262,8 @@ class ManifestTests(unittest.TestCase):
     def test_launchers_and_dashboard_are_listed(self):
         listed = tools.read_manifest()
         for name in ("dashboard.html", "console_tail.py", "yk_proxy.py", "README.md", "LICENSE",
-                     "start-wb-proxy.bat", "start-wb-proxy.sh",
-                     "start-wb-proxy.command", "start-wb-proxy-lan.sh"):
+                     "start-yk-proxy.bat", "start-yk-proxy.sh",
+                     "start-yk-proxy.command", "start-yk-proxy-lan.sh"):
             self.assertIn(name, listed)
 
     def test_docs_linked_from_the_packaged_readme_are_listed(self):
@@ -278,13 +278,13 @@ class ManifestTests(unittest.TestCase):
     def test_every_launcher_script_is_listed(self):
         """启动脚本按前缀全量扫：漏登记一个就在这儿红。
 
-        #285 的教训：portable.txt 里 start-wb-proxy-lan.bat 被 restart-wb-proxy.bat
+        #285 的教训：portable.txt 里 start-yk-proxy-lan.bat 被 restart-yk-proxy.bat
         顶掉了，而新脚本恰恰要调用它——便携包少了这个文件，Windows 的 LAN 启动与
         重启都会失败。上面那份手写清单只点了 .sh 的名，所以没拦住。
         quick-deploy.sh 是 Docker 路径、刻意不进便携包，不在前缀里。
         """
         listed = tools.read_manifest()
-        for prefix in ("start-wb-proxy", "restart-wb-proxy", "allow-firewall"):
+        for prefix in ("start-yk-proxy", "restart-yk-proxy", "allow-firewall"):
             for path in sorted(glob.glob(os.path.join(ROOT, prefix + "*"))):
                 name = os.path.basename(path)
                 if name.endswith((".bat", ".sh", ".command")):
@@ -335,14 +335,14 @@ class VisibleLauncherTests(unittest.TestCase):
 
     def test_wrappers_select_the_console_branch(self):
         for wrapper, target in (
-                ("start-wb-proxy-visible.bat", "start-wb-proxy.bat"),
-                ("start-wb-proxy-lan-visible.bat", "start-wb-proxy-lan.bat")):
+                ("start-yk-proxy-visible.bat", "start-yk-proxy.bat"),
+                ("start-yk-proxy-lan-visible.bat", "start-yk-proxy-lan.bat")):
             text = read(wrapper)
             self.assertIn('set "YK_LAUNCH_MODE=console"', text)
             self.assertIn('call "%~dp0' + target + '" %*', text)
 
     def test_main_launchers_check_the_mode_before_pythonw(self):
-        for name in ("start-wb-proxy.bat", "start-wb-proxy-lan.bat"):
+        for name in ("start-yk-proxy.bat", "start-yk-proxy-lan.bat"):
             text = read(name)
             mode = text.find('if /i "%YK_LAUNCH_MODE%"=="console" goto use_python')
             pythonw = text.find("prefer pythonw")
@@ -500,15 +500,15 @@ class PortableZipTests(unittest.TestCase):
             self.assertIn("yk_proxy.py", app)
             self.assertIn("dashboard.html", app)
             self.assertNotIn("pricing/pricing.json", app)
-            self.assertNotIn("start-wb-proxy.bat", app)
+            self.assertNotIn("start-yk-proxy.bat", app)
             self.assertTrue(set(app) <= set(files))
 
     def test_the_launchers_look_where_the_runtime_is(self):
         # The packaged path and the path the launcher probes have to agree, or
         # the green package silently falls back to a system interpreter.
-        bat = read("start-wb-proxy.bat")
+        bat = read("start-yk-proxy.bat")
         self.assertIn("python\\python.exe", bat)
-        sh = read("start-wb-proxy.sh")
+        sh = read("start-yk-proxy.sh")
         self.assertIn("python/bin/python3", sh)
 
     def test_archive_paths_are_safe(self):

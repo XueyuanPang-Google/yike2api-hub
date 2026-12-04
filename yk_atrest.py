@@ -487,7 +487,7 @@ def _list_procs():
 
 
 #: 桌面客户端主进程的候选 exe 名。不同版本的安装器叫法不同：有 Yike.exe，
-#: 也有 YikeAI.exe（如 F:\workBuddy\YikeAI\ 这类默认布局）。
+#: 也有 YikeAI.exe（如 F:\yikeAI\ 这类默认布局）。
 DESKTOP_EXE_CANDIDATES = ("yike.exe", "yikeai.exe")
 
 
@@ -913,3 +913,4 @@ if __name__ == "__main__":
     if WORKER_FLAG in sys.argv:
         sys.exit(_worker_cli())
     sys.exit("this module is a library; the only CLI entry is %s" % WORKER_FLAG)
+

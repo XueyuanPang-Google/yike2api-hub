@@ -38,15 +38,15 @@ def check(label, cond, extra=""):
 
 print("[1] yaml_upsert_inline creates a nested chain from empty text")
 
-text = A.yaml_upsert_inline("", "llm-pi-ai.providers.wb-proxy",
+text = A.yaml_upsert_inline("", "llm-pi-ai.providers.yk-proxy",
                             {"baseURL": "http://x/v1", "api": "openai-completions"})
 check("provider block was created",
-      'wb-proxy: {"baseURL": "http://x/v1", "api": "openai-completions"}' in text,
+      'yk-proxy: {"baseURL": "http://x/v1", "api": "openai-completions"}' in text,
       text)
 check("parent keys created at depth 0 and 2",
       "llm-pi-ai:" in text and "\n  providers:" in text, text)
 check("leaf is indented under providers",
-      '\n    wb-proxy: {"baseURL"' in text, text)
+      '\n    yk-proxy: {"baseURL"' in text, text)
 
 print()
 print("[2] yaml_upsert_inline keeps unrelated keys and writes the new provider")
@@ -65,7 +65,7 @@ before = (
     "      api: openai-completions\n"
 )
 after = A.yaml_upsert_inline(
-    before, "llm-pi-ai.providers.wb-proxy", {"apiKeyEnv": "YK_PROXY_API_KEY"})
+    before, "llm-pi-ai.providers.yk-proxy", {"apiKeyEnv": "YK_PROXY_API_KEY"})
 check("comment line preserved", after.startswith("# hand-written comment"), after)
 check("other provider block preserved",
       "    deepseek:\n      displayName: DeepSeek\n      api: openai-completions"
@@ -73,15 +73,15 @@ check("other provider block preserved",
 check("sibling key under llm-pi-ai preserved", "  timeout: 30" in after, after)
 check("default model block preserved",
       "  provider: other\n  model: old-model" in after, after)
-check("wb-proxy block written", "wb-proxy:" in after
+check("yk-proxy block written", "yk-proxy:" in after
       and '"apiKeyEnv": "YK_PROXY_API_KEY"' in after, after)
 
 print()
 print("[3] repeated yaml_upsert_inline does not duplicate the block")
 
-twice = A.yaml_upsert_inline(after, "llm-pi-ai.providers.wb-proxy",
+twice = A.yaml_upsert_inline(after, "llm-pi-ai.providers.yk-proxy",
                              {"apiKeyEnv": "YK_PROXY_API_KEY", "v": 2})
-check("only one wb-proxy key", twice.count("wb-proxy:") == 1, twice)
+check("only one yk-proxy key", twice.count("yk-proxy:") == 1, twice)
 check("value was replaced in place", '"v": 2' in twice, twice)
 check("old value no longer present",
       '"apiKeyEnv": "YK_PROXY_API_KEY"}' not in twice.replace('"v": 2', ""),
@@ -91,11 +91,11 @@ print()
 print("[4] agent-default-model upsert creates and then replaces")
 
 t = A.yaml_upsert_inline("", "agent-default-model",
-                         {"provider": "wb-proxy", "model": "m1"})
+                         {"provider": "yk-proxy", "model": "m1"})
 check("default model created",
-      'agent-default-model: {"provider": "wb-proxy", "model": "m1"}' in t, t)
+      'agent-default-model: {"provider": "yk-proxy", "model": "m1"}' in t, t)
 t2 = A.yaml_upsert_inline(t, "agent-default-model",
-                          {"provider": "wb-proxy", "model": "m2"})
+                          {"provider": "yk-proxy", "model": "m2"})
 check("default model replaced", '"model": "m2"' in t2, t2)
 check("still a single occurrence", t2.count("agent-default-model:") == 1, t2)
 
@@ -127,9 +127,9 @@ check("refs: {} inline mapping raises AgentConfigError",
 print()
 print("[6] yaml_upsert_inline through an inline flow parent expands the block")
 
-t = A.yaml_upsert_inline("providers: {a: 1}\n", "providers.wb-proxy", {"x": 1})
+t = A.yaml_upsert_inline("providers: {a: 1}\n", "providers.yk-proxy", {"x": 1})
 check("inline flow parent expanded",
-      "providers:\n  a: 1\n" in t and 'wb-proxy: {"x": 1}' in t, repr(t))
+      "providers:\n  a: 1\n" in t and 'yk-proxy: {"x": 1}' in t, repr(t))
 
 # ---------------------------------------------------------------------------
 # YAML flow-mapping refs (DSH writes refs: as a multi-line { ... } block)
@@ -186,15 +186,15 @@ check("block-style insert unchanged",
 print()
 print("[7] toml on empty text: top keys before the provider table")
 
-t = A.toml_upsert_top_key("", "model_provider", "wb-proxy")
+t = A.toml_upsert_top_key("", "model_provider", "yk-proxy")
 check("top key created on empty text",
-      t == 'model_provider = "wb-proxy"\n', repr(t))
+      t == 'model_provider = "yk-proxy"\n', repr(t))
 t = A.toml_upsert_top_key(t, "model", "m1")
-t = A.toml_upsert_table(t, "model_providers.wb-proxy",
+t = A.toml_upsert_table(t, "model_providers.yk-proxy",
                         {"name": "WB Proxy", "base_url": "http://x/v1",
                          "wire_api": "responses"})
 check("top keys stay before the table",
-      t.index("model_provider") < t.index("[model_providers.wb-proxy]"), repr(t))
+      t.index("model_provider") < t.index("[model_providers.yk-proxy]"), repr(t))
 check("table body written", 'wire_api = "responses"' in t, repr(t))
 
 print()
@@ -202,9 +202,9 @@ print("[8] toml top key inserts before the first [table] and replaces existing")
 
 t = A.toml_upsert_table("", "some_other", {"a": 1})
 t = A.toml_upsert_top_key(t, "model_provider", "old")
-t = A.toml_upsert_top_key(t, "model_provider", "wb-proxy")
+t = A.toml_upsert_top_key(t, "model_provider", "yk-proxy")
 check("existing top key replaced in place",
-      t.count('model_provider = "wb-proxy"') == 1
+      t.count('model_provider = "yk-proxy"') == 1
       and '"old"' not in t, repr(t))
 check("top key lives before the first table",
       t.index("model_provider") < t.index("[some_other]"), repr(t))
@@ -214,33 +214,33 @@ print()
 print("[9] repeated toml application is idempotent")
 
 t1 = ""
-t1 = A.toml_upsert_top_key(t1, "model_provider", "wb-proxy")
+t1 = A.toml_upsert_top_key(t1, "model_provider", "yk-proxy")
 t1 = A.toml_upsert_top_key(t1, "model", "m1")
-t1 = A.toml_upsert_table(t1, "model_providers.wb-proxy",
+t1 = A.toml_upsert_table(t1, "model_providers.yk-proxy",
                          {"name": "WB Proxy", "base_url": "http://x/v1",
                           "wire_api": "responses", "experimental_bearer_token": "k"})
 t2 = t1
-t2 = A.toml_upsert_top_key(t2, "model_provider", "wb-proxy")
+t2 = A.toml_upsert_top_key(t2, "model_provider", "yk-proxy")
 t2 = A.toml_upsert_top_key(t2, "model", "m1")
-t2 = A.toml_upsert_table(t2, "model_providers.wb-proxy",
+t2 = A.toml_upsert_table(t2, "model_providers.yk-proxy",
                          {"name": "WB Proxy", "base_url": "http://x/v1",
                           "wire_api": "responses", "experimental_bearer_token": "k"})
 check("second application changes nothing", t1 == t2, (t1, t2))
 
-t3 = A.toml_upsert_table("", "model_providers.wb-proxy",
+t3 = A.toml_upsert_table("", "model_providers.yk-proxy",
                          {"name": "WB", "env_key": "OPENAI_API_KEY"})
-t3 = A.toml_drop_table_keys(t3, "model_providers.wb-proxy", ("env_key",))
+t3 = A.toml_drop_table_keys(t3, "model_providers.yk-proxy", ("env_key",))
 check("env_key is removed when the inline token takes over",
       "env_key" not in t3 and 'name = "WB"' in t3, repr(t3))
 check("dropping an absent key is a no-op",
-      A.toml_drop_table_keys(t3, "model_providers.wb-proxy", ("env_key",)) == t3)
+      A.toml_drop_table_keys(t3, "model_providers.yk-proxy", ("env_key",)) == t3)
 
 print()
 print("[10] toml table upsert keeps other keys in the same table")
 
 t = A.toml_upsert_table("", "model_providers.deepseek", {"name": "DS", "x": 1})
-t = A.toml_upsert_table(t, "model_providers.wb-proxy", {"name": "WB"})
-check("second table appended", "[model_providers.wb-proxy]" in t, repr(t))
+t = A.toml_upsert_table(t, "model_providers.yk-proxy", {"name": "WB"})
+check("second table appended", "[model_providers.yk-proxy]" in t, repr(t))
 check("first table preserved", "[model_providers.deepseek]\nname = \"DS\"\nx = 1"
       in t, repr(t))
 t = A.toml_upsert_table(t, "model_providers.deepseek", {"name": "DS2"})
@@ -479,10 +479,10 @@ A.integrate(acct6, "codex", "http://gw:1", "k-codex", model="m-big",
 codex_cfg = os.path.join(home6, ".codex", "config.toml")
 with open(codex_cfg, encoding="utf-8") as fh:
     codex_text = fh.read()
-check("codex config selects the wb-proxy provider",
-      'model_provider = "wb-proxy"' in codex_text, codex_text)
+check("codex config selects the yk-proxy provider",
+      'model_provider = "yk-proxy"' in codex_text, codex_text)
 check("codex provider table written",
-      "[model_providers.wb-proxy]" in codex_text
+      "[model_providers.yk-proxy]" in codex_text
       and 'base_url = "http://gw:1/v1"' in codex_text, codex_text)
 with open(os.path.join(home6, ".codex", "auth.json"), encoding="utf-8") as fh:
     codex_auth = json.load(fh)
@@ -494,12 +494,12 @@ A.integrate(acct6, "dsh", "http://gw:1", "k-dsh", model="m-big",
 dsh_settings = os.path.join(home6, ".dsh", "settings.yaml")
 with open(dsh_settings, encoding="utf-8") as fh:
     dsh_text = fh.read()
-check("dsh settings.yaml has the wb-proxy provider under llm-pi-ai.providers",
+check("dsh settings.yaml has the yk-proxy provider under llm-pi-ai.providers",
       "llm-pi-ai:" in dsh_text and "providers:" in dsh_text
-      and "wb-proxy:" in dsh_text, dsh_text)
+      and "yk-proxy:" in dsh_text, dsh_text)
 check("dsh baseURL ends with /v1", "http://gw:1/v1" in dsh_text, dsh_text)
 check("dsh agent-default-model written",
-      'agent-default-model: {"provider": "wb-proxy", "model": "m-big"}'
+      'agent-default-model: {"provider": "yk-proxy", "model": "m-big"}'
       in dsh_text, dsh_text)
 with open(os.path.join(home6, ".dsh", ".credentials.yaml"),
           encoding="utf-8") as fh:
@@ -513,18 +513,18 @@ oc_path = os.path.join(home6, ".config", "opencode", "opencode.json")
 with open(oc_path, encoding="utf-8") as fh:
     oc = json.load(fh)
 check("opencode provider registered",
-      oc["provider"]["wb-proxy"]["options"]["baseURL"] == "http://gw:1/v1",
+      oc["provider"]["yk-proxy"]["options"]["baseURL"] == "http://gw:1/v1",
       oc)
-check("opencode default model written", oc.get("model") == "wb-proxy/m-big", oc)
+check("opencode default model written", oc.get("model") == "yk-proxy/m-big", oc)
 check("opencode models map written",
-      sorted(oc["provider"]["wb-proxy"]["models"]) == ["m-big", "m-small"], oc)
+      sorted(oc["provider"]["yk-proxy"]["models"]) == ["m-big", "m-small"], oc)
 check("opencode model entry carries context/output limits",
-      oc["provider"]["wb-proxy"]["models"]["m-big"].get("limit")
+      oc["provider"]["yk-proxy"]["models"]["m-big"].get("limit")
       == {"context": 128000, "output": 8192},
-      oc["provider"]["wb-proxy"]["models"])
+      oc["provider"]["yk-proxy"]["models"])
 check("opencode model without specs stays an empty object",
-      oc["provider"]["wb-proxy"]["models"]["m-small"] == {},
-      oc["provider"]["wb-proxy"]["models"])
+      oc["provider"]["yk-proxy"]["models"]["m-small"] == {},
+      oc["provider"]["yk-proxy"]["models"])
 
 A.integrate(acct6, "crush", "http://gw:1", "k-cr", model="m-big",
             models=models, home=home6)
@@ -532,11 +532,11 @@ crush_path = os.path.join(home6, ".config", "crush", "crush.json")
 with open(crush_path, encoding="utf-8") as fh:
     cr = json.load(fh)
 check("crush provider written with base_url and key",
-      cr["providers"]["wb-proxy"]["base_url"] == "http://gw:1/v1"
-      and cr["providers"]["wb-proxy"]["api_key"] == "k-cr", cr)
+      cr["providers"]["yk-proxy"]["base_url"] == "http://gw:1/v1"
+      and cr["providers"]["yk-proxy"]["api_key"] == "k-cr", cr)
 check("crush model entries carry context_window",
-      cr["providers"]["wb-proxy"]["models"][0]["context_window"] == 128000,
-      cr["providers"]["wb-proxy"]["models"])
+      cr["providers"]["yk-proxy"]["models"][0]["context_window"] == 128000,
+      cr["providers"]["yk-proxy"]["models"])
 
 A.integrate(acct6, "zcode", "http://gw:1", "k-zc", model="m-big",
             models=models, home=home6)
@@ -545,7 +545,7 @@ with open(zc_path, encoding="utf-8") as fh:
     zc = json.load(fh)
 zc_rules = zc["config"]["providerConfigRules"]["providerRules"]
 check("zcode rule carries the gateway URL and the key",
-      zc_rules[0]["providerId"] == "wb-proxy"
+      zc_rules[0]["providerId"] == "yk-proxy"
       and zc_rules[0]["config"]["api"]["baseUrl"] == "http://gw:1/v1"
       and zc_rules[0]["config"]["access"]["apiKey"] == "k-zc", zc_rules)
 check("zcode model ids carried into personalModelIds/modelOrder",
@@ -553,7 +553,7 @@ check("zcode model ids carried into personalModelIds/modelOrder",
       and zc_rules[0]["config"]["modelOrder"] == ["m-big", "m-small"],
       zc_rules[0])
 check("zcode providerOrder lists the provider",
-      zc["config"]["providerOrder"] == ["wb-proxy"], zc["config"])
+      zc["config"]["providerOrder"] == ["yk-proxy"], zc["config"])
 check("zcode schemaVersion kept", zc.get("schemaVersion") == 1, zc)
 
 for path in (codex_cfg, os.path.join(home6, ".codex", "auth.json"),
@@ -595,9 +595,9 @@ A.integrate(acct15, "zcode", "http://gw:2", "k-second", model="m-small",
 with open(os.path.join(zc_dir, "provider_config.json"), encoding="utf-8") as fh:
     zc2 = json.load(fh)
 rules2 = zc2["config"]["providerConfigRules"]["providerRules"]
-check("re-apply updates the one wb-proxy rule instead of stacking new ones",
+check("re-apply updates the one yk-proxy rule instead of stacking new ones",
       len(rules2) == 2
-      and [r["providerId"] for r in rules2] == ["other-provider", "wb-proxy"],
+      and [r["providerId"] for r in rules2] == ["other-provider", "yk-proxy"],
       rules2)
 check("re-apply refreshes key, base URL and model list",
       rules2[1]["config"]["access"]["apiKey"] == "k-second"
@@ -606,7 +606,7 @@ check("re-apply refreshes key, base URL and model list",
 check("the other provider rule survives verbatim",
       rules2[0] == zc_other_rule, rules2[0])
 check("providerOrder appends ours without touching the existing entry",
-      zc2["config"]["providerOrder"] == ["other-provider", "wb-proxy"],
+      zc2["config"]["providerOrder"] == ["other-provider", "yk-proxy"],
       zc2["config"])
 check("unrelated config keys survive",
       zc2["config"]["modelConfigRules"] == {"keep": {"me": True}},
@@ -751,7 +751,7 @@ try:
     opencode_cfg = os.path.join(home10, ".config", "opencode", "opencode.json")
     with open(opencode_cfg, "r", encoding="utf-8") as fh:
         cfg_data = json.load(fh)
-    yk_prov = (cfg_data.get("provider") or {}).get("wb-proxy") or {}
+    yk_prov = (cfg_data.get("provider") or {}).get("yk-proxy") or {}
     check("opencode models populated from catalog fallback",
           "model-fallback-1" in (yk_prov.get("models") or {}), yk_prov)
 
@@ -1000,7 +1000,7 @@ seed_dir = tempfile.mkdtemp(prefix="codex513-")
 seed_cfg = os.path.join(seed_dir, "config.toml")
 seed_auth = os.path.join(seed_dir, "auth.json")
 with open(seed_cfg, "w", encoding="utf-8") as fh:
-    fh.write('model_provider = "wb-proxy"\n\n[model_providers.wb-proxy]\nname = "WB Proxy"\n'
+    fh.write('model_provider = "yk-proxy"\n\n[model_providers.yk-proxy]\nname = "WB Proxy"\n'
              'base_url = "http://old/v1"\nwire_api = "responses"\n'
              'env_key = "OPENAI_API_KEY"\nenv_key_instructions = "export it"\n')
 codex_files = A._apply_codex({"config": seed_cfg, "auth": seed_auth},
@@ -1012,7 +1012,7 @@ check("inline bearer token is written",
 check("stale env_key and its instructions are removed",
       "env_key" not in codex_out, codex_out)
 check("top-level keys survive the cleanup",
-      'model_provider = "wb-proxy"' in codex_out and 'model = "m1"' in codex_out,
+      'model_provider = "yk-proxy"' in codex_out and 'model = "m1"' in codex_out,
       codex_out)
 shutil.rmtree(seed_dir, ignore_errors=True)
 

@@ -39,14 +39,14 @@ channel` 是**请求内容或客户端身份**没有通过渠道校验，不是�
 # Windows PowerShell
 Select-String -Path usage\usage.jsonl -Pattern '<requestId>|11-128'
 # 面板「日志」页导出，或带鉴权请求：
-Invoke-WebRequest http://127.0.0.1:8788/logs/export -OutFile wb-proxy.log -Headers @{Authorization="Bearer <API_KEY>"}
+Invoke-WebRequest http://127.0.0.1:8788/logs/export -OutFile yk-proxy.log -Headers @{Authorization="Bearer <API_KEY>"}
 ```
 
 ```bash
 # Linux / macOS
 rg -n '<requestId>|11-128' usage/usage.jsonl
 # 面板「日志」页导出，或带鉴权请求：
-curl -sS -H "Authorization: Bearer <API_KEY>" http://127.0.0.1:8788/logs/export -o wb-proxy.log
+curl -sS -H "Authorization: Bearer <API_KEY>" http://127.0.0.1:8788/logs/export -o yk-proxy.log
 ```
 
 `usage.jsonl` 的失败行通常带 `status`、`message`、`account`、`realm`、
@@ -62,7 +62,7 @@ PowerShell：
 
 ```powershell
 $env:YK_DUMP_11_128 = "full"
-.\start-wb-proxy.bat 8788
+.\start-yk-proxy.bat 8788
 # 复现一次失败后：
 Get-ChildItem usage\11-128-dumps
 ```
@@ -70,7 +70,7 @@ Get-ChildItem usage\11-128-dumps
 Linux / macOS：
 
 ```bash
-YK_DUMP_11_128=full ./start-wb-proxy.sh 8788
+YK_DUMP_11_128=full ./start-yk-proxy.sh 8788
 # 复现一次失败后：
 ls usage/11-128-dumps
 ```
@@ -168,7 +168,7 @@ You are a helpful assistant. Answer directly and concisely.
 export YK_IDENTITY_OS=Windows
 export YK_IDENTITY_ARCH=x64
 export YK_IDENTITY_NODE_VERSION=v22.21.1
-./start-wb-proxy.sh 8788
+./start-yk-proxy.sh 8788
 ```
 
 Windows PowerShell：
@@ -177,7 +177,7 @@ Windows PowerShell：
 $env:YK_IDENTITY_OS = "Linux"
 $env:YK_IDENTITY_ARCH = "x64"
 $env:YK_IDENTITY_NODE_VERSION = "v22.21.1"
-.\start-wb-proxy.bat 8788
+.\start-yk-proxy.bat 8788
 ```
 
 这是一项**对照实验**，不是已证实的通用修复。只有 `product=cli` 的请求会带

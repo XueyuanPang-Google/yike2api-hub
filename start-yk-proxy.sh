@@ -3,12 +3,12 @@
 #  Yike proxy - macOS / Linux launcher (single machine)
 #
 #  Usage:
-#     ./start-wb-proxy.sh              # default port 8788
-#     ./start-wb-proxy.sh 9000         # custom port
+#     ./start-yk-proxy.sh              # default port 8788
+#     ./start-yk-proxy.sh 9000         # custom port
 #
-#  On macOS you can also double-click start-wb-proxy.command.
+#  On macOS you can also double-click start-yk-proxy.command.
 #
-#  This is the POSIX counterpart of start-wb-proxy.bat. The .bat
+#  This is the POSIX counterpart of start-yk-proxy.bat. The .bat
 #  launchers are left in place for Windows users.
 # ===========================================================
 
@@ -33,7 +33,7 @@ SCRIPT="$HERE/yk_proxy.py"
 case "$PORT" in
   ''|*[!0-9]*)
     echo "[ERROR] invalid port: $PORT"
-    echo "        usage: ./start-wb-proxy.sh [port]"
+    echo "        usage: ./start-yk-proxy.sh [port]"
     exit 1
     ;;
 esac

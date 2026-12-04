@@ -307,7 +307,7 @@ def _extract_package(archive_path, target_version, target_tag, stage_root):
                 or manifest.get("name") != "yike2api-hub"
                 or manifest.get("version") != target_version
                 or manifest.get("tag") != target_tag
-                or manifest.get("root") != "wb-proxy"):
+                or manifest.get("root") != "yk-proxy"):
             raise UpdateError("更新包版本或目录结构不匹配")
         protected = manifest.get("protected")
         if not isinstance(protected, list) or not {"accounts/", "usage/"}.issubset(set(protected)):
@@ -395,7 +395,7 @@ def _current_version():
             text = fh.read(2 * 1024 * 1024)
     except OSError as exc:
         raise UpdateError("无法读取当前网关版本") from exc
-    match = re.search(r'server_version\s*=\s*"wb-proxy/([^\"]+)"', text)
+    match = re.search(r'server_version\s*=\s*"yk-proxy/([^\"]+)"', text)
     if not match:
         raise UpdateError("无法识别当前网关版本")
     return match.group(1)

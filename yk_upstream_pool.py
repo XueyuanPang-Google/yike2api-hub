@@ -887,6 +887,23 @@ def _resolve_ssl_factory():
     return ssl.create_default_context, ssl.create_default_context
 
 
+
+def _relax_x509_strict(context):
+    """关掉 OpenSSL 3.5+ 的 X509_STRICT 附加项（只这一条，不是跳过校验）。
+
+    希沃的证书链里有一个 CA 没有把 Basic Constraints 标 critical：Node/Windows
+    都接受，但 OpenSSL 3.5 起默认开启的 strict 检查会直接判失败
+    （"Basic Constraints of CA cert not marked critical"）。链式签名、有效期、
+    主机名仍然照常验证；想恢复严格行为设置 YK_TLS_X509_STRICT=1。
+    """
+    if str(os.environ.get("YK_TLS_X509_STRICT", "")).strip() in ("1", "true", "yes", "on"):
+        return context
+    strict = getattr(ssl, "VERIFY_X509_STRICT", 0)
+    if strict:
+        context.verify_flags &= ~strict
+    return context
+
+
 def shared_ssl_context():
     """进程级共享的出站 TLS context（懒建，只建一次）。
 
@@ -919,6 +936,7 @@ def shared_ssl_context():
                     _SSL_CONTEXT.load_verify_locations(cafile=key[1])
                 else:
                     _SSL_CONTEXT = build()
+                _relax_x509_strict(_SSL_CONTEXT)
                 if key[2] == "node" and ident in _INITIAL_SSL_FACTORIES:
                     _apply_node_tls_profile(_SSL_CONTEXT)
                 _SSL_CONTEXT_KEY = key
@@ -1076,7 +1094,7 @@ class _PooledHTTPConnection(http.client.HTTPConnection):
 
 class _PooledHTTPSConnection(http.client.HTTPSConnection):
     response_class = _PooledResponse
-    _wb_proxy_url = ""
+    _yk_proxy_url = ""
     _wb_tls_route = None
 
     def connect(self):
@@ -1109,11 +1127,11 @@ class _PooledHTTPSConnection(http.client.HTTPSConnection):
                 raise TlsBridgeConnectError(
                     "bridge_auth_unavailable", True)
             lines.append("X-WB-Bridge-Auth: " + secret)
-            if self._wb_proxy_url:
-                if "\r" in self._wb_proxy_url or "\n" in self._wb_proxy_url:
+            if self._yk_proxy_url:
+                if "\r" in self._yk_proxy_url or "\n" in self._yk_proxy_url:
                     raise TlsBridgeConnectError(
                         "upstream_proxy_invalid", False)
-                lines.append("X-WB-Upstream-Proxy: %s" % self._wb_proxy_url)
+                lines.append("X-WB-Upstream-Proxy: %s" % self._yk_proxy_url)
             lines.append("")
             lines.append("")
             try:
@@ -1452,7 +1470,7 @@ def _new_connection(scheme, host, port, proxy_info, timeout, route=None):
                        else shared_ssl_context())
             conn = _PooledHTTPSConnection(proxy_info["host"], proxy_port, timeout=timeout,
                                           context=context)
-            conn._wb_proxy_url = _proxy_url(proxy_info)
+            conn._yk_proxy_url = _proxy_url(proxy_info)
             conn._wb_tls_route = route
             tunnel_headers = {}
             auth = _proxy_auth_header(proxy_info)
