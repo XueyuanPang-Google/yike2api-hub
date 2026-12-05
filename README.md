@@ -67,7 +67,8 @@ This project is for protocol research and personal use only. Prefer the official
 
 ### 1. 本机运行
 
-- **Windows**：双击 `start-yk-proxy.bat`（静默后台运行 + 独立日志窗口）；如需前台控制台窗口，双击 `start-yk-proxy-visible.bat`。
+- **Windows 一键**：双击 `启动网关.cmd`（后台常驻、无窗口；已在跑就直接开看板）。要看实时日志用 `启动网关-可见.cmd`，输出追加到 `logs\`。
+- **Windows 脚本**：`start-yk-proxy.bat` / `start-yk-proxy-visible.bat`（上游原版启动器，仍可用）。
 - **macOS / Linux**：双击 `start-yk-proxy.command` 或在终端执行 `./start-yk-proxy.sh [端口]`（默认 8788，需要 Python 3.9+）。
 - **局域网共享模式**：运行 `start-yk-proxy-lan.bat`（Windows）或 `./start-yk-proxy-lan.sh`（macOS/Linux），首次启动将自动生成高强度 API Key 并在控制台打印。
 - 启动后访问：
