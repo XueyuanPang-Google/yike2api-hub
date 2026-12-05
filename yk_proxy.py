@@ -219,6 +219,12 @@ def _prune_yike_logins(now=None):
     for state in [k for k, v in YIKE_LOGINS.items()
                   if now - v.get("created", 0) > yk_accounts.LOGIN_TTL_SECONDS]:
         YIKE_LOGINS.pop(state, None)
+#: 界面用 intl 槽位，账号实际存 realm=yike（出站头按它选）。所有进池子的
+#: 入口都必须先过这一层，否则 "intl" 查不到任何账号 → 503「该区域没有账号」。
+def pool_realm(realm):
+    return "yike" if realm == "intl" else (realm or "")
+
+
 def detect_model_realm(model_id):
     # 希沃部署只有一个出口：模型名对不对由上游判定，这里不做国际/国内版猜测。
     if CURRENT_REALM in ("yike", "intl"):
@@ -17214,7 +17220,7 @@ def open_upstream(payload, session_key=None, target_realm=None, prebuilt_body=No
     if POOL is not None:
         POOL.apply_remaining_weights(
             remaining_schedule_weights() if remaining_priority_enabled() else None)
-    realm = target_realm or detect_model_realm(payload.get("model")) or CURRENT_REALM
+    realm = pool_realm(target_realm or detect_model_realm(payload.get("model")) or CURRENT_REALM)
     requested_model = str(payload.get("model") or "")
     model = intl_model_alias(requested_model, realm)
     texts, _ = _ensure_pools()
@@ -18010,7 +18016,7 @@ def open_upstream_with_fallback(payload, session_key=None, target_realm=None,
     realm，或客户端带了 X-Realm / ?realm=）：那是运营者写下来的意图，兜底不该
     越过它。
     """
-    realm = target_realm or detect_model_realm(payload.get("model")) or CURRENT_REALM
+    realm = pool_realm(target_realm or detect_model_realm(payload.get("model")) or CURRENT_REALM)
 
     def _backup_or_raise(exc):
         if not allow_realm_fallback or not realm_fallback_enabled():

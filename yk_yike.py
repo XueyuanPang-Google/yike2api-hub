@@ -184,9 +184,16 @@ def models(token):
         model_id = row.get("id") or row.get("modelId")
         if not model_id:
             continue
-        out.append({"id": str(model_id), "object": "model",
-                    "created": row.get("created") or 0,
-                    "owned_by": row.get("owned_by") or "seewo"})
+        entry = {"id": str(model_id), "object": "model",
+                 "created": row.get("created") or 0,
+                 "owned_by": row.get("owned_by") or row.get("provider") or "seewo"}
+        if isinstance(row.get("name"), str) and row["name"]:
+            entry["name"] = row["name"]
+        # 目录里的 input 是真实的模态声明（["text","image"]），能力列据此渲染；
+        # 不做推断，缺字段就是不声明。
+        if isinstance(row.get("input"), list):
+            entry["input"] = [str(item) for item in row["input"]]
+        out.append(entry)
     return out
 
 
