@@ -222,7 +222,22 @@ def _prune_yike_logins(now=None):
 #: 界面用 intl 槽位，账号实际存 realm=yike（出站头按它选）。所有进池子的
 #: 入口都必须先过这一层，否则 "intl" 查不到任何账号 → 503「该区域没有账号」。
 def pool_realm(realm):
-    return "yike" if realm == "intl" else (realm or "")
+    """把界面槽位映射到池里实际的 realm。
+
+    界面用 "intl" 这一个槽位（单出口），账号存的是 realm="yike"。但池里也可能
+    真有 realm="intl" 的账号（老数据、套件、或将来接回 WorkBuddy），所以只在
+    「池子里确实没有 intl 账号」时才映射过去 —— 否则会把那些账号全部漏掉。
+    """
+    realm = realm or ""
+    if realm != "intl":
+        return realm
+    try:
+        if POOL is not None and any(getattr(a, "realm", "") == "intl"
+                                    for a in POOL.accounts):
+            return realm
+    except Exception:
+        pass
+    return "yike"
 
 
 def detect_model_realm(model_id):
