@@ -175,12 +175,13 @@ table{width:100%;border-collapse:collapse;font-size:13px}
    接口仍在跑，清掉这条规则就能恢复。 */
 #btnDailyChat, #yikeActivitySection, #btnNavTasks{display:none!important}
 /* 账号表少了一列，操作列给足宽度并允许换行，免得按钮被裁掉 */
-#accounts th:last-child{width:280px}
+#accounts th:last-child{width:320px}
 #accounts th:nth-child(8){width:64px}
 #accounts th:nth-child(9){width:92px}
 /* 缓存命中率对希沃多数模型恒为 0，先收起，列太多会把操作按钮挤出去 */
 #accounts th:nth-child(10), #accounts td[data-label="缓存"]{display:none}
-#accounts td[data-label="操作"]{white-space:normal}
+#accounts td.acct-actions{white-space:normal}
+#accounts td.acct-actions .acct-actions-row{flex-wrap:wrap;gap:4px}
 #accounts th{white-space:nowrap}
 #modelsTable{table-layout:fixed}
 #modelsTable{min-width:980px}
@@ -5489,10 +5490,6 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16"/><path d="M7 15l3.5-4 3 2.5L20 7"/></svg>
         <span>用量</span>
       </button>
-      <button type="button" class="next-nav-item" data-next-tab="tasks" onclick="nextGo('tasks')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>
-        <span>自动化</span>
-      </button>
       <button type="button" class="next-nav-item" data-next-tab="agents" onclick="nextGo('agents')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="7" width="14" height="11" rx="3"/><path d="M9 7V5.5A2.5 2.5 0 0 1 11.5 3h1A2.5 2.5 0 0 1 15 5.5V7M9 12h.01M15 12h.01M9.5 15.5h5"/></svg>
         <span>智能体</span>
@@ -5620,57 +5617,11 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
     </div>
 
     <!-- 卡片 2: 国内版 (China) —— 本部署未接线，默认收起；DOM 保留，切回去时桩代码仍可用 -->
-    <div id="tabCn" class="realm-card" onclick="switchViewRealm('cn')" style="display:none">
-      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-        <span class="realm-badge-cn">国内版 (China)</span>
-        <span class="mono" style="font-size:11px;color:var(--dim)">copilot.tencent.com</span>
-        <span id="tabCnDefaultBadge" class="badge ok mini" style="font-weight:600;display:none">默认出口</span>
-        <span id="tabCnViewBadge" class="badge warn mini" style="display:none">当前视图</span>
-      </div>
-      <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px;flex-wrap:wrap">
-        <div class="credit-summary" style="display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;min-width:0">
-          <span id="tabCnAvailCred" style="font-size:22px;font-weight:700;color:var(--accent2);letter-spacing:-.5px" title="可用积分：只算启用且未触发保留/限额护栏的账号之和，与「N/M 账号」同一口径">0</span>
-          <span style="font-size:12px;color:var(--dim)">/ <span id="tabCnCredits" style="color:var(--fg);font-weight:600" title="总积分：全部账号（含停用）之和">0</span> 总积分 · <span id="tabCnAccts" style="color:var(--fg);font-weight:600">0/0 账号</span></span>
-        </div>
-        <span id="tabCnKeyBadge" class="badge warn mini" style="font-weight:600">0 个 Key</span>
-      </div>
-    </div>
-
+    
     <!-- 卡片 3: CodeArts (华为云) -->
-    <div id="tabCodearts" class="realm-card" onclick="switchViewRealm('codearts')" style="display:none">
-      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-        <span class="realm-badge-codearts">CodeArts (华为云)</span>
-        <span id="tabCodeartsHost" class="mono" style="font-size:11px;color:var(--dim)">华为云</span>
-        <span id="tabCodeartsDefaultBadge" class="badge ok mini" style="font-weight:600;display:none">默认出口</span>
-        <span id="tabCodeartsViewBadge" class="badge s mini" style="display:none">当前视图</span>
-        <span id="tabCodeartsOffline" class="badge bad mini" style="display:none">离线</span>
-      </div>
-      <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px;flex-wrap:wrap">
-        <div class="credit-summary" style="display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;min-width:0">
-          <span id="tabCodeartsHealthy" style="font-size:22px;font-weight:700;color:var(--accent);letter-spacing:-.5px" title="健康账号数 / 账号总数">—</span>
-          <span style="font-size:12px;color:var(--dim)">/ <span id="tabCodeartsTotal" style="color:var(--fg);font-weight:600">0</span> 账号 · <span id="tabCodeartsModels" style="color:var(--fg);font-weight:600">0</span> 模型 · <span id="tabCodeartsCredits" style="color:var(--fg);font-weight:600">—</span> 积分</span>
-        </div>
-        <span id="tabCodeartsKeyBadge" class="badge s mini" style="font-weight:600">0 个 Key</span>
-      </div>
-    </div>
-
+    
     <!-- 卡片 4: 网关出口控制 -->
-    <div id="cardGatewayCtrl" class="realm-card gateway-ctrl" style="cursor:default" data-single-exit-hide="1">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-        <span style="font-size:11px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.5px">网关默认出口</span>
-        <span id="activeGatewayKeyCount" class="badge ok mini" style="font-weight:600">0 个 Key 生效</span>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px;margin:2px 0 8px">
-        <span id="gatewayDot" class="dot" style="width:9px;height:9px"></span>
-        <span id="activeGatewayName" style="font-size:20px;font-weight:700;color:var(--accent);letter-spacing:-.4px">希沃一刻 (Seewo Yike)</span>
-      </div>
-      <div style="margin-top:auto">
-        <button class="toggle-realm-btn" id="btnToggleRealm" onclick="toggleActiveGatewayRealm()" style="cursor:pointer;width:100%;padding:7px 12px;font-size:12px">
-          ⇄ 切换默认出口为【希沃一刻】
-        </button>
-      </div>
-    </div>
-
+    
   </div>
   <!-- 顶部统计条：三张统计卡（JS 每轮重画 #cards 内部）+ 调度器状态行，合成
        一块面板（分段的样式见 .gw-summary / #schedulerBar）。 -->
@@ -5754,12 +5705,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
         <p>当前出口的模型目录、能力、思考档位与在售倍率。</p>
       </div>
       <div class="next-page-intro-actions">
-        <div class="next-realm-switch" id="nextGatewayRealmSwitch">
-          <button type="button" data-realm="intl" onclick="switchViewRealm('intl')">希沃一刻</button>
-          <button type="button" data-realm="cn" onclick="switchViewRealm('cn')">国内版</button>
-          <button type="button" data-realm="codearts" id="nextGatewayRealmCodearts" onclick="switchViewRealm('codearts')">CodeArts</button>
-        </div>
-      </div>
+              </div>
     </div>
 
   <!-- 版本模型库与能力清单 -->
@@ -5822,30 +5768,11 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
          （window.VIEW_REALM），与网关页两张卡片的点击完全等价；改网关默认出口
          仍然是网关页那张卡片上的按钮，两者是不同的事。合并模式下账号区块搬到
          网关页，这个开关跟着搬（见 applyAccountsTabLayout），两种布局都在。 -->
-    <div id="accountsRealmSwitch" class="realm-switch" role="group" aria-label="版本视图">
-      <button type="button" id="accountsRealmIntl" onclick="switchViewRealm('intl')" aria-pressed="false">希沃一刻</button>
-      <button type="button" id="accountsRealmCn" onclick="switchViewRealm('cn')" aria-pressed="false">国内版</button>
-      <button type="button" id="accountsRealmCodearts" onclick="switchViewRealm('codearts')" aria-pressed="false" style="display:none">CodeArts</button>
-    </div>
-  </div>
+      </div>
   <!-- 拆分模式下三个区块的落点（页头之后、原顺序）；合并模式搬走之后这里就空着 -->
   <span id="accountsHomeAnchor" hidden></span>
   <!-- CodeArts 视图：账号池由本进程直接管理。 -->
-  <section id="codeartsAccountsSection" style="display:none">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
-      <h2 style="margin:0">CodeArts 账号<em id="codeartsAcctCount"></em></h2>
-      <div class="legend" style="margin:0">账号、token 续期、模型发现、冷却与签到都由本进程直接完成。</div>
-    </div>
-    <div class="toolbar">
-      <button onclick="openCodeartsOauthModal()">+ 添加账号</button>
-      <button class="sec" onclick="codeartsCheckinAll(this)">全员签到</button>
-      <button class="sec" onclick="refreshCodeartsCredits(this)">刷新积分</button>
-      <button class="sec" onclick="codeartsKeepalive(this)">保活</button>
-      <button class="sec" onclick="loadCodeartsOverview(true)">刷新</button>
-    </div>
-    <div id="codeartsAccounts"></div>
-  </section>
-  <section id="yikeAccountsSection">
+    <section id="yikeAccountsSection">
     <h2 title="多个账号按会话粘性 + 轮询使用；某个账号被上游拒绝时自动切到下一个">
       <!-- 折叠开关：真按钮，所以键盘可达；aria-expanded、chevron
            方向与正文可见性三者永远同步。标题与计数留在正文之外，收起时仍可见。 -->
@@ -5906,8 +5833,6 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
     <button class="sec" onclick="testAccounts(this)" title="逐个真发一条最小请求，并同时检查本机到上游的网络：能分清「账号坏了」和「本机断网了」，测试通过还会清掉该账号的熔断/降权计数">一键测试</button>
     </div>
     <div class="tb-group tb-bulk">
-    <button class="sec" onclick="autoAssignSlots(this)" title="把尚未绑定出口的已启用账号依次分配到已启用的代理槽；已有绑定的账号不受影响">一键分配代理</button>
-    <button class="sec" id="btnProductAll" onclick="cycleAllProducts(this)" title="把全部账号（含另一个版本）的出站身份切到下一个：WB → VSC → CLI">一键切换所有出站身份：<span id="productAllLabel">YK</span></button>
     <button class="sec" onclick="setAll(true, this)">全部启用</button>
     <button class="sec" onclick="setAll(false, this)">全部停用</button>
     <button class="sec" onclick="setCurrentGroup(true, this)">当前分组启用</button>
@@ -5980,152 +5905,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
   </section>
   </div><!-- /pageAccounts -->
   
-  <div id="pageTasks" class="main-page">
-  <!-- 页面头部：标题 + 一行说明，与其它页面的头部结构保持一致 -->
-  <div style="margin-bottom:16px">
-    <h2 style="margin:0;font-size:17px;color:var(--fg);font-family:var(--serif);font-weight:600;letter-spacing:.02em">任务与福利</h2>
-    <div style="font-size:12px;color:var(--dim);margin-top:4px">每日活跃打卡、Buddy 加油站、成长任务与福利积分总览。</div>
-  </div>
-  <!-- 每日任务：国际版签到与国内版每日福利放在同一块，但每个动作仍有独立
-       入口；一键执行每日任务只是把它们串起来，不改变单项语义。 -->
-  <section id="sectionDailyTasks" style="margin-bottom:24px">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
-      <div>
-        <h2 style="margin:0">每日任务</h2>
-        <div style="font-size:12px;color:var(--dim)">国际版每日签到与国内版每日福利；按天刷新，可单项执行，也可一键跑完。</div>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <select id="cnCheckinAcctSelect" onchange="switchGrowthAccount(this.value)" style="background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--fg);font-family:inherit">
-          <option value="all">全部国内账号 (批量)</option>
-        </select>
-        <button class="primary" id="btnRunAllDailyTasks" onclick="runAllDailyTasks(this)">一键执行每日任务</button>
-      </div>
-    </div>
-
-    <div style="border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px;background:var(--panel2)">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:10px">
-        <div>
-          <h3 style="margin:0;font-size:14px">国际版每日签到</h3>
-          <div style="font-size:12px;color:var(--dim);margin-top:3px">每日轻量会话与网页通道打卡，触发官方发放每日活跃 Bonus Pack (+30/+50 积分)</div>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <button class="primary" id="btnPageDailyChat" onclick="doDailyChat(this)">一键国际版签到</button>
-          <!-- 只补跑今天还没有活跃打卡记录的国际版账号，名单与下方状态卡片同源。 -->
-          <button class="primary" id="btnPageDailyChatPending" onclick="doDailyChatPending(this)">未活跃打卡一键打卡</button>
-        </div>
-      </div>
-      <div style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;background:var(--panel)">
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;flex-wrap:wrap">
-          <input id="taskDailyChatPreferFlash" type="checkbox" checked onchange="saveDailyChatPreferFlash(this)" style="width:16px;height:16px">
-          <strong style="font-size:13px">优先 DeepSeek Flash，失败切免费模型</strong>
-          <em id="taskDailyChatPreferFlashState" style="font-style:normal;font-size:12px;color:var(--dim)"></em>
-        </label>
-        <div style="font-size:12px;color:var(--dim);margin-top:4px">
-          开启时先试 deepseek-v4.1-flash，失败后按当前渠道目录顺序切换免费模型；关闭时直接使用免费模型。手工指定的候选序列不受此开关影响。
-        </div>
-      </div>
-      <div class="cards" style="margin-bottom:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
-        <div class="card accent2" id="cardIntlTodayActive">
-          <div class="k">今日活跃打卡状态</div>
-          <div class="v" id="intlTodayActiveState" style="font-size:20px">-</div>
-        </div>
-        <div class="card warn">
-          <div class="k">累计活跃奖励积分</div>
-          <div class="v" id="intlTotalGranted" style="color:var(--warn)">-</div>
-        </div>
-      </div>
-      <div id="intlDailyChatPanel" style="border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:12px;line-height:1.8;background:var(--panel)">
-        <div id="intlDailyChatSlots" style="color:var(--dim)">今日时段：-</div>
-        <div id="intlDailyChatLive" style="color:var(--dim)"></div>
-        <div id="intlDailyChatPending" style="margin-top:6px"></div>
-      </div>
-    </div>
-
-    <div style="border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel2)">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:10px">
-        <div>
-          <h3 style="margin:0;font-size:14px">国内版每日福利</h3>
-          <div style="font-size:12px;color:var(--dim);margin-top:3px">Buddy 加油站签到、猫猫旅行、连登管家与抽奖、夜猫子任务；各项每日额度互不占用。</div>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <button class="primary" id="btnPageCheckin" onclick="triggerBuddyCheckin(this)">一键国内版签到</button>
-          <button id="btnCatTravel" onclick="triggerCatTravel(this)">猫猫旅行</button>
-          <button id="btnRunStreakBonus" onclick="triggerStreakBonus(this)">连登管家与抽奖</button>
-          <button id="btnRunNightTask" onclick="triggerNightTask(this)">夜猫子任务</button>
-        </div>
-      </div>
-      <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(185px,1fr))">
-        <div class="card accent2" title="Buddy 加油站每日签到活动">
-          <div class="k">本期 Buddy 加油站活动</div>
-          <div class="v" id="cnTodayCheckinState" style="font-size:17px;letter-spacing:-.2px">-</div>
-        </div>
-        <div class="card accent">
-          <div class="k">已获取福利总积分</div>
-          <div class="v" id="cnTotalGranted" style="color:var(--accent)">-</div>
-        </div>
-        <div class="card" title="Yike 成长计划连续登录活跃天数；达到 7/14/28 天可兑换连登奖励">
-          <div class="k">当前连续登录天数</div>
-          <div class="v" id="stkDays" style="color:var(--accent2)">-</div>
-          <div style="font-size:11px;color:var(--dim);margin-top:4px">Yike 成长计划</div>
-        </div>
-        <div class="card">
-          <div class="k">补签卡余额</div>
-          <div class="v" id="makeupCards">-</div>
-        </div>
-        <div class="card warn">
-          <div class="k">成长抽奖次数</div>
-          <div class="v" id="lotteryChances" style="color:var(--warn)">-</div>
-        </div>
-        <div class="card accent2">
-          <div class="k">猫猫旅行状态</div>
-          <div class="v" id="catState" style="font-size:19px">-</div>
-        </div>
-        <div class="card">
-          <div class="k">成长能量余额</div>
-          <div class="v" id="nrgBalance">-</div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 一次性 / 活动福利：成长任务、活动任务与小程序任务。猫猫旅行、连登、
-       抽奖、夜猫子都不在这里，避免一次点击误消耗每日额度。 -->
-  <section id="sectionGrowthTasks">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
-      <div>
-        <h2 style="margin:0">一次性 / 活动福利</h2>
-        <div style="font-size:12px;color:var(--dim)">批量接取、事件上报并领取成长任务、活动任务与小程序任务奖励；不包含任何每日福利。</div>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <select id="growthAcctSelect" onchange="switchGrowthAccount(this.value)" style="background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--fg);font-family:inherit">
-          <option value="all">全部国内账号 (批量)</option>
-        </select>
-        <label style="font-size:12px;color:var(--dim);display:flex;align-items:center;gap:4px">
-          <input type="checkbox" id="growthAutoClaim" checked onchange="saveGrowthAutoClaim(this.checked)"> 自动领取
-        </label>
-        <button class="primary" id="btnRunTasks" onclick="runGrowthTasks(this)">一键完成一次性任务</button>
-      </div>
-    </div>
-
-    <div style="overflow-x:auto">
-      <table id="growthTable" class="data-cards">
-        <thead>
-          <tr>
-            <th>任务名称 / 代码</th>
-            <th>任务说明</th>
-            <th>进度</th>
-            <th>奖励</th>
-            <th>状态</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </div>
-
-    <div id="taskLogBox" style="display:none;margin-top:14px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:12px;font-family:ui-monospace,monospace;line-height:1.6;max-height:220px;overflow-y:auto"></div>
-  </section>
-  </div><!-- /pageTasks -->
-
+  
   
   <!-- 账号页（issue #176）：账号多起来之后，网关页的卡片与最近请求被一长串账号
        挤到下面，所以账号列表与「当前禁用总览」单独成一个菜单，签到/活跃记录也
@@ -6404,52 +6184,11 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
       </div>
       </div>
     </details>
-    <details class="fold" id="foldCreditsBox">
-      <summary><h2>积分扣减历史</h2><span class="chev">▶</span></summary>
-      <div class="fbody">
-      <!-- 原版「积分扣减历史」区块：5 列表头与 id 与旧版逐字一致（credit history
-           套件按这些字符串找它；表头 sticky 由 #creditHistoryTable thead th 规则管）。 -->
-      <div>
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
-          <div style="font-size:12px;color:var(--dim)">当前范围内最近消耗积分（credit &gt; 0）的请求。</div>
-          <button class="sec mini" onclick="loadCreditHistory(this)">刷新</button>
-        </div>
-        <div style="overflow-x:auto;max-height:260px">
-          <table class="data-cards" id="creditHistoryTable">
-            <thead><tr><th>时间</th><th>模型</th><th>账号</th><th>积分</th><th>Token</th></tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </div>
-      </div>
-    </details>
-    <details class="fold">
+        <details class="fold">
       <summary><h2>模型性能分位</h2><span class="fbadge" id="foldPerfBadge">—</span><span class="chev">▶</span></summary>
       <div class="fbody" id="foldPerf"><div class="empty">加载中…</div></div>
     </details>
-    <details class="fold" id="foldGrantsBox">
-      <summary><h2>积分获取历史</h2><span class="chev">▶</span></summary>
-      <div class="fbody">
-      <!-- 原版「积分获取历史」区块：id、整行表头与说明与旧版逐字一致
-           （credit grants 套件按这些字符串找它）。 -->
-      <div id="creditGrantsSection">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
-          <div>
-            <div style="font-size:12px;color:var(--dim)">各账号积分包的上游发放记录（每日活跃奖励、免费套餐、活动包…）。数据是最近一次「刷新积分」的快照，要更新的数字先点账号页的「一键刷新积分」。</div>
-            <div style="font-size:12px;color:var(--dim);margin-top:4px" id="creditGrantsSummary">-</div>
-          </div>
-          <button class="sec mini" onclick="loadCreditGrants(this)">刷新</button>
-        </div>
-        <div style="overflow-x:auto;max-height:260px">
-          <table class="data-cards" id="creditGrantsTable">
-            <thead><tr><th>时间</th><th>账号</th><th>区域</th><th>名称</th><th>来源</th><th>积分</th><th>剩余</th><th>到期</th><th>状态</th></tr></thead>
-            <tbody id="creditGrantsTbody"></tbody>
-          </table>
-        </div>
       </div>
-      </div>
-    </details>
-  </div>
     </div>
   </div>
 
@@ -6598,50 +6337,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
       <div id="deletedKeySection"></div>
     </section>
 
-    <section data-cat="network">
-      <h2>CodeArts 接入 <em id="setCodeartsState"></em></h2>
-      <div style="font-size:12px;color:var(--dim);margin-bottom:12px">
-        第三个出口直接连华为云 CodeArts：OAuth 登录、token 续期、模型发现、
-        冷却与签到都在本进程内完成，不需要再跑独立的 codearts2api 服务。
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
-        <label style="display:flex;align-items:center;gap:8px;font-size:13px;min-height:40px">
-          <input id="setCodeartsEnabled" type="checkbox" style="width:16px;height:16px">
-          启用 CodeArts 出口
-        </label>
-        <label style="display:flex;align-items:center;gap:8px;font-size:13px;min-height:40px"
-               title="跟随国内版签到时段；只对已启用账号执行">
-          <input id="setCodeartsAutoCheckin" type="checkbox" style="width:16px;height:16px">
-          每天自动签到
-        </label>
-        <div>
-          <div style="font-size:12px;color:var(--dim);margin-bottom:4px">单账号并发</div>
-          <input id="setCodeartsMaxConcurrent" type="number" min="1" max="20" value="1"
-                 style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;color:var(--fg);font:inherit">
-        </div>
-        <div>
-          <div style="font-size:12px;color:var(--dim);margin-bottom:4px">管理超时（秒）</div>
-          <input id="setCodeartsTimeout" type="number" min="1" max="600"
-                 style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;color:var(--fg);font:inherit">
-        </div>
-        <div>
-          <div style="font-size:12px;color:var(--dim);margin-bottom:4px">流式超时（秒）</div>
-          <input id="setCodeartsStreamTimeout" type="number" min="1" max="3600"
-                 style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;color:var(--fg);font:inherit">
-        </div>
-        <div>
-          <div style="font-size:12px;color:var(--dim);margin-bottom:4px">模型缓存（秒）</div>
-          <input id="setCodeartsModelsTtl" type="number" min="1" max="3600"
-                 style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;color:var(--fg);font:inherit">
-        </div>
-      </div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px">
-        <button onclick="saveCodeartsSettings(this)">保存 CodeArts 设置</button>
-        <button class="sec" onclick="testCodeartsConnection(this)">测试连接</button>
-        <span id="setCodeartsHint" style="font-size:12px;color:var(--dim)"></span>
-      </div>
-    </section>
-
+    
     <section data-cat="network">
       <h2>出站 TLS 状态 <em id="setOutboundTlsState"></em></h2>
       <div style="font-size:12px;color:var(--dim);margin-bottom:12px">
@@ -6658,37 +6354,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
       <div id="setOutboundTlsWhen" style="font-size:11px;color:var(--dim);margin-top:10px"></div>
     </section>
 
-    <section data-cat="network">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
-        <div>
-          <h2 style="margin:0">账号代理槽 <em id="slotState"></em></h2>
-          <div style="font-size:12px;color:var(--dim);margin-top:4px">
-            每个账号固定绑定一个出口代理槽。槽位地址变化时绑定账号自动跟随；禁用或删除后回退直连。
-          </div>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="sec" onclick="discoverProxySlots(this)">自动发现 mihomo 端口</button>
-          <button class="sec" onclick="runSubBridgeTest(this)">测试订阅转换</button>
-          <button class="sec" onclick="runSubBridgeImport(this)">订阅转换并导入</button>
-          <button class="sec" onclick="addProxySlotRow()">+ 添加槽位</button>
-          <button onclick="saveProxySlots(this)">保存槽位</button>
-        </div>
-      </div>
-      <div style="margin-top:12px">
-        <div style="font-size:12px;color:var(--dim);margin-bottom:6px">
-          订阅链接（每行一条，支持 Clash/Mihomo 订阅、V2Ray/SS/SSR/Trojan 订阅或 base64，也可以直接填 http/socks5 代理）
-        </div>
-        <textarea id="subBridgeSubs" class="mono" style="width:100%;min-height:92px;font-size:12px" placeholder="https://example.com/sub&#10;socks5://user:pass@host:port"></textarea>
-        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
-          <button class="sec" onclick="loadSubBridgeSubs(this)">读取当前订阅</button>
-          <button class="sec" onclick="saveSubBridgeSubs(this,false)">保存订阅</button>
-          <button class="sec" onclick="saveSubBridgeSubs(this,true)">保存并转换</button>
-        </div>
-      </div>
-      <div id="slotList"></div>
-      <div id="slotDiscover"></div>
-    </section>
-
+    
     <section data-cat="limits">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
         <div>
@@ -6790,73 +6456,8 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
     </section>
 
 
-      <section data-cat="system">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
-          <div>
-            <h2 style="margin:0">模型价格估算 <em id="setPricingEnabledState"></em></h2>
-            <div style="font-size:12px;color:var(--dim);margin-top:4px">
-              按 OpenRouter 上同名模型的价格，把每条请求的 token 折算成人民币，供面板的「OpenRouter 价估算」列与「API 等价花费」卡片使用。OpenRouter 的模型级价取的是 top provider 的价，多 provider 模型通常接近最低档，因此这是参考价，不等于 Yike 官方价或结算价。<b>默认开启</b>；关闭后不再向 OpenRouter 取价，也不再折算任何金额，相关列、卡片与取价控件一并隐藏（只留这个开关）。<b>重新打开会补算关闭期间的请求</b>：那段请求按之后第一次取到的价折算并标 <code>*</code>，所以关掉再打开不会丢数。
-            </div>
-            <div id="pricingOffNote" style="display:none;font-size:12px;color:var(--dim);margin-top:4px">
-              价估算已关闭：不再取价、不再折算金额，价格列与「API 等价花费」卡片一并隐藏；重新打开后会补算关闭期间的请求。
-            </div>
-            <div id="pricingDetails">
-              <h3 style="margin:14px 0 0;font-size:14px">定价刷新 <em id="setPricingState"></em></h3>
-              <div style="font-size:12px;color:var(--dim);margin-top:4px">
-                网关每隔这段时间去 OpenRouter 取一次价：每个模型每份不同的价格存成一条<b>定价策略</b>（内容相同就复用同一条，不重复写），并声明「现在生效的是哪一条」。每条请求按它发生时生效的那一条计价，所以之后调价不会改写之前的数字；请求只记它引用的是哪条策略，不内嵌整份价格。取价时还没有价的模型，用之后第一次取到的价补算并标 <code>*</code>。没人引用、又已经不作数的策略会被清掉（每个模型至少留一条，刚取到的那批不动）。取价间隔以<b>分钟</b>计，默认 5 分钟；填 0 表示不自动刷新（仍可用「立即取价」手动取一次）。<span id="setPricingMeta"></span>
-              </div>
-              <div style="font-size:12px;color:var(--dim);margin-top:4px">
-                取价输入 = 内置目录 <b>∪</b> 网关实时目录里新增的模型，上游新上架的名字无需改代码就会进入下一轮取价；两次取价之间就被调用的新模型，第一笔请求即按内存里的目录<b>按需补价</b>。名字带渠道后缀（如 <code>-lkeap</code>）的模型默认按<b>变体后缀继承</b>向基准模型取价（要求唯一命中，命不中照旧显示未定价）；关掉开关即恢复「只有覆盖表与同名匹配才定价」。
-              </div>
-              <div id="setPricingCurrent"></div>
-              <div id="setPricingGaps"></div>
-            </div>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
-            <label class="switch">
-              <input id="setPricingEnabled" type="checkbox" onchange="savePricingEnabled(this)">
-              <span class="switch-track"></span>
-              <span>启用价估算</span>
-            </label>
-            <div id="pricingControls" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
-            <div>
-              <div style="font-size:12px;color:var(--dim);margin-bottom:4px">刷新间隔（分钟）</div>
-              <input id="setPricingMinutes" type="number" min="0" step="1" value="5"
-                     style="width:150px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;color:var(--fg);font:inherit">
-            </div>
-            <button onclick="savePricingMinutes(this)">保存</button>
-            <button onclick="refreshPricingNow(this)">立即取价</button>
-            <label style="display:flex;align-items:center;gap:6px;font-size:13px;min-height:40px">
-              <input id="setPricingVariant" type="checkbox" style="width:16px;height:16px">
-              变体后缀继承
-            </label>
-            <button onclick="savePricingVariant(this)">保存</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section data-cat="models">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
-          <div>
-            <h2 style="margin:0">启用 Anthropic Messages 接口 (Claude) <em id="setAnthropicMessagesState"></em></h2>
-            <div style="font-size:12px;color:var(--dim);margin-top:4px">
-              允许 Claude Code / Anthropic SDK 访问网关 /v1/messages。网关对内将其转换为 OpenAI Chat Completions 协议转发。
-            </div>
-            <div style="font-size:12px;color:var(--warn);margin-top:4px">
-              注意：转换层目前未保留 cache_control 语义，在长会话中可能因缓存命中率降低而导致积分消耗偏高。请知晓风险后再开启。默认关闭。
-            </div>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
-            <label style="display:flex;align-items:center;gap:6px;font-size:13px;min-height:40px">
-              <input id="setAnthropicMessages" type="checkbox" style="width:16px;height:16px">
-              启用 Messages 接口
-            </label>
-            <button onclick="saveAnthropicMessages(this)">保存</button>
-          </div>
-        </div>
-      </section>
-
+      
+      
       <section data-cat="models">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
           <div>
@@ -6930,39 +6531,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
         </div>
       </section>
 
-      <section data-cat="network">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
-          <div>
-            <h2 style="margin:0">自动切换出站身份 <em id="setAutoSwitchState"></em></h2>
-            <div style="font-size:12px;color:var(--dim);margin-top:4px">
-              某账号在某模型上被上游限流（429）时，自动在 WB / VSC / CLI 之间换身分重试，每轮最多 4 次。三条身分走不同的配额通道，开启后 429 会少一些。默认关闭。
-            </div>
-            <div style="font-size:12px;color:var(--warn);margin-top:4px">
-              注意：切换后的身分会被保存，重启后继续沿用，不会自动回到 WB。
-            </div>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
-            <label style="display:flex;align-items:center;gap:6px;font-size:13px;min-height:40px">
-              <input id="setAutoSwitch" type="checkbox" style="width:16px;height:16px">
-              启用自动切换
-            </label>
-            <div style="display:flex;align-items:center;gap:10px;font-size:13px;min-height:40px;flex-wrap:wrap">
-              允许切换的身份：
-              <label style="display:flex;align-items:center;gap:4px">
-                <input id="setAutoSwitchWB" type="checkbox" style="width:16px;height:16px">WB
-              </label>
-              <label style="display:flex;align-items:center;gap:4px">
-                <input id="setAutoSwitchVSC" type="checkbox" style="width:16px;height:16px">VSC
-              </label>
-              <label style="display:flex;align-items:center;gap:4px">
-                <input id="setAutoSwitchCLI" type="checkbox" style="width:16px;height:16px">CLI
-              </label>
-            </div>
-            <button onclick="saveAutoSwitchProduct(this)">保存</button>
-          </div>
-        </div>
-      </section>
-
+      
       <section data-cat="network">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
           <div>
@@ -6985,59 +6554,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
         </div>
       </section>
 
-      <section data-cat="network">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
-          <div>
-            <h2 style="margin:0">出站身份版本号 <em id="setIdentityVersionsState"></em></h2>
-            <div style="font-size:12px;color:var(--dim);margin-top:4px">
-              三套身份当前发出去的版本号。默认值来自抓包与官方包解包核对，只有默认值有对应的头族与请求体配套。
-            </div>
-            <div style="font-size:12px;color:var(--warn);margin-top:4px">
-              修改版本号只改字符串，不会同步头族/请求体/ID 形态；与默认值不一致时可能触发上游校验，存在封号风险。修改需要输入面板密码。
-            </div>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
-            <button class="sec mini" onclick="toggleIdentityVersionEditor()">修改版本号</button>
-          </div>
-        </div>
-        <div id="identityVersionSummary" style="font-size:12px;color:var(--dim);line-height:1.9"></div>
-        <div id="identityVersionEditor" style="display:none;margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:10px">
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px">
-            <label style="font-size:12px;color:var(--dim)">Yike 国际版
-              <input id="setIdentityVerDesktopIntl" type="text" style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:inherit;color:var(--fg)">
-            </label>
-            <label style="font-size:12px;color:var(--dim)">Yike 国内版
-              <input id="setIdentityVerDesktopCn" type="text" style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:inherit;color:var(--fg)">
-            </label>
-            <label style="font-size:12px;color:var(--dim)">桌面端内置 CLI
-              <input id="setIdentityVerDesktopCli" type="text" style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:inherit;color:var(--fg)">
-            </label>
-            <label style="font-size:12px;color:var(--dim)">VSCode 扩展
-              <input id="setIdentityVerVscodeProduct" type="text" style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:inherit;color:var(--fg)">
-            </label>
-            <label style="font-size:12px;color:var(--dim)">宿主 VSCode
-              <input id="setIdentityVerVscodeIde" type="text" style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:inherit;color:var(--fg)">
-            </label>
-            <label style="font-size:12px;color:var(--dim)">CodeBuddy CLI
-              <input id="setIdentityVerCli" type="text" style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:inherit;color:var(--fg)">
-            </label>
-            <label style="font-size:12px;color:var(--dim)">OpenAI Node SDK
-              <input id="setIdentityVerSdk" type="text" style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:inherit;color:var(--fg)">
-            </label>
-            <label style="font-size:12px;color:var(--dim)">Node 版本
-              <input id="setIdentityVerNode" type="text" style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:inherit;color:var(--fg)">
-            </label>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px">
-            <label style="font-size:13px;color:var(--dim)">面板密码
-              <input id="setIdentityVersionPassword" type="password" autocomplete="current-password" style="background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:inherit;color:var(--fg)">
-            </label>
-            <button onclick="saveIdentityVersions(this)">保存版本号</button>
-            <span style="font-size:12px;color:var(--warn)">保存后立即生效；输入框留空表示恢复默认</span>
-          </div>
-        </div>
-      </section>
-
+      
       <section data-cat="network">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
           <div>
@@ -11484,7 +11001,6 @@ function accountRow(a){
         : '<div style="font-size:10px;color:var(--dim);margin-top:2px;cursor:pointer;opacity:.7" title="点击设置该账号禁用的模型：命中的模型不再派给这个号，池子里其他号照常接单" onclick="editAccountDisabledModels(&quot;' + uidAttr + '&quot;)">+ 禁用模型</div>')
     + err + '</td>'
     + '<td style="text-align:center" data-label="状态">' + state + '</td>'
-    + '<td style="text-align:center" data-label="今日活动">' + activityStatusChip(a) + '</td>'
     + '<td style="text-align:center" data-label="出口">' + slotSelectHtml(a) + '</td>'
     + '<td style="text-align:center;white-space:nowrap" data-label="权重">'
     +   '<select class="mini-select" title="' + esc(WEIGHT_TIP) + '" onchange="setAccountWeight(&quot;' + uidAttr + '&quot;, this.value, this)">' + weightOpts + '</select></td>'
@@ -11504,12 +11020,6 @@ function accountRow(a){
     +     '<button class="sec mini" onclick="exportOne(&quot;' + uidAttr + '&quot;)">导出</button>'
     +   '</div>'
     +   '<div class="acct-actions-row">'
-    +     '<span class="id-btn-label">出站身份：</span>'
-    +     '<div class="id-btn-group" title="出站身份：WB = Yike 独立桌面客户端（默认），VSC = 官方 VSCode 插件，CLI = 官方 CodeBuddy CLI；三者对应不同的出站指纹与配额通道。">'
-    +       '<button class="id-btn' + ((!a.product || a.product === 'yike') ? ' active' : '') + '" onclick="setAccountProduct(&quot;' + uidAttr + '&quot;, &quot;yike&quot;, this)">YK</button>'
-    +       '<button class="id-btn' + (a.product === 'vscode' ? ' active' : '') + '" onclick="setAccountProduct(&quot;' + uidAttr + '&quot;, &quot;vscode&quot;, this)">VSC</button>'
-    +       '<button class="id-btn' + (a.product === 'cli' ? ' active' : '') + '" onclick="setAccountProduct(&quot;' + uidAttr + '&quot;, &quot;cli&quot;, this)">CLI</button>'
-    +     '</div>'
     +     '<button class="danger mini" onclick="deleteAccount(&quot;' + uidAttr + '&quot;,&quot;' + nameAttr + '&quot;, this)">删除</button>'
     +   '</div>'
     + '</div>'
@@ -12153,7 +11663,6 @@ function renderAccounts(){
     + '<th style="text-align:center;width:76px">版本</th>'
     + '<th style="text-align:left">账号</th>'
     + '<th style="text-align:center;width:84px">状态</th>'
-    + '<th style="text-align:center;width:118px">今日活动</th>'
     + '<th style="text-align:center;width:150px">出口</th>'
     + '<th style="text-align:center;width:78px">权重</th>'
     + '<th class="acct-credits-col" style="text-align:left;width:120px">积分</th>'
