@@ -71,3 +71,6 @@ desktop.ini
 
 # Local Docker Compose override
 docker-compose.override.yml
+
+# 一次性用的 MD3 色彩生成器（生成的令牌已写进 dashboard.html）
+node_modules/

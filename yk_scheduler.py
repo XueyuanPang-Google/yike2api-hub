@@ -898,8 +898,11 @@ class Scheduler:
         mode_cn = ("整点排程 (签到 %s · 猫猫旅行 %s · 每日活跃上报 · "
                    "Token保活 %s · 夜猫 %s) + 模型额度窗口探针"
                    % (checkin, travel, keepalive, cat))
-        mode_intl = ("账号 Token 自动保活与凭证常驻 (每日 %s 集中巡检) "
-                     "+ 模型额度窗口探针" % keepalive)
+        # 本部署的默认视图就是希沃出口（界面用 intl 这个老槽位），所以
+        # mode 与 mode_intl 都描述希沃：账号探活 + 限流窗口探针。
+        mode_yike = ("账号 Token 探活与凭证常驻 (每日 %s 集中巡检) "
+                     "+ 上游限流窗口探针" % keepalive)
+        mode_intl = mode_yike
         return {
             "enabled": self.enabled,
             "mode": mode_cn,

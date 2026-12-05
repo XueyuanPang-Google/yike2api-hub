@@ -33,6 +33,7 @@ import json
 import os
 import queue
 import random
+import secrets
 # 单请求体上限。默认值从 50MB 收紧到 16MB，是「内存护栏」：body 先整体读成 bytes、
 # 再 decode 成 str、再 json.loads 成对象，实测 50MB body 的 decode+parse 峰值约
 # 109MB、单请求峰值约 160MB；而读 body 发生在 chat 信号量 acquire 之前、线程数又
@@ -205,10 +206,23 @@ def restart_hint():
     """Launcher that stops every running copy first."""
     return "restart-yk-proxy.bat" if IS_WINDOWS else "./restart-yk-proxy.sh"
 CURRENT_REALM = os.environ.get("YK_PROXY_DEFAULT_REALM", "yike")
+#: 希沃扫码登录的在飞会话：state -> {qrkey, url, created}。只在进程内，
+#: 与 OAuth 的 state 表同一生命周期（重启即失效，重扫即可）。
+_YIKE_MODELS = {}
+YIKE_LOGINS = {}
+YIKE_LOGINS_LOCK = threading.Lock()
+
+
+def _prune_yike_logins(now=None):
+    """丢掉过期的登录会话，避免长时间开着页面时无界增长。"""
+    now = time.time() if now is None else now
+    for state in [k for k, v in YIKE_LOGINS.items()
+                  if now - v.get("created", 0) > yk_accounts.LOGIN_TTL_SECONDS]:
+        YIKE_LOGINS.pop(state, None)
 def detect_model_realm(model_id):
     # 希沃部署只有一个出口：模型名对不对由上游判定，这里不做国际/国内版猜测。
-    if CURRENT_REALM == "yike":
-        return "yike"
+    if CURRENT_REALM in ("yike", "intl"):
+        return CURRENT_REALM
     if not model_id:
         return CURRENT_REALM
     m = str(model_id).lower()
@@ -1508,12 +1522,23 @@ def row_realm(row):
     return "intl"
 
 
+#: 老界面/老 Key 里的 "intl" 在本部署指的就是希沃出口。账号本身仍存
+#: realm=yike（出站头按它选），过滤时两边互认，避免账号在 intl 视图里消失。
+REALM_ALIASES = {"intl": ("yike",), "yike": ("yike", "intl")}
+
+
+def realm_aliases(realm):
+    if not realm:
+        return ()
+    return REALM_ALIASES.get(realm, (realm,))
+
+
 def row_matches_realm(row, realm):
     # None means every realm. "all" is accepted here as well so that a caller
     # that forwards the literal cannot silently match nothing: the previous
     # behaviour compared every row's realm against the string "all".
     if not realm or realm == "all": return True
-    return row_realm(row) == realm
+    return row_realm(row) in realm_aliases(realm)
 def realm_scope(realm, fallback=None):
     """Map a caller-supplied realm onto a log filter.
 
@@ -7065,10 +7090,10 @@ def realm_state_file():
 def _realm_selectable(realm):
     """这个出口现在能不能被选中。
 
-    intl/cn 永远可用；codearts 只有配置完整时才可用，避免持久化了一个已经
-    被删掉/关闭的出口，进程起来后所有未绑定 Key 都打到 503。
+    yike 是本部署的唯一出口；intl/cn 仍可用（老配置、老 Key 绑定不会被拒）；
+    codearts 只有配置完整时才可用，避免持久化了一个已经被删掉/关闭的出口。
     """
-    if realm in ("intl", "cn"):
+    if realm in ("yike", "intl", "cn"):
         return True
     if realm == "codearts":
         try:
@@ -7079,11 +7104,12 @@ def _realm_selectable(realm):
 
 
 def realm_options():
-    """看板/`/realm` 的出口选项。CodeArts 未配置时不出现在列表里。"""
-    options = ["intl", "cn"]
-    if _realm_selectable("codearts"):
-        options.append("codearts")
-    return options
+    """看板/`/realm` 的出口选项。
+
+    希沃部署只有一个真实出口，所以只报它一个：老的双卡界面会把账号漏在
+    两张卡片之外（账号 realm=yike，两张卡却按 intl/cn 过滤）。
+    """
+    return ["intl"]
 
 
 def reconcile_codearts_realm():
@@ -7106,7 +7132,7 @@ def load_persisted_realm():
             with open(path, "r", encoding="utf-8") as fh:
                 d = json.load(fh)
                 r = d.get("realm")
-                if r in ("intl", "cn", "codearts"):
+                if r in ("yike", "intl", "cn", "codearts"):
                     if r == "codearts" and not _realm_selectable(r):
                         log("persisted realm 'codearts' is not configured; "
                             "falling back to intl")
@@ -7118,7 +7144,7 @@ def load_persisted_realm():
     return CURRENT_REALM
 def save_persisted_realm(realm):
     global CURRENT_REALM
-    if realm in ("intl", "cn", "codearts"):
+    if realm in ("yike", "intl", "cn", "codearts"):
         if realm == "codearts" and not _realm_selectable(realm):
             return CURRENT_REALM
         CURRENT_REALM = realm
@@ -7151,7 +7177,11 @@ def account_views(realm=None):
     """List view of every account, including a live readiness flag."""
     if not POOL:
         return []
-    rows = POOL.list_public(realm=realm)
+    rows = POOL.list_public(realm=None)
+    # "all" 必须原样放行：它不在别名表里，按别名过滤会一行都不剩。
+    if realm and realm != "all":
+        allowed = realm_aliases(realm)
+        rows = [row for row in rows if row.get("realm") in allowed]
     for row in rows:
         row["poolScope"] = yk_pool_scope.normalize_scope(
             row.get("poolScope"))
@@ -15436,7 +15466,7 @@ def build_starved_retry_body(body, floor=0):
 def build_upstream_body(payload):
     # 希沃出口：只留 OpenAI 白名单字段并强制 stream=true。Yike 的
     # conversation/cache_retention/metadata 注入对希沃是噪音，全部不转发。
-    if CURRENT_REALM == "yike":
+    if CURRENT_REALM in ("yike", "intl"):
         return yk_yike.chat_body(payload)
     model = payload.get("model") or ""
     # Map an unsupported level before anything below reads the effort, so the
@@ -22180,11 +22210,22 @@ class Handler(BaseHTTPRequestHandler):
                 break
         if account is None:
             return self._json(200, {"object": "list", "data": []})
+        # 5 分钟缓存：面板每次进页都会拉一次目录，直接打上游既慢又白吃额度。
+        cached = _YIKE_MODELS.get("rows")
+        if cached and time.time() - _YIKE_MODELS.get("at", 0) < 300:
+            return self._json(200, dict(cached, catalog=_YIKE_MODELS["meta"]))
         try:
             rows = yk_yike.models(account.access_token)
         except Exception as exc:
+            if cached:
+                stale = dict(cached, catalog=dict(_YIKE_MODELS["meta"], stale=True))
+                return self._json(200, stale)
             return self._error(502, "希沃模型目录获取失败：%s" % exc)
-        return self._json(200, {"object": "list", "data": rows})
+        payload = {"object": "list", "data": rows}
+        # fetched_at 用 epoch 秒：面板的 fmtCatalogStamp 按秒渲染时间戳。
+        meta = {"source": "endpoint", "fetched_at": int(time.time())}
+        _YIKE_MODELS.update({"rows": payload, "at": time.time(), "meta": meta})
+        return self._json(200, dict(payload, catalog=meta))
 
     def _get_v1_models(self):
         if not self._authorized():
@@ -22192,7 +22233,7 @@ class Handler(BaseHTTPRequestHandler):
         req_realm = self._request_realm() or CURRENT_REALM
         if req_realm == "codearts":
             return self._get_codearts_models()
-        if req_realm == "yike":
+        if req_realm in ("yike", "intl"):
             return self._get_yike_models()
         try:
             entries = fetch_models(realm=req_realm)
@@ -22387,7 +22428,7 @@ class Handler(BaseHTTPRequestHandler):
         # ?uid= narrows it to specific accounts (repeatable, comma-joined),
         # which is how the per-row "export" button works.
         realm = (query.get("realm") or [None])[0] or None
-        if realm not in ("intl", "cn"):
+        if realm not in ("yike", "intl", "cn"):
             realm = None
         include_secrets = (query.get("secrets") or ["1"])[0] not in ("0", "false", "no")
         uids = []
@@ -22427,7 +22468,49 @@ class Handler(BaseHTTPRequestHandler):
         if not self._authorized():
             return
         state = (query.get("state") or [""])[0]
+        with YIKE_LOGINS_LOCK:
+            is_yike = state in YIKE_LOGINS
+        if is_yike:
+            return self._json_panel(200, self._poll_yike_login(state))
         return self._json_panel(200, POOL.poll_login(state))
+
+    def _poll_yike_login(self, state):
+        with YIKE_LOGINS_LOCK:
+            info = YIKE_LOGINS.get(state)
+        if not info:
+            return {"status": "unknown", "message": "登录会话不存在，请重新生成二维码"}
+        if time.time() - info["created"] > yk_accounts.LOGIN_TTL_SECONDS:
+            with YIKE_LOGINS_LOCK:
+                YIKE_LOGINS.pop(state, None)
+            return {"status": "expired", "message": "二维码已过期，请重新生成"}
+        try:
+            result = yk_yike.qr_poll(info["qrkey"])
+        except Exception as exc:
+            return {"status": "pending", "message": "轮询失败：%s" % exc}
+        code = result["status"]
+        if code in (202, 200) and not result.get("token"):
+            return {"status": "pending", "message": "等待扫码"}
+        if code == 201:
+            return {"status": "pending", "message": "已扫码，请在手机上确认"}
+        if code in (300, 501):
+            with YIKE_LOGINS_LOCK:
+                YIKE_LOGINS.pop(state, None)
+            return {"status": "expired", "message": "二维码已过期，请重新生成"}
+        token = result.get("token")
+        if not token:
+            return {"status": "error", "message": result.get("message") or "扫码失败"}
+        try:
+            data = yk_yike.account_from_token(token, source="yike-qr")
+            account = yk_accounts.Account(data)
+            POOL.add(account)
+        except Exception as exc:
+            return {"status": "error", "message": "账号入池失败：%s" % exc}
+        with YIKE_LOGINS_LOCK:
+            YIKE_LOGINS.pop(state, None)
+        log("yike login done: account %s" % account.uid[:12])
+        return {"status": "ok", "message": "登录成功",
+                "account": {"uid": account.uid, "realm": "yike",
+                            "nickname": account.nickname or account.uid[:8]}}
 
     def _get_usage_analytics(self, query):
         if not self._authorized():
@@ -23610,7 +23693,7 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     realm = str(stored.get("realm") or "").strip().lower()
                 if realm not in yk_settings.REALMS:
-                    return self._error(400, "realm must be intl, cn, codearts or empty",
+                    return self._error(400, "realm must be yike, intl, cn, codearts or empty",
                                        "invalid_request_error")
                 if realm == "codearts" and not _realm_selectable("codearts"):
                     return self._error(
@@ -25613,8 +25696,8 @@ class Handler(BaseHTTPRequestHandler):
                                     "panel session, not an API key",
                                "invalid_request_error")
         new_realm = payload.get("realm")
-        if new_realm not in ("intl", "cn", "codearts"):
-            return self._error(400, "realm must be intl, cn or codearts",
+        if new_realm not in ("yike", "intl", "cn", "codearts"):
+            return self._error(400, "realm must be yike, intl, cn or codearts",
                                "invalid_request_error")
         if new_realm == "codearts" and not _realm_selectable("codearts"):
             return self._error(
@@ -25701,6 +25784,9 @@ class Handler(BaseHTTPRequestHandler):
         return self._json_panel(200, {"results": results, "accounts": account_views()})
 
     def _route_accounts_login_start(self, payload):
+        target = (payload.get("realm") or CURRENT_REALM or "").strip().lower()
+        if target in ("yike", "intl"):
+            return self._route_yike_login_start(payload)
         platform = payload.get("platform") or "CLI"
         target_realm = payload.get("realm") or CURRENT_REALM
         slot_id = payload.get("proxySlot")
@@ -25738,7 +25824,41 @@ class Handler(BaseHTTPRequestHandler):
 
     def _route_accounts_login_cancel(self, payload):
         state = payload.get("state") or ""
-        return self._json(200, {"cancelled": POOL.cancel_login(state)})
+        cancelled = POOL.cancel_login(state)
+        if not cancelled:
+            with YIKE_LOGINS_LOCK:
+                cancelled = bool(YIKE_LOGINS.pop(state, None))
+        return self._json(200, {"cancelled": cancelled})
+
+    # ---- 希沃扫码登录 ----
+    def _route_yike_login_start(self, payload):
+        """要一张希沃二维码。
+
+        契约与 OAuth 那条完全一致（state + url + status 轮询），只是把
+        「浏览器打开授权链接」换成「手机扫二维码」；`qr` 是给 <img> 用的
+        二维码图地址，`url` 是二维码里的原文，任一可用即可。
+        """
+        try:
+            qr = yk_yike.qr_new()
+        except Exception as exc:
+            return self._error(502, "希沃登录二维码获取失败：%s" % exc)
+        state = secrets.token_urlsafe(16)
+        with YIKE_LOGINS_LOCK:
+            _prune_yike_logins()
+            YIKE_LOGINS[state] = {"qrkey": qr["qrkey"], "url": qr["data"],
+                                  "created": time.time()}
+        log("yike login started (state=%s)" % state[:8])
+        return self._json(200, {
+            "state": state,
+            "authUrl": qr["data"],
+            "url": qr["data"],
+            # 二维码图用外部渲染服务：仓库坚持纯标准库，自己没有 QR 编码器；
+            # 离线时页面仍显示 `url` 原文，可以手动打开。
+            "qr": ("https://api.qrserver.com/v1/create-qr-code/?size=260x260"
+                   "&margin=8&data=" + urllib.parse.quote(qr["data"], safe="")),
+            "realm": "yike",
+            "platform": "Yike",
+        })
 
     def _route_accounts_import_desktop(self, payload):
         # Two ways to call this:
@@ -26188,8 +26308,8 @@ class Handler(BaseHTTPRequestHandler):
         overwrite = bool(payload.get("overwrite"))
         forced_realm = (payload.get("realm") or "").strip().lower() or None
         forced_group = str(payload.get("group") or "").strip()[:64]
-        if forced_realm and forced_realm not in ("intl", "cn"):
-            return self._error(400, "realm must be intl or cn", "invalid_request_error")
+        if forced_realm and forced_realm not in ("yike", "intl", "cn"):
+            return self._error(400, "realm must be yike, intl or cn", "invalid_request_error")
         if forced_group:
             # An import-level group applies to every row and wins over any stale
             # label inside the file, just like an explicitly forced realm.

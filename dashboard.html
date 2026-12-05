@@ -44,58 +44,42 @@ const PANEL_REMEMBER_KEY = 'yk-proxy-panel-remember';
 </script>
 <style>
 :root{
-  /* 对比度增强 v2（2026-10-15）：信号元素进一步推强。
-     --accent 3.90→6.23、--dim 4.48→5.35(bg)、--accent2 3.93→5.75、
-     bg/panel 层次 1.09→1.19、边框 1.28→1.56。 */
-  --bg:#efebe0; --panel:#ffffff; --panel2:#e9e5d6; --panel3:#e0dbc9;
-  --line:#d5cfbc; --line-hover:#c5bfab;
-  --fg:#1f1e1b; --dim:#625f57; --dim-light:#87847a;
-  --accent:#a14427; --accent-hover:#8a3a20; --accent-soft:rgba(161,68,39,.09);
-  --accent-selected-bg:rgba(161,68,39,.14); --bad-selected-bg:rgba(181,71,59,.12);
-  --accent2:#497035; --accent2-soft:rgba(73,112,53,.12);
-  --warn:#a0691c; --warn-soft:rgba(183,121,31,.12);
-  --think:#7d5c8a; --think-soft:rgba(125,92,138,.10);
-  --bad:#b5473b; --bad-soft:rgba(181,71,59,.09);
-  --shadow-sm:0 1px 2px 0 rgba(31,30,27,.05);
-  --shadow:0 1px 2px 0 rgba(31,30,27,.05),0 4px 14px rgba(31,30,27,.04);
-  --shadow-md:0 2px 6px 0 rgba(31,30,27,.06),0 12px 32px rgba(31,30,27,.09);
-  --header-bg:rgba(239,235,224,.92);
-  --on-accent:#fff; --danger-bg:rgba(181,71,59,.14); --danger-border:rgba(181,71,59,.35);
-  --overlay-mask:rgba(15,23,42,.45); --terminal-bg:#16140f; --terminal-head:#1d1b15;
-  --terminal-border:#2b2820; --terminal-fg:#d6d3c9; --terminal-dim:#7c796f;
-  --terminal-error:#ef4444; --terminal-warn:#f59e0b; --terminal-ok:#10b981;
-  --chart-axis:#1e293b; --chart-text:#64748b; --chart-bar:#38bdf8; --chart-line:#a78bfa;
-  --summary-row-bg:rgba(37,99,235,.06); --toast-bad-bg:rgba(254,242,242,.98); --toast-warn-bg:rgba(255,251,235,.98);
-  /* 页面左右留白：header 与 main 共用同一个值，窄屏收窄、宽屏封顶 28px，
-     免得主区域两侧堆出一大片用不上的空白。 */
-  --page-pad:clamp(14px,1.4vw,28px);
-  --serif:ui-serif, Georgia, "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
-  --radius-card:12px; --radius-control:8px; --radius-pill:12px;
-  color-scheme:light;
+  /* Material 3 基线配色：种子 #6750A4（M3 baseline primary），由官方
+     @material/material-color-utilities 的 SchemeTonalSpot 生成，light/dark 各一套。
+     语义映射：accent→primary、accent2(正向)→tertiary、warn→secondary、bad→error，
+     表面用 surfaceContainer* 阶梯，边框用 outline/outlineVariant。 */
+  --bg:#fdf7ff; --panel:#f8f2fa; --panel2:#ece6ee; --panel3:#e6e0e9;
+  --line:#cac4cf; --line-hover:#7a757f;
+  --fg:#1d1b20; --dim:#49454e; --dim-light:#7a757f;
+  --accent:#65558f; --accent-hover:#65558f; --accent-soft:#e9ddff;
+  --accent-selected-bg:#e9ddff; --bad-selected-bg:#ffdad6;
+  --accent2:#7e5260; --accent2-soft:#ffd9e3;
+  --warn:#625b71; --warn-soft:#e8def8;
+  --think:#7e5260; --think-soft:#ffd9e3;
+  --bad:#ba1a1a; --bad-soft:#ffdad6;
+  --on-accent:#ffffff; --danger-bg:#ffdad6; --danger-border:#ba1a1a;
+  --header-bg:#f2ecf4;
+  --overlay-mask:#000000;
+  --shadow-sm:0 1px 2px 0 rgba(0,0,0,0.10);
+  --shadow:0 1px 2px 0 rgba(0,0,0,0.10),0 4px 14px rgba(0,0,0,0.08);
+  --shadow-md:0 2px 6px 0 rgba(0,0,0,0.12),0 12px 32px rgba(0,0,0,0.16);
 }
 [data-theme="dark"]{
-  /* 对比度增强 v2（2026-10-15）：--accent 4.73→5.52、表面层次 1.13→1.19、
-     边框 1.38→1.61。暗色下强调色提亮保持信号锐度。 */
-  --bg:#1f1e1b; --panel:#2d2c25; --panel2:#38362f; --panel3:#433f37;
-  --line:#4f4b42; --line-hover:#5d584e;
-  --fg:#edebe3; --dim:#a5a29a; --dim-light:#7c796f;
-  --accent:#e88a68; --accent-hover:#f0967a; --accent-soft:rgba(232,138,104,.14);
-  --accent-selected-bg:rgba(232,138,104,.18); --bad-selected-bg:rgba(217,123,114,.16);
-  --accent2:#8fae78; --accent2-soft:rgba(143,174,120,.15);
-  --warn:#d9b25f; --warn-soft:rgba(217,178,95,.15);
-  --think:#bfa3cc; --think-soft:rgba(191,163,204,.15);
-  --bad:#d97b72; --bad-soft:rgba(217,123,114,.15);
-  --shadow-sm:0 1px 2px 0 rgba(0,0,0,.25);
-  --shadow:0 1px 2px 0 rgba(0,0,0,.25),0 4px 14px rgba(0,0,0,.25);
-  --shadow-md:0 2px 6px 0 rgba(0,0,0,.3),0 12px 32px rgba(0,0,0,.4);
-  --header-bg:rgba(31,30,27,.92);
-  --on-accent:#fff; --danger-bg:rgba(217,123,114,.15); --danger-border:rgba(217,123,114,.35);
-  --overlay-mask:rgba(0,0,0,.65); --terminal-bg:#16140f; --terminal-head:#1d1b15;
-  --terminal-border:#2b2820; --terminal-fg:#d6d3c9; --terminal-dim:#7c796f;
-  --terminal-error:#ef4444; --terminal-warn:#f59e0b; --terminal-ok:#10b981;
-  --chart-axis:#cbd5e1; --chart-text:#94a3b8; --chart-bar:#38bdf8; --chart-line:#c084fc;
-  --summary-row-bg:rgba(59,130,246,.12); --toast-bad-bg:rgba(69,10,10,.95); --toast-warn-bg:rgba(69,43,8,.95);
-  color-scheme:dark;
+  --bg:#141218; --panel:#1d1b20; --panel2:#2b292f; --panel3:#36343a;
+  --line:#49454e; --line-hover:#948f99;
+  --fg:#e6e0e9; --dim:#cac4cf; --dim-light:#948f99;
+  --accent:#cfbdfe; --accent-hover:#cfbdfe; --accent-soft:#4d3d75;
+  --accent-selected-bg:#4d3d75; --bad-selected-bg:#93000a;
+  --accent2:#efb8c8; --accent2-soft:#633b48;
+  --warn:#cbc2db; --warn-soft:#4a4458;
+  --think:#efb8c8; --think-soft:#633b48;
+  --bad:#ffb4ab; --bad-soft:#93000a;
+  --on-accent:#36275d; --danger-bg:#93000a; --danger-border:#ffb4ab;
+  --header-bg:#211f24;
+  --overlay-mask:#000000;
+  --shadow-sm:0 1px 2px 0 rgba(0,0,0,0.30);
+  --shadow:0 1px 2px 0 rgba(0,0,0,0.30),0 4px 14px rgba(0,0,0,0.24);
+  --shadow-md:0 2px 6px 0 rgba(0,0,0,0.34),0 12px 32px rgba(0,0,0,0.40);
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);
@@ -1853,7 +1837,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
       v['--radius-control'] = Math.max(6, Math.round(r*0.6)) + 'px';
     });
   });
-  function getStyle(){ try { var s=localStorage.getItem(THEME_STYLE_KEY); return THEME_STYLES[s] ? s : 'alibaba'; } catch(e){ return 'alibaba'; } }
+  function getStyle(){ try { var s=localStorage.getItem(THEME_STYLE_KEY); return THEME_STYLES[s] ? s : 'material'; } catch(e){ return 'alibaba'; } }
   function setStyleAttr(s){ document.documentElement.setAttribute('data-theme-style',s); }
   var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   function getPref(){
@@ -1880,7 +1864,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
   var svgMonitor = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>';
 
   function applyStyle(style){
-    if(!THEME_STYLES[style]) style = 'alibaba';
+    if(!THEME_STYLES[style]) style = 'material';
     var vars = THEME_STYLES[style][resolvedTheme === 'dark' ? 'dark' : 'light'];
     setStyleAttr(style);
     // 新面板有自己的 token；旧主题预设只保留亮/暗切换，不再往根节点写
@@ -2150,7 +2134,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     '(选填，留空 = 不限制)': '(optional, empty = no limit)',
     '+ 添加 API Key': '+ Add API Key',
     '+ 添加槽位': '+ Add slot',
-    '+ 添加账号 (OAuth)': '+ Add account (OAuth)',
+    '+ 添加账号': '+ Add account (OAuth)',
     '「设置」是页面显示开关自己的入口，收起来就放不回去了，固定保留。': 'Settings is where this switch lives, so it cannot be unticked - there would be no way back.',
     '取消勾选可隐藏对应功能入口，勾选后恢复；偏好保存在本网关。「设置」入口固定保留。': 'Untick a feature to hide its navigation entry; tick it again to restore it. Preferences are stored on this gateway. Settings always remains available.',
     '添加': 'Add',
@@ -2321,7 +2305,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     '返回原布局': 'Return to previous layout',
     '切换颜色主题': 'Switch color theme',
     '切换默认出口为【国内版】': 'Switch the default exit to China',
-    '切换默认出口为【国际版】': 'Switch the default exit to Global',
+    '切换默认出口为【希沃一刻】': 'Switch the default exit to Seewo Yike',
     '列表，点击上方选项卡即可查看': 'list; click the tab above to view it',
     '刚刚': 'just now',
     '创建': 'Created',
@@ -2480,10 +2464,10 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     '福利': 'rewards',
     '国内版签到': 'China check-in',
     '国家未知': 'Country unknown',
-    '国际版': 'Global',
-    '（国际版）': '(Global)',
-    '国际版 (Global)': 'Global',
-    '国际版 (Global) · www.yike.ai': 'Global · www.yike.ai',
+    '希沃一刻': 'Seewo Yike',
+    '（希沃一刻）': '(Seewo Yike)',
+    '希沃一刻 (Seewo Yike)': 'Seewo Yike',
+    '希沃一刻 (Seewo Yike) · easywork-ai-server.seewo.com': 'Global · easywork-ai-server.seewo.com',
     '国际版每日活跃': 'Global daily activity',
     '国际版每日活跃打卡': 'Global daily activity check-in',
     // CodeArts 第三出口
@@ -2507,7 +2491,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     '启用 CodeArts 出口': 'Enable the CodeArts exit',
     '每天自动签到': 'Daily auto check-in',
     '添加 CodeArts 账号': 'Add a CodeArts account',
-    '+ 添加账号 (OAuth)': '+ Add account (OAuth)',
+    '+ 添加账号': '+ Add account (OAuth)',
     '全员签到': 'Check in all',
     '保活': 'Keep alive',
     '刷新': 'Refresh',
@@ -2541,7 +2525,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     '操作': 'Actions',
     '状态': 'Status',
     '并发': 'Concurrency',
-    '还没有 CodeArts 账号。点「+ 添加账号 (OAuth)」开始。': 'No CodeArts accounts yet. Start with + Add account (OAuth).',
+    '还没有 CodeArts 账号。点「+ 添加账号」开始。': 'No CodeArts accounts yet. Start with + Add account (OAuth).',
     '检查「设置 → CodeArts 接入」的 Base URL 和 API Key。': 'Check the Base URL and API key under Settings → CodeArts.',
     'CodeArts 设置已保存': 'CodeArts settings saved',
     'CodeArts 连接正常（': 'CodeArts connection OK (',
@@ -2748,7 +2732,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     '签到记录已刷新': 'Activity log refreshed',
     '网关': 'Gateway',
     '网关与账号': 'Gateway & accounts',
-    '管理账号池与代理出口，查看当日调用量、估算花费、成功率、最近请求与网关模型清单。': 'Manage the account pool and proxy exits; review call volume, estimated cost, success rate, recent requests and the gateway model list.',
+    '管理希沃账号池与出口，查看当日调用量、估算花费、成功率与最近请求。': 'Manage the account pool and proxy exits; review call volume, estimated cost, success rate, recent requests and the gateway model list.',
     '账号独立成一个页签': 'Accounts as a separate tab',
     '账号单独一页': 'Accounts on their own page',
     '(已开启)': '(on)',
@@ -3101,7 +3085,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     '次异常拦截': 'errors blocked',
     '次日 00:00 刷新': 'Resets at 00:00 the next day',
     '正在向 copilot.tencent.com (国内版) 申请授权...': 'Requesting authorization from copilot.tencent.com (China)...',
-    '正在向 www.yike.ai (国际版) 申请授权...': 'Requesting authorization from www.yike.ai (Global)...',
+    '正在向 easywork-ai-server.seewo.com 申请授权...': 'Requesting authorization from easywork-ai-server.seewo.com (Global)...',
     '正在向上游同步最新积分与权益包明细…': 'Syncing the latest credits and package details from upstream...',
     '正在打开文件…': 'Opening the file...',
     '正在扫描 Yike.exe 内存…': 'Scanning Yike.exe memory...',
@@ -3183,7 +3167,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     '消费倍率': 'Rate',
     '消费倍率 / 优惠': 'Rate / discount',
     '深色': 'Dark',
-    '添加 Yike 账号 (OAuth 授权)': 'Add a Yike account (OAuth)',
+    '添加希沃账号（扫码登录）': 'Add a Seewo account (QR)',
     '清空': 'Clear',
     '清空失败:': 'Clear failed:',
     '清空所有日志': 'Clear all logs',
@@ -3211,7 +3195,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     '留空表示保持原 Key 不变': 'leave empty to keep the current key',
     '登录失败:': 'Sign-in failed:',
     '登录成功：': 'Signed in:',
-    '登录新账号 (OAuth)': 'Sign in a new account (OAuth)',
+    '登录新账号 (希沃扫码)': 'Sign in a new account (OAuth)',
     '登记': 'Register',
     '登记失败:': 'Registration failed:',
     '百万 token': 'million tokens',
@@ -3261,7 +3245,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     '编辑': 'Edit',
     '编辑 API Key': 'Edit API key',
     '管理代理出口与网关模型，查看当日调用量、估算花费、成功率与最近请求。': 'Manage proxy exits and the gateway model list; review call volume, estimated cost, success rate and recent requests.',
-    '管理账号池：添加/导入/导出、启用停用、凭证与积分刷新、代理出口绑定，以及签到与每日活跃记录。': 'Manage the account pool: add/import/export, enable/disable, credential and credit refresh, exit binding, plus check-in and daily activity records.',
+    '管理希沃账号池：扫码添加、导入/导出、启停、凭证刷新与代理出口绑定。': 'Manage the account pool: add/import/export, enable/disable, credential and credit refresh, exit binding, plus check-in and daily activity records.',
     '网关实时目录里新增的模型，上游新上架的名字无需改代码就会进入下一轮取价；两次取价之间就被调用的新模型，第一笔请求即按内存里的目录': 'models newly added to the live catalog of the gateway; names upstream has just listed enter the next price fetch with no code change, and a new model called between two fetches is',
     '网关平均生成速度': 'Gateway average generation speed',
     '网关日志已清空': 'Gateway logs cleared',
@@ -3273,12 +3257,12 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     '估算价格（国际版）': 'Estimated cost (Global)',
     '积分消耗': 'Credits used',
     '积分消耗（国内版）': 'Credits used (China)',
-    '积分消耗（国际版）': 'Credits used (Global)',
+    '积分消耗（希沃一刻）': 'Credits used (Global)',
     '估算价值: ': 'Est. value: ',
     '估算剩余': 'Estimated left',
     '网关调用量': 'Gateway calls',
     '网关调用量（国内版）': 'Gateway calls (China)',
-    '网关调用量（国际版）': 'Gateway calls (Global)',
+    '网关调用量（希沃一刻）': 'Gateway calls (Global)',
     '网关运行日志': 'Gateway logs',
     '网关默认上游已切换并永久保存为:': 'The default upstream is switched and permanently saved as:',
     '网关默认出口': 'Default gateway exit',
@@ -3407,7 +3391,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     '请求': 'Requests',
     '请求成功率': 'Request success rate',
     '请求成功率（国内版）': 'Request success rate (China)',
-    '请求成功率（国际版）': 'Request success rate (Global)',
+    '请求成功率（希沃一刻）': 'Request success rate (Global)',
     '请求数': 'Requests',
     '请求次数': 'Requests',
     '请确认 Yike 桌面客户端正在运行并已登录；': 'Make sure the Yike desktop client is running and signed in;',
@@ -3565,7 +3549,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     '，进程内存回收': ', recovered from process memory',
     '当前系统不支持从进程内存回收密钥。': 'This system does not support recovering the key from process memory.',
     '回收不到时，也可以在下面手动粘贴密钥。': 'If recovery fails, you can also paste the key below.',
-    '可以在下面手动粘贴解码密钥，或改用「+ 添加账号 (OAuth)」走浏览器登录。': 'You can paste the decryption key below, or sign in through the browser with + Add account (OAuth).',
+    '可以在下面手动粘贴解码密钥，或改用「+ 添加账号」走浏览器登录。': 'You can paste the decryption key below, or sign in through the browser with + Add account (OAuth).',
     '手工导入的密钥只留在网关内存里，不落盘、不写日志；导入时会先用 keyblob 校验，贴错会直接报错。': 'A manually imported key stays in the gateway process memory only - never written to disk or to the logs; it is validated against the keyblob first, so a wrong paste fails immediately.',
     '密钥必须与桌面客户端 keyblob 里的 protectorKeyId 对得上；贴错或客户端已换钥都会走到这里。': 'The key must match the protectorKeyId in the desktop client keyblob; a wrong paste, or a key rotation on the client, lands here.',
     '密钥已导入，正在重新扫描': 'Key imported, rescanning',
@@ -3589,7 +3573,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     '% · 失败': '% · failed',
     '如 deepseek* 或 gpt-6-astra；多个用逗号分隔，支持 * 通配': 'such as deepseek* or gpt-6-astra; separate several with commas, * works as a wildcard',
     '如: Cursor / DSH / 本地测试': 'such as: Cursor / DSH / local test',
-    '（国际版共': '(Global total',
+    '（希沃一刻共': '(Seewo Yike total',
     '（国内版共': '(China total',
     '未找到指定账号': 'No matching account found',
     '账号池未初始化': 'The account pool is not initialized',
@@ -3718,7 +3702,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     "(每账号每模型每天": "(每帳號每模型每天",
     "+ 添加 API Key": "+ 新增 API Key",
     "+ 添加槽位": "+ 新增槽位",
-    "+ 添加账号 (OAuth)": "+ 新增帳號 (OAuth)",
+    "+ 添加账号": "+ 新增帳號",
     "「设置」是页面显示开关自己的入口，收起来就放不回去了，固定保留。": "「設定」是頁面顯示開關自己的入口，收起來就放不回去了，固定保留。",
     "取消勾选就把该页签从顶部收起来，勾回来即恢复；清单按顶部现有的页签现场生成，上游增删页面这里自动跟上；偏好存在本网关，换浏览器、重启服务都记得。「设置」是这一页自己的入口，固定保留。": "取消勾選就把該頁籤從頂部收起來，勾回來即恢復；清單按頂部現有的頁籤現場生成，上游增刪頁面這裡自動跟上；偏好存在本閘道，換瀏覽器、重啟服務都記得。「設定」是這一頁自己的入口，固定保留。",
     "控制台布局": "控制台版面",
@@ -4056,7 +4040,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     "注意：开启后网关会主动出网抓取模型给出的 URL（字面私网地址与解析进内网的域名都会被挡），且每轮代跑都会多跑一次上游、多消耗该账号的额度；某个搜寻引擎被限流时会自动轮换到下一家，全部不可用才把明确错误交给模型。": "注意：開啟後閘道會主動出網抓取模型給出的 URL（字面私網地址與解析進內網的網域都會被擋），且每輪代跑都會多跑一次上游、多消耗該帳號的額度；某個搜尋引擎被限流時會自動輪換到下一家，全部不可用才把明確錯誤交給模型。",
     "测试通过 (": "測試透過 (",
     "浏览器拒绝了复制操作": "瀏覽器拒絕了複製操作",
-    "添加 Yike 账号 (OAuth 授权)": "新增 Yike 帳號 (OAuth 授權)",
+    "添加希沃账号（扫码登录）": "新增希沃帳號（掃碼登入）",
     "清空所有日志": "清空所有日誌",
     "点击上方链接在浏览器里完成登录授权。登录完成后本窗口会自动检测并完成入池。": "點選上方連結在瀏覽器裡完成登入授權。登入完成後本視窗會自動檢測並完成入池。",
     "按此列排序（再点一次反向）": "依此欄排序（再點一次反向）",
@@ -4071,7 +4055,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     "登录失败:": "登入失敗:",
     "登录失败: ": "登入失敗: ",
     "登录成功：": "登入成功：",
-    "登录新账号 (OAuth)": "登入新帳號 (OAuth)",
+    "登录新账号 (希沃扫码)": "登入新帳號 (希沃掃碼)",
     "的账号暂停接单": "的帳號暫停接單",
     "相同：所选范围已覆盖日志中的全部请求": "相同：所選範圍已覆蓋日誌中的全部請求",
     "确定删除账号": "確定刪除帳號",
@@ -4098,13 +4082,13 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     "缓存": "快取",
     "缓存命中": "快取命中",
     "缓存命中率": "快取命中率",
-    "管理账号池与代理出口，查看当日调用量、估算花费、成功率、最近请求与网关模型清单。": "管理帳號池與代理出口，查看當日呼叫量、估算花費、成功率、最近請求與閘道模型清單。",
+    "管理希沃账号池与出口，查看当日调用量、估算花费、成功率与最近请求。": "管理帳號池與代理出口，查看當日呼叫量、估算花費、成功率、最近請求與閘道模型清單。",
     "网关与运维": "閘道與運維",
     "网关实时目录里新增的模型，上游新上架的名字无需改代码就会进入下一轮取价；两次取价之间就被调用的新模型，第一笔请求即按内存里的目录": "閘道實時目錄裡新增的模型，上游新上架的名字無需改程式碼就會進入下一輪取價；兩次取價之間就被呼叫的新模型，第一筆請求即按記憶體裡的目錄",
     "网关平均生成速度": "閘道平均生成速度",
     "网关日志已清空": "閘道日誌已清空",
     "网关每隔这段时间去 OpenRouter 取一次价：每个模型每份不同的价格存成一条": "閘道每隔這段時間去 OpenRouter 取一次價：每個模型每份不同的價格存成一條",
-    "管理账号池与代理出口，查看当日调用量、估算花费、成功率、最近请求与网关模型清单。": "管理帳號池與代理出口，查看當日呼叫量、估算花費、成功率、最近請求與閘道模型清單。",
+    "管理希沃账号池与出口，查看当日调用量、估算花费、成功率与最近请求。": "管理帳號池與代理出口，查看當日呼叫量、估算花費、成功率、最近請求與閘道模型清單。",
     "网关设置": "閘道設定",
     "面板密码与界面语言、API Key 与出口绑定、代理槽与限额、价格估算、出站身份与本地网络工具。": "面板密碼與介面語言、API Key 與出口繫結、代理槽與限額、價格估算、出站身份與本地網路工具。",
     "网关调用量": "閘道呼叫量",
@@ -4275,7 +4259,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     "，进程内存回收": "，程序記憶體回收",
     "当前系统不支持从进程内存回收密钥。": "當前系統不支援從進程記憶體回收金鑰。",
     "回收不到时，也可以在下面手动粘贴密钥。": "回收不到時，也可以在下面手動貼上金鑰。",
-    "可以在下面手动粘贴解码密钥，或改用「+ 添加账号 (OAuth)」走浏览器登录。": "可以在下面手動貼上解碼金鑰，或改用「+ 新增帳號 (OAuth)」走瀏覽器登入。",
+    "可以在下面手动粘贴解码密钥，或改用「+ 添加账号」走浏览器登录。": "可以在下面手動貼上解碼金鑰，或改用「+ 新增帳號」走瀏覽器登入。",
     "手工导入的密钥只留在网关内存里，不落盘、不写日志；导入时会先用 keyblob 校验，贴错会直接报错。": "手動匯入的金鑰只留在閘道記憶體裡，不落盤、不寫日誌；匯入時會先用 keyblob 校驗，貼錯會直接報錯。",
     "密钥必须与桌面客户端 keyblob 里的 protectorKeyId 对得上；贴错或客户端已换钥都会走到这里。": "金鑰必須與桌面客戶端 keyblob 裡的 protectorKeyId 對得上；貼錯或客戶端已換金鑰都會走到這裡。",
     "密钥已导入，正在重新扫描": "金鑰已匯入，正在重新掃描",
@@ -4570,7 +4554,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     "验": "驗"
   };
   var RULES = [
-    [/（国际版共 (\d+) 个，启用 (\d+) 个）/, function(m, n, e){ return '(Global: ' + n + ' total, ' + e + ' enabled)'; }],
+    [/（希沃一刻共 (\d+) 个，启用 (\d+) 个）/, function(m, n, e){ return '(Global: ' + n + ' total, ' + e + ' enabled)'; }],
     [/（国内版共 (\d+) 个，启用 (\d+) 个）/, function(m, n, e){ return '(China: ' + n + ' total, ' + e + ' enabled)'; }],
     [/有 (\d+) 把 Key 没有绑定出口/, function(m, n){ return n + ' keys have no exit bound'; }],
     [/共 (\d+) 条记录/, function(m, n){ return n + ' records'; }],
@@ -4847,47 +4831,45 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
 #nextSidebar, #nextTopbar, #nextBottomNav, #nextMoreSheet, #nextSidebarBackdrop{display:none}
 #nextShell, #nextMain, #nextContent{display:block}
 html[data-ui="next"]{
-  --bg:#f4f6f9; --panel:#ffffff; --panel2:#f7f9fc; --panel3:#eef2f7;
-  --line:#e3e7ee; --line-hover:#cfd6e2;
-  --fg:#101828; --dim:#667085; --dim-light:#98a2b3;
-  --accent:#4f46e5; --accent-hover:#4338ca; --accent-soft:rgba(79,70,229,.08);
-  --accent-selected-bg:rgba(79,70,229,.12); --bad-selected-bg:rgba(240,68,56,.10);
-  --accent2:#12b76a; --accent2-soft:rgba(18,183,106,.10);
-  --warn:#f79009; --warn-soft:rgba(247,144,9,.12);
-  --think:#7c3aed; --think-soft:rgba(124,58,237,.10);
-  --bad:#f04438; --bad-soft:rgba(240,68,56,.10);
-  --shadow-sm:0 1px 2px rgba(16,24,40,.04);
-  --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.04);
-  --shadow-md:0 4px 12px rgba(16,24,40,.08),0 20px 40px rgba(16,24,40,.08);
-  --header-bg:rgba(255,255,255,.92);
-  --overlay-mask:rgba(16,24,40,.45);
-  --hm0:#eef2ff; --hm1:#e0e7ff; --hm2:#c7d2fe; --hm3:#a5b4fc; --hm4:#4f46e5;
-  --chart-bar:#4f46e5; --chart-bar-soft:rgba(79,70,229,.14);
-  --chart-line:#818cf8; --chart-axis:#98a2b3; --chart-text:#667085;
-  --green:#12b76a; --gold:#f79009; --red:#f04438; --blue:#4f46e5;
-  --radius-card:14px; --radius-control:9px; --radius-pill:999px;
-  --page-pad:24px; --serif:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --bg:#fdf7ff; --panel:#f8f2fa; --panel2:#ece6ee; --panel3:#e6e0e9;
+  --line:#cac4cf; --line-hover:#7a757f;
+  --fg:#1d1b20; --dim:#49454e; --dim-light:#7a757f;
+  --accent:#65558f; --accent-hover:#65558f; --accent-soft:#e9ddff;
+  --accent-selected-bg:#e9ddff; --bad-selected-bg:#ffdad6;
+  --accent2:#7e5260; --accent2-soft:#ffd9e3;
+  --warn:#625b71; --warn-soft:#e8def8;
+  --think:#7e5260; --think-soft:#ffd9e3;
+  --bad:#ba1a1a; --bad-soft:#ffdad6;
+  --shadow-sm:0 1px 2px rgba(0,0,0,0.06);
+  --shadow:0 1px 2px rgba(0,0,0,0.06),0 8px 24px rgba(0,0,0,0.05);
+  --shadow-md:0 4px 12px rgba(0,0,0,0.10),0 20px 40px rgba(0,0,0,0.12);
+  --header-bg:#f2ecf4;
+  --overlay-mask:#000000;
+  --hm0:#e6e0e9; --hm1:#e9ddff; --hm2:#65558f; --hm3:#65558f; --hm4:#65558f;
+  --chart-bar:#65558f; --chart-bar-soft:#e9ddff;
+  --chart-line:#7e5260; --chart-axis:#7a757f; --chart-text:#49454e;
+  --green:#7e5260; --gold:#625b71; --red:#ba1a1a; --blue:#65558f;
   color-scheme:light;
 }
 html[data-ui="next"][data-theme="dark"]{
-  --bg:#0f1115; --panel:#171a21; --panel2:#1d212a; --panel3:#242a35;
-  --line:#2a303b; --line-hover:#3a4250;
-  --fg:#f2f4f7; --dim:#98a2b3; --dim-light:#667085;
-  --accent:#818cf8; --accent-hover:#a5b4fc; --accent-soft:rgba(129,140,248,.12);
-  --accent-selected-bg:rgba(129,140,248,.18); --bad-selected-bg:rgba(248,113,113,.14);
-  --accent2:#34d399; --accent2-soft:rgba(52,211,153,.12);
-  --warn:#fbbf24; --warn-soft:rgba(251,191,36,.12);
-  --think:#c4b5fd; --think-soft:rgba(196,181,253,.12);
-  --bad:#f87171; --bad-soft:rgba(248,113,113,.12);
-  --shadow-sm:0 1px 2px rgba(0,0,0,.25);
-  --shadow:0 1px 2px rgba(0,0,0,.25),0 8px 24px rgba(0,0,0,.22);
-  --shadow-md:0 4px 12px rgba(0,0,0,.3),0 20px 40px rgba(0,0,0,.35);
-  --header-bg:rgba(15,17,21,.92);
-  --overlay-mask:rgba(0,0,0,.65);
-  --hm0:#1d212a; --hm1:#2a3150; --hm2:#3730a3; --hm3:#4f46e5; --hm4:#a5b4fc;
-  --chart-bar:#818cf8; --chart-bar-soft:rgba(129,140,248,.18);
-  --chart-line:#c4b5fd; --chart-axis:#667085; --chart-text:#98a2b3;
-  --green:#34d399; --gold:#fbbf24; --red:#f87171; --blue:#818cf8;
+  --bg:#141218; --panel:#1d1b20; --panel2:#2b292f; --panel3:#36343a;
+  --line:#49454e; --line-hover:#948f99;
+  --fg:#e6e0e9; --dim:#cac4cf; --dim-light:#948f99;
+  --accent:#cfbdfe; --accent-hover:#cfbdfe; --accent-soft:#4d3d75;
+  --accent-selected-bg:#4d3d75; --bad-selected-bg:#93000a;
+  --accent2:#efb8c8; --accent2-soft:#633b48;
+  --warn:#cbc2db; --warn-soft:#4a4458;
+  --think:#efb8c8; --think-soft:#633b48;
+  --bad:#ffb4ab; --bad-soft:#93000a;
+  --shadow-sm:0 1px 2px rgba(0,0,0,0.30);
+  --shadow:0 1px 2px rgba(0,0,0,0.30),0 8px 24px rgba(0,0,0,0.24);
+  --shadow-md:0 4px 12px rgba(0,0,0,0.34),0 20px 40px rgba(0,0,0,0.40);
+  --header-bg:#211f24;
+  --overlay-mask:#000000;
+  --hm0:#36343a; --hm1:#4d3d75; --hm2:#cfbdfe; --hm3:#cfbdfe; --hm4:#cfbdfe;
+  --chart-bar:#cfbdfe; --chart-bar-soft:#4d3d75;
+  --chart-line:#efb8c8; --chart-axis:#948f99; --chart-text:#cac4cf;
+  --green:#efb8c8; --gold:#cbc2db; --red:#ffb4ab; --blue:#cfbdfe;
   color-scheme:dark;
 }
 html[data-ui="next"] body{
@@ -4909,10 +4891,11 @@ html[data-ui="next"] #nextSidebar{
 }
 html[data-ui="next"] .next-brand{display:flex;align-items:center;gap:10px;padding:2px 8px 18px}
 html[data-ui="next"] .next-brand-mark{
-  width:31px;height:31px;border-radius:9px;background:var(--accent);color:#fff;
-  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;
-  letter-spacing:-.04em;box-shadow:0 5px 12px rgba(79,70,229,.24);flex:0 0 31px;
+  width:31px;height:31px;border-radius:9px;background:transparent;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 5px 12px rgba(79,70,229,.24);flex:0 0 31px;
 }
+html[data-ui="next"] .next-brand-mark svg{display:block;border-radius:9px}
 html[data-ui="next"] .next-brand-text{display:flex;flex-direction:column;min-width:0}
 html[data-ui="next"] .next-brand-text b{font-size:14px;letter-spacing:-.02em;font-weight:750}
 html[data-ui="next"] .next-brand-text span{font-size:9.5px;color:var(--dim-light);letter-spacing:.02em;margin-top:1px}
@@ -5348,7 +5331,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
       <span class="console-wordmark">Yike<span>API HUB</span></span>
     </div>
     <div class="console-service"><span id="consoleStatusSlot"></span><span>本地网关</span><span class="console-port" id="consolePort">8788</span></div>
-    <a class="gh-link" href="https://github.com/ardeyouxipianyi/yike2api-hub" target="_blank" rel="noopener noreferrer"
+    <a class="gh-link" href="https://github.com/XueyuanPang-Google/yike2api-hub" target="_blank" rel="noopener noreferrer"
        title="查看 Yike 项目仓库" aria-label="Yike 项目仓库">
       <svg viewBox="0 0 16 16" aria-hidden="true">
         <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
@@ -5461,7 +5444,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
 <div id="nextShell">
   <aside id="nextSidebar" aria-label="主导航">
     <div class="next-brand">
-      <div class="next-brand-mark">W</div>
+      <div class="next-brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" width="31" height="31" role="img"><rect width="40" height="40" rx="11" style="fill:var(--accent-soft)"/><circle cx="20" cy="20" r="9.6" fill="none" style="stroke:var(--accent)" stroke-width="2.4"/><path d="M20 20V10.4A9.6 9.6 0 0 1 29.6 20Z" style="fill:var(--accent2)"/><path d="M20 20l5.6 5.6" style="stroke:var(--accent)" stroke-width="2.4" stroke-linecap="round"/><circle cx="20" cy="20" r="1.5" style="fill:var(--accent)"/></svg></div>
       <div class="next-brand-text"><b>Yike</b><span>gateway console</span></div>
     </div>
     <div class="next-nav-label">工作台</div>
@@ -5490,7 +5473,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="7" width="14" height="11" rx="3"/><path d="M9 7V5.5A2.5 2.5 0 0 1 11.5 3h1A2.5 2.5 0 0 1 15 5.5V7M9 12h.01M15 12h.01M9.5 15.5h5"/></svg>
         <span>智能体</span>
       </button>
-      <button type="button" class="next-nav-item" data-next-tab="media" onclick="nextGo('media')">
+      <button type="button" class="next-nav-item" data-next-tab="media" onclick="nextGo('media')" style="display:none" title="希沃模型网关只有文本，没有生图/生视频">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5l2 5h4l2-5M10 14l2 2 2-2"/></svg>
         <span>媒体</span>
       </button>
@@ -5504,7 +5487,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
       </button>
     </nav>
     <div class="next-sidebar-foot">
-      <a class="next-side-link" href="https://github.com/ardeyouxipianyi/yike2api-hub" target="_blank" rel="noopener noreferrer">
+      <a class="next-side-link" href="https://github.com/XueyuanPang-Google/yike2api-hub" target="_blank" rel="noopener noreferrer">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
         Yike 仓库
       </a>
@@ -5554,13 +5537,13 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
         账号
       </button>
       <button type="button" class="console-nav-link" id="btnNavModels" onclick="openModelCatalog()">模型管理</button>
-      <button class="main-nav-btn" id="btnNavTasks" onclick="switchMainTab('tasks')">
+      <button class="main-nav-btn" id="btnNavTasks" onclick="switchMainTab('tasks')" style="display:none" title="希沃没有成长任务/签到，接口未接线">
         任务与福利
       </button>
     </div>
     <div class="console-nav-group">
       <div class="console-nav-caption">监控与统计</div>
-      <button class="main-nav-btn" id="btnNavMedia" onclick="switchMainTab('media')">媒体</button>
+      <button class="main-nav-btn" id="btnNavMedia" onclick="switchMainTab('media')" style="display:none" title="希沃模型网关只有文本，没有 /v2/images 与生视频">媒体</button>
       <button class="main-nav-btn" id="btnNavAnalytics" onclick="switchMainTab('analytics')">
         数据看板
       </button>
@@ -5590,30 +5573,30 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
   <!-- 页面头部：标题 + 一行说明，与其它页面的头部结构保持一致 -->
   <div id="gatewayPageHead" style="margin-bottom:16px">
     <h2 id="gatewayPageTitle" style="margin:0;font-size:17px;color:var(--fg);font-family:var(--serif);font-weight:600;letter-spacing:.02em">网关与账号</h2>
-    <div id="gatewayPageDesc" style="font-size:12px;color:var(--dim);margin-top:4px">管理账号池与代理出口，查看当日调用量、估算花费、成功率、最近请求与网关模型清单。</div>
+    <div id="gatewayPageDesc" style="font-size:12px;color:var(--dim);margin-top:4px">管理希沃账号池与出口，查看当日调用量、估算花费、成功率与最近请求。</div>
   </div>
   <!-- 版本中枢控制栏 (三列等高对齐网格) -->
   <div class="realm-cards-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:18px">
     
-    <!-- 卡片 1: 国际版 (Global) -->
+    <!-- 卡片 1: 希沃一刻（本部署唯一出口） -->
     <div id="tabIntl" class="realm-card active" onclick="switchViewRealm('intl')">
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-        <span class="realm-badge-intl">国际版 (Global)</span>
-        <span class="mono" style="font-size:11px;color:var(--dim)">www.yike.ai</span>
+        <span class="realm-badge-intl">希沃一刻 (Seewo Yike)</span>
+        <span class="mono" style="font-size:11px;color:var(--dim)">easywork-ai-server.seewo.com</span>
         <span id="tabIntlDefaultBadge" class="badge ok mini" style="font-weight:600;display:none">默认出口</span>
         <span id="tabIntlViewBadge" class="badge s mini" style="display:inline-block">当前视图</span>
       </div>
       <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px;flex-wrap:wrap">
         <div class="credit-summary" style="display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;min-width:0">
           <span id="tabIntlAvailCred" style="font-size:22px;font-weight:700;color:var(--accent2);letter-spacing:-.5px" title="可用积分：只算启用且未触发保留/限额护栏的账号之和，与「N/M 账号」同一口径">0</span>
-          <span style="font-size:12px;color:var(--dim)">/ <span id="tabIntlCredits" style="color:var(--fg);font-weight:600" title="总积分：全部账号（含停用）之和">0</span> 总积分 · <span id="tabIntlAccts" style="color:var(--fg);font-weight:600">0/0 账号</span></span>
+          <span id="tabIntlSub" style="font-size:12px;color:var(--dim)">/ <span id="tabIntlCredits" style="color:var(--fg);font-weight:600" title="积分：希沃按次计费，账号侧没有积分余额，这里恒为 0">0</span> 积分 · <span id="tabIntlAccts" style="color:var(--fg);font-weight:600">0/0 账号</span></span>
         </div>
         <span id="tabIntlKeyBadge" class="badge s mini" style="font-weight:600">0 个 Key</span>
       </div>
     </div>
 
-    <!-- 卡片 2: 国内版 (China) -->
-    <div id="tabCn" class="realm-card" onclick="switchViewRealm('cn')">
+    <!-- 卡片 2: 国内版 (China) —— 本部署未接线，默认收起；DOM 保留，切回去时桩代码仍可用 -->
+    <div id="tabCn" class="realm-card" onclick="switchViewRealm('cn')" style="display:none">
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">
         <span class="realm-badge-cn">国内版 (China)</span>
         <span class="mono" style="font-size:11px;color:var(--dim)">copilot.tencent.com</span>
@@ -5655,11 +5638,11 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
       </div>
       <div style="display:flex;align-items:center;gap:8px;margin:2px 0 8px">
         <span id="gatewayDot" class="dot" style="width:9px;height:9px"></span>
-        <span id="activeGatewayName" style="font-size:20px;font-weight:700;color:var(--accent);letter-spacing:-.4px">国际版 (Global)</span>
+        <span id="activeGatewayName" style="font-size:20px;font-weight:700;color:var(--accent);letter-spacing:-.4px">希沃一刻 (Seewo Yike)</span>
       </div>
       <div style="margin-top:auto">
         <button class="toggle-realm-btn" id="btnToggleRealm" onclick="toggleActiveGatewayRealm()" style="cursor:pointer;width:100%;padding:7px 12px;font-size:12px">
-          ⇄ 切换默认出口为【国内版】
+          ⇄ 切换默认出口为【希沃一刻】
         </button>
       </div>
     </div>
@@ -5748,7 +5731,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
       </div>
       <div class="next-page-intro-actions">
         <div class="next-realm-switch" id="nextGatewayRealmSwitch">
-          <button type="button" data-realm="intl" onclick="switchViewRealm('intl')">国际版</button>
+          <button type="button" data-realm="intl" onclick="switchViewRealm('intl')">希沃一刻</button>
           <button type="button" data-realm="cn" onclick="switchViewRealm('cn')">国内版</button>
           <button type="button" data-realm="codearts" id="nextGatewayRealmCodearts" onclick="switchViewRealm('codearts')">CodeArts</button>
         </div>
@@ -5808,7 +5791,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
   <div id="accountsHeader" style="margin-bottom:16px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
     <div>
       <h2 style="margin:0;font-size:17px;color:var(--fg);font-family:var(--serif);font-weight:600;letter-spacing:.02em">账号</h2>
-      <div style="font-size:12px;color:var(--dim);margin-top:4px">管理账号池：添加/导入/导出、启用停用、凭证与积分刷新、代理出口绑定，以及签到与每日活跃记录。</div>
+      <div style="font-size:12px;color:var(--dim);margin-top:4px">管理希沃账号池：扫码添加、导入/导出、启停、凭证刷新与代理出口绑定。</div>
     </div>
     <!-- 版本视图切换：账号列表、「当前禁用」与签到记录都按当前视图区域取，所以
          这一页自己得有个入口，不必为了换版本跑回网关页。它切的是视图
@@ -5816,7 +5799,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
          仍然是网关页那张卡片上的按钮，两者是不同的事。合并模式下账号区块搬到
          网关页，这个开关跟着搬（见 applyAccountsTabLayout），两种布局都在。 -->
     <div id="accountsRealmSwitch" class="realm-switch" role="group" aria-label="版本视图">
-      <button type="button" id="accountsRealmIntl" onclick="switchViewRealm('intl')" aria-pressed="false">国际版</button>
+      <button type="button" id="accountsRealmIntl" onclick="switchViewRealm('intl')" aria-pressed="false">希沃一刻</button>
       <button type="button" id="accountsRealmCn" onclick="switchViewRealm('cn')" aria-pressed="false">国内版</button>
       <button type="button" id="accountsRealmCodearts" onclick="switchViewRealm('codearts')" aria-pressed="false" style="display:none">CodeArts</button>
     </div>
@@ -5830,7 +5813,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
       <div class="legend" style="margin:0">账号、token 续期、模型发现、冷却与签到都由本进程直接完成。</div>
     </div>
     <div class="toolbar">
-      <button onclick="openCodeartsOauthModal()">+ 添加账号 (OAuth)</button>
+      <button onclick="openCodeartsOauthModal()">+ 添加账号</button>
       <button class="sec" onclick="codeartsCheckinAll(this)">全员签到</button>
       <button class="sec" onclick="refreshCodeartsCredits(this)">刷新积分</button>
       <button class="sec" onclick="codeartsKeepalive(this)">保活</button>
@@ -5876,7 +5859,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
     <!-- 打卡按钮与「添加」同排：手机端靠右显示，不再单独占一行。 -->
     <div class="tb-group tb-checkin">
     <button class="sec" id="btnCheckin" onclick="doCheckin(this)" style="display:none">Buddy 加油站签到</button>
-    <button class="sec" id="btnDailyChat" onclick="doDailyChat(this)" style="display:none">每日活跃打卡 (国际版)</button>
+    <button class="sec" id="btnDailyChat" onclick="doDailyChat(this)" style="display:none">每日活跃打卡</button>
     <!-- 网页通道打卡按钮不再上屏（2026-10-10 起）：网页通道那一步已经由设置里的
          「国际版每日活跃打卡」自动带在「每日活跃打卡」里，手动补跑走
          /accounts/daily-chat-web 即可。要放回面板：去掉下面的 display:none，
@@ -5900,7 +5883,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
     </div>
     <div class="tb-group tb-bulk">
     <button class="sec" onclick="autoAssignSlots(this)" title="把尚未绑定出口的已启用账号依次分配到已启用的代理槽；已有绑定的账号不受影响">一键分配代理</button>
-    <button class="sec" id="btnProductAll" onclick="cycleAllProducts(this)" title="把全部账号（含另一个版本）的出站身份切到下一个：WB → VSC → CLI">一键切换所有出站身份：<span id="productAllLabel">WB</span></button>
+    <button class="sec" id="btnProductAll" onclick="cycleAllProducts(this)" title="把全部账号（含另一个版本）的出站身份切到下一个：WB → VSC → CLI">一键切换所有出站身份：<span id="productAllLabel">YK</span></button>
     <button class="sec" onclick="setAll(true, this)">全部启用</button>
     <button class="sec" onclick="setAll(false, this)">全部停用</button>
     <button class="sec" onclick="setCurrentGroup(true, this)">当前分组启用</button>
@@ -7801,7 +7784,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="7" width="14" height="11" rx="3"/><path d="M9 7V5.5A2.5 2.5 0 0 1 11.5 3h1A2.5 2.5 0 0 1 15 5.5V7M9 12h.01M15 12h.01M9.5 15.5h5"/></svg>
         <span>智能体</span>
       </button>
-      <button type="button" class="next-more-item" data-next-tab="media" onclick="nextGo('media')">
+      <button type="button" class="next-more-item" data-next-tab="media" onclick="nextGo('media')" style="display:none">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5l2 5h4l2-5M10 14l2 2 2-2"/></svg>
         <span>媒体</span>
       </button>
@@ -7854,7 +7837,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
 <div class="modal-mask" id="loginModal">
   <div class="modal" role="dialog" aria-modal="true">
     <div class="modal-hd">
-      <h2>添加 Yike 账号 (OAuth 授权)</h2>
+      <h2>添加希沃账号（扫码登录）</h2>
       <button class="modal-x" onclick="closeLogin()" aria-label="关闭">×</button>
     </div>
     <div class="modal-bd">
@@ -7867,7 +7850,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
           </label>
           <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px">
             <input type="radio" name="loginRealm" value="intl" id="radioIntl" onchange="switchLoginRealm(this.value)">
-            <span><b>国际版</b> (www.yike.ai)</span>
+            <span><b>希沃一刻</b> (easywork-ai-server.seewo.com)</span>
           </label>
         </div>
       </div>
@@ -7878,10 +7861,10 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
         </select>
         <div class="hint" id="loginProxyHint" style="margin-top:6px"></div>
       </div>
-      <div class="step" id="step1"><div class="n">1</div><div class="t" id="step1Text">正在申请授权登录链接…</div></div>
-      <div class="step" id="step2"><div class="n">2</div><div class="t">在浏览器里打开下方链接并完成登录授权</div></div>
+      <div class="step" id="step1"><div class="n">1</div><div class="t" id="step1Text">正在获取登录二维码…</div></div>
+      <div class="step" id="step2"><div class="n">2</div><div class="t" id="step2Text">用希沃 App 或微信扫码，并在手机上确认</div></div>
       <div id="loginLinkBox"></div>
-      <div class="step" id="step3"><div class="n">3</div><div class="t">等待授权回调完成（自动检测）</div></div>
+      <div class="step" id="step3"><div class="n">3</div><div class="t">等待扫码确认（自动检测）</div></div>
       <p class="hint" id="loginStatus" style="font-weight:500"></p>
     </div>
     <div class="modal-ft">
@@ -8139,7 +8122,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
 </div>
 
 <script>
-let loginState = null, loginTimer = null;
+let loginState = null, loginTimer = null, loginUrl = "";
 
 function openLogin(){
   const m = document.getElementById("loginModal");
@@ -8220,23 +8203,30 @@ async function triggerLoginForSelectedRealm(){
   if(s3) s3.className = "step";
 
   const s1Text = document.getElementById("step1Text");
-  if(s1Text) s1Text.textContent = isCn ? "正在向 copilot.tencent.com (国内版) 申请授权..." : "正在向 www.yike.ai (国际版) 申请授权...";
+  if(s1Text) s1Text.textContent = isCn ? "正在获取登录二维码…" : "正在获取希沃登录二维码…";
 
   try{
     const proxySel = document.getElementById("loginProxySlot");
     const proxySlot = proxySel ? proxySel.value : "";
     const r = await postJSON("/accounts/login/start", {platform: "CLI", realm: realm, proxySlot: proxySlot});
     loginState = r.state;
+    loginUrl = r.authUrl || r.url || "";
     const ph = document.getElementById("loginProxyHint");
     // r.proxy 只有 host:port（后端已去掉用户名密码）。
     if(ph) ph.textContent = r.proxy ? ("本次登录出口：" + (r.proxySlot ? r.proxySlot + " · " : "") + r.proxy)
       : (proxySlot === "auto" ? "没有空闲的代理槽，本次登录直连" : "本次登录直连");
     if(s1) s1.className = "step done";
+    if(s1Text) s1Text.textContent = "已生成登录二维码";
     if(s2) s2.className = "step active";
-    if(linkBox) linkBox.innerHTML =
-      '<a class="login-link" id="loginLink" href="' + esc(r.authUrl) + '" target="_blank" rel="noopener">' + esc(r.authUrl) + '</a>'
-      + '<button class="sec mini" onclick="copyLoginLink()">复制登录链接</button>'
-      + '<div class="hint">点击上方链接在浏览器里完成登录授权。登录完成后本窗口会自动检测并完成入池。</div>';
+    if(linkBox) linkBox.innerHTML = r.qr
+      ? ('<div style="display:flex;justify-content:center;margin:6px 0 10px">'
+         + '<img id="loginQr" alt="登录二维码" src="' + esc(r.qr) + '" width="240" height="240" '
+         + 'style="border-radius:10px;background:#fff;padding:8px;border:1px solid var(--line)"></div>'
+         + '<div class="hint" style="word-break:break-all">二维码失效或图片加载不出来时，可'
+         + '<a href="' + esc(r.authUrl) + '" target="_blank" rel="noopener">直接打开登录链接</a>，'
+         + '或<button class="sec mini" onclick="copyLoginLink()">复制链接</button>。</div>')
+      : ('<a class="login-link" id="loginLink" href="' + esc(r.authUrl) + '" target="_blank" rel="noopener">' + esc(r.authUrl) + '</a>'
+         + '<button class="sec mini" onclick="copyLoginLink()">复制登录链接</button>');
     pollLogin();
     loginTimer = setInterval(pollLogin, 2500);
   }catch(e){
@@ -8246,7 +8236,7 @@ async function triggerLoginForSelectedRealm(){
 }
 
 async function copyLoginLink(){
-  const link = document.getElementById("loginLink");
+  const link = document.getElementById("loginLink") || { getAttribute: () => loginUrl };
   if(!link) return;
   try{
     await writeClipboard(link.getAttribute("href"));
@@ -8330,7 +8320,7 @@ function updateUI(){
   // 区块标题上的出口标签：这几个区块的内容都按当前视图区域取（账号、禁用汇总、
   // 最近请求、模型清单），标出来免得把国际版的数字看成全局的。用 <em> 承载：
   // 侧栏导航由 h2 生成时会剥掉 <em>，所以标签不会串进导航项。
-  const sectionRealm = isIntlView ? "（国际版）" : (isCnView ? "（国内版）" : "（CodeArts）");
+  const sectionRealm = isIntlView ? "（希沃一刻）" : (isCnView ? "（国内版）" : "（CodeArts）");
   ["disabledRealmTag", "recentRealmTag", "modelsRealmTag"].forEach(function(id){
     const el = document.getElementById(id);
     if(el) el.textContent = sectionRealm;
@@ -8341,7 +8331,8 @@ function updateUI(){
   updateProductAllButton();
 
   const gwRealm = window.ACTIVE_GATEWAY_REALM || "intl";
-  const isIntlGw = (gwRealm === "intl");
+  // yike 是本部署的真实出口，界面沿用 intl 这个槽位，判断处两边都认。
+  const isIntlGw = (gwRealm === "intl" || gwRealm === "yike");
   const isCnGw = (gwRealm === "cn");
   const isCaGw = (gwRealm === "codearts");
   const dbIntl = document.getElementById("tabIntlDefaultBadge");
@@ -8353,13 +8344,13 @@ function updateUI(){
 
   const gwName = document.getElementById("activeGatewayName");
   if(gwName) {
-    gwName.textContent = isIntlGw ? "国际版 (Global)"
+    gwName.textContent = isIntlGw ? "希沃一刻 (Seewo Yike)"
       : (isCnGw ? "国内版 (China)" : "CodeArts (华为云)");
     gwName.style.color = isIntlGw ? "var(--accent)"
       : (isCnGw ? "var(--bad)" : "#5b3fa0");
   }
   const ep = document.getElementById("activeEndpoint");
-  if(ep) ep.textContent = isIntlGw ? "https://www.yike.ai/v2"
+  if(ep) ep.textContent = isIntlGw ? "https://easywork-ai-server.seewo.com/agent-work-ai/v1"
     : (isCnGw ? "https://copilot.tencent.com/v2"
               : ((window.CODEARTS_OVERVIEW || {}).base_url || "华为云 CodeArts"));
 
@@ -8368,7 +8359,8 @@ function updateUI(){
   let gwIdx = gwOptions.indexOf(gwRealm);
   if(gwIdx < 0) gwIdx = 0;
   const nextGw = gwOptions[(gwIdx + 1) % gwOptions.length];
-  const nextGwName = (nextGw === "intl") ? "国际版" : (nextGw === "cn" ? "国内版" : "CodeArts");
+  const nextGwName = (nextGw === "intl" || nextGw === "yike") ? "希沃一刻"
+    : (nextGw === "cn" ? "国内版" : "CodeArts");
   const btnToggle = document.getElementById("btnToggleRealm");
   if(btnToggle) {
     btnToggle.textContent = "切换默认出口为【" + nextGwName + "】";
@@ -8413,7 +8405,7 @@ function updateUI(){
   // 「可用」只算 isAcctActive（启用且未触发保留/限额护栏）的账号——与旁边
   // 的 N/M 账号计数同一个口径，两个数字才有可比性。
   const allAccts = window.ACCOUNTS || [];
-  const intlAccts = allAccts.filter(a => a.realm === 'intl' || !a.realm);
+  const intlAccts = allAccts.filter(a => (a.realm === 'intl' || a.realm === 'yike' || !a.realm));
   const cnAccts = allAccts.filter(a => a.realm === 'cn');
 
   const isAcctActive = a => a.enabled && !a.reserveBlocked && !a.dailyLimitBlocked && !a.creditLimitReached;
@@ -8445,6 +8437,12 @@ function updateUI(){
   if(elIntlAvail) elIntlAvail.innerHTML = '<span class="credit-kind">可用</span> ' + (hasIntlAvail ? fmt(intlAvailCred) : "—");
   const elIntlAcct = document.getElementById("tabIntlAccts");
   if(elIntlAcct) elIntlAcct.innerHTML = '<b style="color:var(--accent)">' + intlActive + '</b>/' + intlAccts.length + ' 账号';
+  // 单出口部署（希沃）没有积分余额：大字改报可用账号，小字只留口径说明。
+  if((window.REALM_OPTIONS || []).length <= 1){
+    if(elIntlAvail) elIntlAvail.innerHTML = '<b style="color:var(--accent2)">' + intlActive + '</b>';
+    const sub = document.getElementById("tabIntlSub");
+    if(sub) sub.textContent = ' 个可用 / 共 ' + intlAccts.length + ' 个账号';
+  }
 
   const elCnCred = document.getElementById("tabCnCredits");
   if(elCnCred) elCnCred.textContent = hasCnCred ? fmt(cnCred) : "—";
@@ -8520,7 +8518,7 @@ async function switchViewRealm(r){
 };
 
 function realmLabel(r){
-  return r === "intl" ? "国际版" : (r === "cn" ? "国内版" : "CodeArts");
+  return r === "intl" ? "希沃一刻" : (r === "cn" ? "国内版" : "CodeArts");
 }
 
 async function toggleActiveGatewayRealm(){
@@ -8631,7 +8629,7 @@ function renderCodeartsAccounts(r){
   if(count) count.textContent = accounts.length ? (" · " + accounts.length) : "";
   if(!box) return;
   if(!accounts.length){
-    box.innerHTML = '<div style="padding:24px;text-align:center;color:var(--dim)">还没有 CodeArts 账号。点「+ 添加账号 (OAuth)」开始。</div>';
+    box.innerHTML = '<div style="padding:24px;text-align:center;color:var(--dim)">还没有 CodeArts 账号。点「+ 添加账号」开始。</div>';
     return;
   }
   let html = '<div class="table-wrap"><table><thead><tr>'
@@ -9207,7 +9205,7 @@ function fmtCatalogStamp(sec){
 function renderModelsSourceLine(meta){
   const el = document.getElementById('modelsSourceLine');
   if(!el) return;
-  const tip = '清单构建顺序：先请求上游 API（/v3/config，用当前视图版本的账号）→ 失败则读取本机桌面客户端缓存文件 → 都拿不到才用内置快照。'
+  const tip = '清单构建顺序：先请求上游 API（希沃 /v1/ai/models，用池里的账号）→ 失败则回退到上一次成功的目录。'
     + '清单在 5 分钟缓存期内复用，过期自动重取；网关后台每天也会兜底获取一次；点「刷新模型清单」可立即从上游更新。';
   if(!meta || !meta.source){
     el.style.cssText = CATALOG_BANNER_BASE + 'flex-direction:column;align-items:flex-start;gap:2px;background:transparent;border:1px dashed var(--line);color:var(--dim)';
@@ -9466,7 +9464,7 @@ async function loadIntlTasks(){
       getJSON('/accounts?realm=all'),
       getJSON('/accounts/credits/grants').catch(() => ({}))
     ]);
-    const accts = (r.accounts || []).filter(a => a.realm === 'intl' && taskActive(a));
+    const accts = (r.accounts || []).filter(a => (a.realm === 'intl' || a.realm === 'yike') && taskActive(a));
     const countEl = document.getElementById("intlAcctCount");
     if(countEl) countEl.textContent = accts.length + ' 个';
     const bonusEl = document.getElementById("intlBonusCredits");
@@ -9985,7 +9983,7 @@ async function doDailyChat(btn){
  * （都用 activityStatusOf()），所以卡片上悬停看到的未打卡名单，就是下面按钮要打的那批。 */
 function pendingDailyChatAccounts(){
   const all = window.ACCOUNTS || [];
-  return all.filter(a => a.realm === 'intl' && taskActive(a)).filter(a => {
+  return all.filter(a => (a.realm === 'intl' || a.realm === 'yike') && taskActive(a)).filter(a => {
     const s = activityStatusOf(a);
     return !(s.kind === 'ok' || s.kind === 'done');
   });
@@ -11123,7 +11121,7 @@ function updateTaskPageCheckinCards(){
       stateEl.title = tip;
       if(intlCard) intlCard.title = tip;
     };
-    const intlAccts = allList.filter(a => a.realm === 'intl' && taskActive(a));
+    const intlAccts = allList.filter(a => (a.realm === 'intl' || a.realm === 'yike') && taskActive(a));
     if(!intlAccts.length){
       stateEl.textContent = '无国际账号';
       setCardTip('');
@@ -11284,12 +11282,12 @@ const WEIGHT_TIP = '权重 >1 的账号优先接单，多个高权重账号按�
 function accountRow(a){
   const realmBadge = a.realm === 'cn'
     ? '<span class="realm-badge-cn">国内版</span>'
-    : '<span class="realm-badge-intl">国际版</span>';
+    : '<span class="realm-badge-intl">希沃一刻</span>';
   // 移动端卡片视图：版本列与状态列隐藏，徽章改在账号名右侧同行显示（见 ≤640px 块），
   // 桌面表格视图仍用上面的 realmBadge / state 两列，行为不变。
   const realmBadgeMobile = a.realm === 'cn'
     ? '<span class="realm-badge-cn acct-mobile-badge">国内版</span>'
-    : '<span class="realm-badge-intl acct-mobile-badge">国际版</span>';
+    : '<span class="realm-badge-intl acct-mobile-badge">希沃一刻</span>';
   // Inline handlers embed these in an HTML attribute, so they must survive
   // both the attribute and the quoted JS string. uid comes from an upstream
   // JWT; treat it as untrusted and keep it to a safe charset.
@@ -11480,7 +11478,7 @@ function accountRow(a){
     +   '<div class="acct-actions-row">'
     +     '<span class="id-btn-label">出站身份：</span>'
     +     '<div class="id-btn-group" title="出站身份：WB = Yike 独立桌面客户端（默认），VSC = 官方 VSCode 插件，CLI = 官方 CodeBuddy CLI；三者对应不同的出站指纹与配额通道。">'
-    +       '<button class="id-btn' + ((!a.product || a.product === 'yike') ? ' active' : '') + '" onclick="setAccountProduct(&quot;' + uidAttr + '&quot;, &quot;yike&quot;, this)">WB</button>'
+    +       '<button class="id-btn' + ((!a.product || a.product === 'yike') ? ' active' : '') + '" onclick="setAccountProduct(&quot;' + uidAttr + '&quot;, &quot;yike&quot;, this)">YK</button>'
     +       '<button class="id-btn' + (a.product === 'vscode' ? ' active' : '') + '" onclick="setAccountProduct(&quot;' + uidAttr + '&quot;, &quot;vscode&quot;, this)">VSC</button>'
     +       '<button class="id-btn' + (a.product === 'cli' ? ' active' : '') + '" onclick="setAccountProduct(&quot;' + uidAttr + '&quot;, &quot;cli&quot;, this)">CLI</button>'
     +     '</div>'
@@ -11549,7 +11547,11 @@ function ensureHoverTip(){
 // 两处不会各写一份、然后各自漂移。视图的真源是 window.VIEW_REALM。
 function accountsInView(){
   const view = window.VIEW_REALM || "intl";
-  return (window.ACCOUNTS || []).filter(a => !a.realm || a.realm === view);
+  // 本部署只有一个真实出口（账号 realm=yike，界面沿用 intl 槽位），两边互认，
+  // 否则账号会被过滤成空列表。
+  return (window.ACCOUNTS || []).filter(a => !a.realm
+    || a.realm === view
+    || (view === "intl" && a.realm === "yike"));
 }
 
 // 纯展示筛选：账号池、禁用汇总和批量操作的输入仍使用 accountsInView()。
@@ -12114,7 +12116,7 @@ function renderAccounts(){
       +   '请先登录或导入一个 ' + viewName + ' 账号，之后相关请求都会走该账号'
       + '</div>'
       + '<button onclick="openLoginModal()" style="font-size:14px;padding:10px 22px">'
-      +   '登录新账号 (OAuth)'
+      +   '登录新账号 (希沃扫码)'
       + '</button>'
       + '</div>';
     return;
@@ -12538,7 +12540,7 @@ async function switchProduct(uid, btn){ return setAccountProduct(uid, 'yike', bt
 // 一键切换所有出站身份：后端 /accounts/product 不带 uid / realm 就是全量
 // （含另一个版本），所以这里只负责挑下一个身分、并把当前身分显示在按钮上。
 const PRODUCT_ORDER = ['yike', 'vscode', 'cli'];
-const PRODUCT_SHORT = {yike: 'WB', vscode: 'VSC', cli: 'CLI'};
+const PRODUCT_SHORT = {yike: 'YK', vscode: 'VSC', cli: 'CLI'};
 function allProductsUniform(){
   const list = window.ACCOUNTS || [];
   if(!list.length) return null;
@@ -13715,7 +13717,7 @@ function renderAtrestBar(atrest, list){
       + '<br>回收不到时，也可以在下面手动粘贴密钥。';
   }else{
     html += esc(atrest.huntHint || '当前系统不支持从进程内存回收密钥。')
-      + '<br>可以在下面手动粘贴解码密钥，或改用「+ 添加账号 (OAuth)」走浏览器登录。';
+      + '<br>可以在下面手动粘贴解码密钥，或改用「+ 添加账号」走浏览器登录。';
   }
   html += '</div>';
   if(atrest.huntSupported){
@@ -13784,7 +13786,7 @@ function renderDesktopScan(list, atrest){
     return;
   }
   if(list.length){
-    html += section('国际版 (Global) · www.yike.ai',
+    html += section('希沃一刻 (Seewo Yike) · easywork-ai-server.seewo.com',
                     valid.filter(d => d.realm !== 'cn'), '');
     html += section('国内版 (China) · copilot.tencent.com',
                     valid.filter(d => d.realm === 'cn'), '');
@@ -14010,7 +14012,7 @@ async function refreshInner(gen){
 
   // 分别统计国际版与国内版账号与积分
   const accts = window.ACCOUNTS || [];
-  const intlAccts = accts.filter(a => a.realm === 'intl');
+  const intlAccts = accts.filter(a => a.realm === 'intl' || a.realm === 'yike');
   const cnAccts = accts.filter(a => a.realm === 'cn');
 
   const isAcctActive = a => a.enabled && !a.reserveBlocked && !a.dailyLimitBlocked && !a.creditLimitReached;
@@ -14321,7 +14323,7 @@ function panelSessionLost(){
   PANEL_TIMERS.forEach(t => clearInterval(t));
   PANEL_TIMERS = [];
   if(typeof stopLogPolling === 'function') stopLogPolling();
-  // 「+ 添加账号 (OAuth)」弹窗里的登录轮询不在 PANEL_TIMERS 里，是它自己的一条
+  // 「+ 添加账号」弹窗里的登录轮询不在 PANEL_TIMERS 里，是它自己的一条
   // 2.5s 定时器。不清它的话：网关重启/会话过期时弹窗还开着，pollLogin 每 2.5 秒
   // 打一次 /accounts/login/poll，每次 401 又回到这里开闸门，这个标签页就会永远
   // 每 2.5 秒刷一次 401（实测 9 秒内又发 3 次，永不停止）。
@@ -15164,7 +15166,7 @@ function applyAccountsTabLayout(separate){
     if(pageTitle) pageTitle.textContent = _accountsSeparateTab ? '网关' : '网关与账号';
     if(pageDesc) pageDesc.textContent = _accountsSeparateTab
       ? '管理代理出口与网关模型，查看当日调用量、估算花费、成功率与最近请求。'
-      : '管理账号池与代理出口，查看当日调用量、估算花费、成功率、最近请求与网关模型清单。';
+      : '管理希沃账号池与出口，查看当日调用量、估算花费、成功率与最近请求。';
   }
   return _accountsSeparateTab;
 }
@@ -15577,7 +15579,7 @@ function applyConsoleView(view){
   const COPY = {
     overview: ['运行概览', _accountsSeparateTab
       ? '管理代理出口与网关模型，查看当日调用量、估算花费、成功率与最近请求。'
-      : '管理账号池与代理出口，查看当日调用量、估算花费、成功率、最近请求与网关模型清单。'],
+      : '管理希沃账号池与出口，查看当日调用量、估算花费、成功率与最近请求。'],
     models: ['模型管理', '当前视图下官方对话大模型、上下文容量、推理/视觉能力、思考控制、默认采样参数与在售倍率。'],
     requests: ['请求记录', '当前视图的请求明细：模型、账号、结果、耗时与用量，可按关键词和结果筛选。']
   }[CONSOLE_VIEW];
@@ -22751,13 +22753,13 @@ if (typeof SORT_DENY_TABLES !== 'undefined' && SORT_DENY_TABLES && SORT_DENY_TAB
     var realm = window.VIEW_REALM || 'intl';
     if(realm === 'codearts') return 'CodeArts';
     if(realm === 'cn') return '国内版';
-    return '国际版';
+    return '希沃一刻';
   }
 
   var NEXT_META = {
     overview: { title: '总览', desc: '出口、账号健康和最近请求一屏看完。' },
     gateway: { title: '网关', desc: '模型目录、能力、思考档位与在售倍率。' },
-    accounts: { title: '账号', desc: 'Yike 与 CodeArts 账号、积分和签到记录。' },
+    accounts: { title: '账号', desc: '希沃账号、可用性与请求记录。' },
     analytics: { title: '用量', desc: 'Token、请求、缓存、成本和剩余额度。' },
     tasks: { title: '自动化', desc: '后台调度器、一次性 / 活动福利和每日任务。' },
     agents: { title: '智能体', desc: '把本机 AI 客户端一键指向当前网关。' },
