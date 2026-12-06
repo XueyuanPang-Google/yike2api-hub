@@ -29,12 +29,12 @@ assert.ok(/#accountsBody \.toolbar \.tb-bulk\{display:grid;grid-template-columns
 assert.ok(/#accountsBody \.toolbar \.tb-bulk button\.sec\{[^}]*white-space:nowrap/.test(html),
   '网格里的按钮必须 white-space:nowrap，否则名称又被压成竖排');
 
-// 6 个按钮都在这一组里：一键分配代理 / 一键切换所有出站身份 / 全部启用 /
+// 5 个按钮都在这一组里（代理槽与出站身份在希沃部署里已删）：全部启用 /
 // 全部停用 / 当前分组启用 / 当前分组停用。
 const bulkAt = html.indexOf('class="tb-group tb-bulk"');
 assert.ok(bulkAt > 0, '找不到 .tb-bulk 组');
 const bulkBlock = html.slice(bulkAt, html.indexOf('</div>', bulkAt));
-for (const label of ['一键分配代理', '一键切换所有出站身份', '全部启用', '全部停用',
+for (const label of ['全部启用', '全部停用',
                      '当前分组启用', '当前分组停用']) {
   assert.ok(bulkBlock.includes(label), '批量操作组里缺少「' + label + '」');
 }
@@ -73,16 +73,12 @@ assert.ok(/table\.account-cards \.acct-actions-row\{display:contents\}/.test(htm
 // 按钮顺序：导出紧跟同步昵称，删除排在出站身份之后。
 const syncAt = html.indexOf('>同步昵称<');
 const exportAt = html.indexOf('>导出<', syncAt);
-const idGroupAt = html.indexOf('id-btn-group', syncAt);
-const deleteAt = html.indexOf('>删除<', idGroupAt);
+const deleteAt = html.indexOf('>删除<', exportAt);
 assert.ok(syncAt > 0 && exportAt > syncAt,
   '「导出」应排在「同步昵称」之后（同一行按钮流里紧挨着）');
-assert.ok(idGroupAt > exportAt,
-  '出站身份组应排在「导出」之后');
-assert.ok(deleteAt > idGroupAt,
-  '「删除」应排在出站身份组之后');
-
-/* ---- 4. 桌面布局没被改动 -------------------------------------------- */
+// 出站身份组在希沃部署里已删，这里不再断言它的位置。
+assert.ok(deleteAt > exportAt,
+  '「删除」应排在「导出」之后（同一行按钮流里紧挨着）');
 
 // 桌面（≥641px）两行操作容器保持原样：.acct-actions-row 仍是 flex。
 assert.ok(/table\.account-cards \.acct-actions-row\{flex-wrap:wrap;gap:3px\}/.test(html),

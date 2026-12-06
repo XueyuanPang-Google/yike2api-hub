@@ -71,7 +71,7 @@ try {
       page: () => ACCT_PAGE,
       pages: () => ACCT_TOTAL_PAGES,
       triedSize: () => CREDITS_AUTO_TRIED.size,
-      WB_I18N: window.WB_I18N,
+      YK_I18N: window.YK_I18N,
       resetAccountFilters: resetAccountFilters,
       panelSessionLost: panelSessionLost,
     };`)();
@@ -288,11 +288,11 @@ const tick = () => new Promise(r => setImmediate(r));
   const pagerText = (box().innerHTML.match(/<div id="acctPagination"[\s\S]*$/) || [''])[0]
     .replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
   assert.ok(/第 1 \/ 25 页 · 共 1,234 个账号/.test(pagerText), pagerText);
-  const en = api.WB_I18N.translate(pagerText);
+  const en = api.YK_I18N.translate(pagerText);
   assert.ok(!/[\u4e00-\u9fff]/.test(en), '英文翻页条不得漏出中文: ' + en);
   assert.ok(/Page 1 \/ 25 · 1,234 accounts/.test(en), en);
   assert.ok(/Previous/.test(en) && /Next/.test(en), en);
-  const hant = api.WB_I18N.translateHant(pagerText);
+  const hant = api.YK_I18N.translateHant(pagerText);
   assert.ok(/第 1 \/ 25 頁 · 共 1,234 個帳號/.test(hant), hant);
   assert.ok(/上一頁/.test(hant) && /下一頁/.test(hant), hant);
   assert.ok(!/[页个账号]/.test(hant), '繁体翻页条不得漏出简体: ' + hant);

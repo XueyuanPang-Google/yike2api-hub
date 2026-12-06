@@ -30,12 +30,12 @@ const check = (label, cond, extra) => {
 // ---- 1. 页面里真的有这个区块与表头 -----------------------------------------
 const html = dashboardHtml();
 check('区块容器在页面里', html.includes('id="remainingUsageSection"'));
-check('两个区域的表体都在页面里',
-      html.includes('id="remainingTbodyIntl"') && html.includes('id="remainingTbodyCn"'));
-check('两个区域的预算条容器都在页面里',
-      html.includes('id="remainingBudgetsIntl"') && html.includes('id="remainingBudgetsCn"'));
-check('两个区域的标签在页面里',
-      html.includes('<b>国际版</b>') && html.includes('<b>国内版</b>'));
+check('本部署只有一个出口，只保留一个表体',
+      html.includes('id="remainingTbodyIntl"') && !html.includes('id="remainingTbodyCn"'));
+check('预算条容器在页面里',
+      html.includes('id="remainingBudgetsIntl"') && !html.includes('id="remainingBudgetsCn"'));
+check('区块标签是希沃一刻',
+      html.includes('<b>希沃一刻</b>') && !html.includes('<b>国内版</b>'));
 for (const th of ['窗口起点', '窗口内已用', '估算剩余', '用量占比']) {
   check('表头「' + th + '」在页面里', html.includes('>' + th + '</th>'));
 }
@@ -202,7 +202,7 @@ check('冷却行的已用标出撞线截断时刻',
 api.renderRemainingUsage({
   window_seconds: 86400, budgets: [], models: [],
   rows: [row({uid: 'uid-1', model: 'deepseek-v4.1-flash'}),
-         row({uid: 'uid-2', model: 'glm-5.3', realm: 'cn', nickname: 'acct-2'})],
+         row({uid: 'uid-2', model: 'glm-5.3', realm: 'intl', nickname: 'acct-2'})],
 });
 check('筛选前两个模型的行都在',
       tbody.innerHTML.includes('deepseek-v4.1-flash') && tbody.innerHTML.includes('glm-5.3'),

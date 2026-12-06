@@ -57,7 +57,7 @@ const realmTdIdx = freeIntl.indexOf('data-label="版本"');
 const acctTdIdx = freeIntl.indexOf('data-label="账号"');
 const tierIdx = freeIntl.indexOf('>Free<');
 check('胶囊落在版本格', tierIdx > realmTdIdx && tierIdx < acctTdIdx, freeIntl);
-check('胶囊排在区域徽章后面', tierIdx > freeIntl.indexOf('国际版'), freeIntl);
+check('胶囊排在区域徽章后面', tierIdx > freeIntl.indexOf('希沃一刻'), freeIntl);
 check('胶囊在「禁用模型」那行之前（不挤在账号格底部）',
   tierIdx < freeIntl.indexOf('+ 禁用模型'), freeIntl);
 

@@ -255,7 +255,8 @@ pageMarkers.forEach((m, i) => {
 });
 assert.ok((regions.overview || 0) + (regions.gateway || 0) >= 2,
   'overview + gateway 应有多个区块，实际 ' + ((regions.overview || 0) + (regions.gateway || 0)));
-assert.ok(regions.accounts >= 3, 'accounts 应有多个区块，实际 ' + regions.accounts);
+// 签到/活跃区块已随希沃只保留文本能力而删除，账号页只剩列表 + 当前禁用。
+assert.ok(regions.accounts >= 2, 'accounts 应有多个区块，实际 ' + regions.accounts);
 assert.ok(regions.analytics >= 3, 'analytics 应有多个区块，实际 ' + regions.analytics);
 assert.ok(regions.settings >= 9, 'settings 应有多个区块，实际 ' + regions.settings);
 assert.strictEqual(regions.logs, 0, 'logs 目前是单一视图，没有 section');

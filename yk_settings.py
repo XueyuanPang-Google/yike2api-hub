@@ -462,6 +462,19 @@ def ensure_launcher_key(accounts_dir):
 
 REALMS = ("", "yike", "intl", "cn", "codearts")
 
+#: 界面槽位与账号实际 realm 的互认表。本部署界面用 "intl"，账号存
+#: "yike"（扫码建的），过滤时必须两边都能查到，否则账号会在视图里消失。
+#: 放在这里是因为 yk_accounts / yk_pool_text / yk_pool_media 都要用，
+#: 而它们不能反向 import yk_proxy。
+REALM_ALIASES = {"intl": ("intl", "yike"), "yike": ("yike", "intl")}
+
+
+def realm_aliases(realm):
+    """``realm`` 及其等价 realm 的元组；空值返回空元组（= 不限）。"""
+    if not realm:
+        return ()
+    return REALM_ALIASES.get(realm, (realm,))
+
 
 def codearts_config(accounts_dir):
     """CodeArts 配置的薄包装，避免 yk_settings ↔ yk_codearts 的模块级循环。"""

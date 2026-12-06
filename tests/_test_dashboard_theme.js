@@ -224,7 +224,8 @@ for (const style of ['claude','alibaba','material','miuix']) {
   assert.strictEqual(t.documentElement.getAttribute('data-theme-style'), style, style + ' 不应被明暗切换覆盖');
 }
 const styleDefault = makeHarness({stored:'light'});
-assert.strictEqual(styleDefault.documentElement.getAttribute('data-theme-style'), 'alibaba', '缺少 style 偏好时默认 Alibaba');
+// 本仓库默认配色换成 Material 3（种子 #6750A4），与 dashboard.html 里的一致。
+assert.strictEqual(styleDefault.documentElement.getAttribute('data-theme-style'), 'material', '缺少 style 偏好时默认 Material');
 const styleExisting = makeHarness({stored:'light', styleStored:'claude'});
 assert.strictEqual(styleExisting.documentElement.getAttribute('data-theme-style'), 'claude', '已有主题偏好应得到保留');
 

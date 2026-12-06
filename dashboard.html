@@ -63,6 +63,16 @@ const PANEL_REMEMBER_KEY = 'yk-proxy-panel-remember';
   --shadow-sm:0 1px 2px 0 rgba(0,0,0,0.10);
   --shadow:0 1px 2px 0 rgba(0,0,0,0.10),0 4px 14px rgba(0,0,0,0.08);
   --shadow-md:0 2px 6px 0 rgba(0,0,0,0.12),0 12px 32px rgba(0,0,0,0.16);
+  /* 版式变量：与配色无关，换 M3 色板时被一起删过，这里补回。 */
+  --page-pad:clamp(14px,1.4vw,28px);
+  --radius-card:12px; --radius-control:8px; --radius-pill:12px;
+  --serif:ui-serif, Georgia, "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  --terminal-bg:#16140f; --terminal-head:#1d1b15; --terminal-border:#2b2820;
+  --terminal-fg:#d6d3c9; --terminal-dim:#7c796f;
+  --terminal-error:#ef4444; --terminal-warn:#f59e0b; --terminal-ok:#10b981;
+  --chart-axis:#1e293b; --chart-text:#64748b; --chart-bar:#38bdf8; --chart-line:#a78bfa;
+  --summary-row-bg:rgba(101,85,143,.06);
+  --toast-bad-bg:rgba(255,218,214,.98); --toast-warn-bg:rgba(255,251,235,.98);
 }
 [data-theme="dark"]{
   --bg:#141218; --panel:#1d1b20; --panel2:#2b292f; --panel3:#36343a;
@@ -80,6 +90,12 @@ const PANEL_REMEMBER_KEY = 'yk-proxy-panel-remember';
   --shadow-sm:0 1px 2px 0 rgba(0,0,0,0.30);
   --shadow:0 1px 2px 0 rgba(0,0,0,0.30),0 4px 14px rgba(0,0,0,0.24);
   --shadow-md:0 2px 6px 0 rgba(0,0,0,0.34),0 12px 32px rgba(0,0,0,0.40);
+  --terminal-bg:#16140f; --terminal-head:#1d1b15; --terminal-border:#2b2820;
+  --terminal-fg:#d6d3c9; --terminal-dim:#7c796f;
+  --terminal-error:#ef4444; --terminal-warn:#f59e0b; --terminal-ok:#10b981;
+  --chart-axis:#cbd5e1; --chart-text:#94a3b8; --chart-bar:#38bdf8; --chart-line:#c084fc;
+  --summary-row-bg:rgba(208,188,255,.10);
+  --toast-bad-bg:rgba(69,10,10,.95); --toast-warn-bg:rgba(69,43,8,.95);
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);
@@ -168,8 +184,6 @@ table{width:100%;border-collapse:collapse;font-size:13px}
 #modelsTable th:nth-child(8), #modelsTable td[data-label="默认采样参数"]{display:none}
 /* 最近请求表的积分列同样恒为 0（希沃按次返回 cost，走「估算价格」列） */
 .recent-credits-col{display:none}
-/* 账号表同理：希沃账号没有积分余额，这一列恒为空 */
-#accounts td[data-label="积分"],#accounts th.acct-credits-col{display:none}
 
 /* 希沃没有签到/成长任务：入口与整块记录都由 JS 会强制 display，所以用 !important。
    接口仍在跑，清掉这条规则就能恢复。 */
@@ -178,8 +192,6 @@ table{width:100%;border-collapse:collapse;font-size:13px}
 #accounts th:last-child{width:320px}
 #accounts th:nth-child(8){width:64px}
 #accounts th:nth-child(9){width:92px}
-/* 缓存命中率对希沃多数模型恒为 0，先收起，列太多会把操作按钮挤出去 */
-#accounts th:nth-child(10), #accounts td[data-label="缓存"]{display:none}
 #accounts td.acct-actions{white-space:normal}
 #accounts td.acct-actions .acct-actions-row{flex-wrap:wrap;gap:4px}
 #accounts th{white-space:nowrap}
@@ -3355,7 +3367,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     '「全局 API Key」表示不在客户端配置里写入具体 Key，客户端沿用网关当前生效的全局 Key。': 'Global API Key means no concrete key is written into the client config; the client follows the gateway-level global key.',
     '检测到以下客户端安装在本机；点击「一键配置」即可让它改走本网关，原配置自动备份，可随时还原。': 'The following clients were detected on this machine; click One-click Setup to route it through this gateway. The original config is backed up automatically and can be restored anytime.',
     '任何支持 OpenAI 兼容或 Anthropic Messages 协议的客户端都可以手动接入本网关，把下面的地址填进客户端的 Base URL / API 地址即可；Key 到「设置」页复制。': 'Any client speaking OpenAI-compatible or Anthropic Messages protocol can join this gateway manually: paste the addresses below into the client Base URL / API URL field; copy the key from the Settings page.',
-    '鉴权 Key 请前往「设置 → API Key 与出口绑定」页复制，填入客户端的 API Key / Token 字段。': 'Copy the auth key from Settings → API Key & Exit Binding and fill it into the client API Key / Token field.',
+    '鉴权 Key 请前往「设置 → API 与出口」页复制，填入客户端的 API Key / Token 字段。': 'Copy the auth key from Settings → API & Exit and fill it into the client API Key / Token field.',
     '客户端检测完成': 'Client detection finished',
     '智能体列表加载失败:': 'Failed to load agent list:',
     '检测到外部修改：还原将覆盖外部改动': 'External changes detected: restoring will overwrite them',
@@ -5698,7 +5710,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
     <div class="next-page-intro">
       <div>
         <h2>网关模型</h2>
-        <p>当前出口的模型目录、能力、思考档位与在售倍率。</p>
+        <p>希沃一刻的可用模型与模态能力。</p>
       </div>
       <div class="next-page-intro-actions">
               </div>
@@ -5709,7 +5721,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
       <h2 style="margin:0">网关模型清单<em id="modelsRealmTag" style="color:var(--dim);font-weight:500"></em><em id="availModelCount"></em><span id="modelPickActions" class="page-nav-exclude" style="font-weight:400;margin-left:10px;white-space:nowrap"><button class="sec mini" onclick="applyModelPickAction('all')" title="把当前清单里的模型全部勾上（与「从未改过勾选」的默认态等价）">全选</button><button class="sec mini" onclick="applyModelPickAction('none')" title="取消全部勾选：DSH 等读取模型清单的客户端会被拦下，不会写出一份空清单">全不选</button><button class="sec mini" onclick="applyModelPickAction('invert')" title="按当前勾选状态取反：只想排除个别模型时比逐个点快">反选</button></span></h2>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-        <div style="font-size:12px;color:var(--dim)">展示当前视图下官方对话大模型、上下文容量、推理/视觉能力、思考控制、默认采样参数及在售倍率</div>
+        <div style="font-size:12px;color:var(--dim)">展示希沃一刻当前可用的模型，以及各自的输入模态</div>
         <!-- 手动刷新：强制走一次上游 /v3/config（只在当前视图的版本上，用该
              版本的账号），成功后本表立即重载。服务端同一版本 30s 冷却。 -->
         <button class="sec mini" id="btnRefreshModels" onclick="refreshModelCatalog(this)"
@@ -5796,7 +5808,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
       <span class="console-filter-count" id="accountFilterCount">全部账号</span>
       <button type="button" class="sec mini" id="btnSelectFiltered" onclick="selectFilteredAccounts(this)" disabled>全选筛选结果</button>
       <button type="button" class="sec mini" onclick="clearAccountFilters()">清除筛选</button>
-      <span style="font-size:11px;color:var(--dim)">选择错误码会自动勾选全部命中账号；选中分组后，刷新、测试、补积分和启停仍只作用于该分组</span>
+      <span style="font-size:11px;color:var(--dim)">选择错误码会自动勾选全部命中账号；选中分组后，刷新、测试和启停仍只作用于该分组</span>
     </div>
     <div class="toolbar">
     <button onclick="openLoginModal()">添加</button>
@@ -5865,41 +5877,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
   <!-- 签到与活跃记录：读 yk_activity.py 落下的结构化历史（GET /activity/history），
        一行一次真实尝试。筛选全部由服务端做（range/task/result/uid/limit），前端
        只拼查询串与渲染，免得两处各写一份筛选规则再慢慢跑偏。 -->
-  <section id="yikeActivitySection" style="display:none">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
-      <h2 style="margin:0">签到与活跃记录 <em id="activityCount"></em></h2>
-      <div style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <select id="activityRange" class="slot-select" onchange="loadActivityBoard()" aria-label="时间区间">
-          <option value="today">今日</option>
-          <option value="1d">近 1 天</option>
-          <option value="7d" selected>近 7 天</option>
-          <option value="30d">近 30 天</option>
-          <option value="90d">近 90 天</option>
-          <option value="all">全部</option>
-        </select>
-        <select id="activityTask" class="slot-select" onchange="loadActivityBoard()" aria-label="任务">
-          <option value="">全部任务</option>
-          <option value="checkin">国内版签到</option>
-          <option value="daily_chat">国际版每日活跃</option>
-        </select>
-        <select id="activityResult" class="slot-select" onchange="loadActivityBoard()" aria-label="结果">
-          <option value="">全部结果</option>
-          <option value="ok">成功</option>
-          <option value="failed">失败</option>
-        </select>
-        <select id="activityAccount" class="slot-select" onchange="loadActivityBoard()" aria-label="账号">
-          <option value="">全部账号</option>
-        </select>
-        <button class="sec mini" id="btnActivityRefresh" onclick="loadActivityBoard(true)">刷新</button>
-      </div>
-    </div>
-    <div id="activityList" class="table-wrap"></div>
-    <div id="activityMore" style="display:none;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--dim);align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
-      <span id="activityMoreInfo"></span>
-      <button class="sec mini" id="btnActivityMore" onclick="loadActivityBoard(false, true)">加载更多</button>
-    </div>
-  </section>
-  </div><!-- /pageAccounts -->
+    </div><!-- /pageAccounts -->
   
   
   
@@ -6132,7 +6110,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
         </div>
         <div style="margin-bottom:16px">
           <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:8px">
-            <b>国际版</b>
+            <b>希沃一刻</b>
             <span style="font-size:12px;color:var(--dim)" id="remainingSummaryIntl">-</span>
           </div>
           <div id="remainingBudgetsIntl" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"></div>
@@ -6147,26 +6125,6 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
                 <th style="min-width:150px">用量占比</th>
               </tr></thead>
               <tbody id="remainingTbodyIntl"></tbody>
-            </table>
-          </div>
-        </div>
-        <div>
-          <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:8px">
-            <b>国内版</b>
-            <span style="font-size:12px;color:var(--dim)" id="remainingSummaryCn">-</span>
-          </div>
-          <div id="remainingBudgetsCn" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"></div>
-          <div style="overflow-x:auto;max-height:340px">
-            <table class="data-cards" id="remainingUsageTableCn">
-              <thead><tr>
-                <th style="text-align:left">账号</th>
-                <th style="text-align:left">模型</th>
-                <th style="text-align:center">窗口起点</th>
-                <th style="text-align:right">窗口内已用</th>
-                <th style="text-align:right">估算剩余</th>
-                <th style="min-width:150px">用量占比</th>
-              </tr></thead>
-              <tbody id="remainingTbodyCn"></tbody>
             </table>
           </div>
         </div>
@@ -6354,7 +6312,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
         <div>
           <h2 style="margin:0">账号限额 <em id="setLimitsState"></em></h2>
           <div style="font-size:12px;color:var(--dim);margin-top:4px">
-            五条护栏默认按<b>全局默认</b>生效，同时作用于<b>国际版</b>与<b>国内版</b>；需要时可单独给某一版本设值，留空即<b>继承全局</b>。每条护栏填 0 表示关闭该项。
+            五条护栏默认按<b>全局默认</b>生效；需要时可按出口单独设值，留空即<b>继承全局</b>。每条护栏填 0 表示关闭该项。
           </div>
         </div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
@@ -6573,7 +6531,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
         </div>
         <textarea id="setGlobalPromptText" rows="6" placeholder="留空使用内置默认提示词；写入后即时生效，不需要重启" style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font:inherit;color:var(--fg);resize:vertical"></textarea>
         <div style="font-size:12px;color:var(--dim);margin-top:6px">
-          只作用于对外对话；网页活跃、保活与签到等网关内部请求不注入。内容上限 64 KiB。
+          只作用于对外对话；探活、测试等网关内部请求不注入。内容上限 64 KiB。
         </div>
       </section>
 
@@ -6792,20 +6750,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
         <div style="margin-top:10px">
           <button onclick="saveUpdateCheckEnabled(this)">保存</button>
         </div>
-        <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)">
-          <div style="font-size:12px;color:var(--dim);margin-bottom:4px">检查更新使用的出口</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-            <select id="setUpdateProxySlot"
-                    style="min-width:220px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;color:var(--fg);font:inherit">
-              <option value="">直连（不使用代理槽）</option>
-            </select>
-            <button onclick="saveUpdateProxySlot(this)">保存</button>
-          </div>
-          <div style="font-size:12px;color:var(--dim);margin-top:4px">
-            仅影响 GitHub 更新检查，不会改变账号请求或媒体请求的出口。代理槽停用或删除后自动回退直连。
-          </div>
-        </div>
-        <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)">
+                <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)">
           <div style="font-size:12px;color:var(--dim);margin-bottom:4px">保留历史版本备份</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <select id="setKeepBackups"
@@ -6931,7 +6876,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
           </tr>
         </tbody>
       </table>
-      <div style="font-size:12px;color:var(--dim);margin-top:10px">鉴权 Key 请前往「设置 → API Key 与出口绑定」页复制，填入客户端的 API Key / Token 字段。</div>
+      <div style="font-size:12px;color:var(--dim);margin-top:10px">鉴权 Key 请前往「设置 → API 与出口」页复制，填入客户端的 API Key / Token 字段。</div>
     </section>
   </div>
 
@@ -7090,23 +7035,12 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
         <div style="font-size:12px;color:var(--dim);margin-bottom:8px;font-weight:600">选择要登录的版本：</div>
         <div style="display:flex;gap:18px;flex-wrap:wrap">
           <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px">
-            <input type="radio" name="loginRealm" value="cn" id="radioCn" onchange="switchLoginRealm(this.value)">
-            <span><b>国内版</b> (copilot.tencent.com)</span>
-          </label>
-          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px">
             <input type="radio" name="loginRealm" value="intl" id="radioIntl" onchange="switchLoginRealm(this.value)">
             <span><b>希沃一刻</b> (easywork-ai-server.seewo.com)</span>
           </label>
         </div>
       </div>
-      <div id="loginProxyBox" style="display:none;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:16px">
-        <div style="font-size:12px;color:var(--dim);margin-bottom:8px;font-weight:600">登录出口代理（申请授权链接与等待回调都走它）：</div>
-        <select id="loginProxySlot" onchange="restartLogin()" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:13px">
-          <option value="">直连（不走代理槽）</option>
-        </select>
-        <div class="hint" id="loginProxyHint" style="margin-top:6px"></div>
-      </div>
-      <div class="step" id="step1"><div class="n">1</div><div class="t" id="step1Text">正在获取登录二维码…</div></div>
+            <div class="step" id="step1"><div class="n">1</div><div class="t" id="step1Text">正在获取登录二维码…</div></div>
       <div class="step" id="step2"><div class="n">2</div><div class="t" id="step2Text">用希沃 App 或微信扫码，并在手机上确认</div></div>
       <div id="loginLinkBox"></div>
       <div class="step" id="step3"><div class="n">3</div><div class="t">等待扫码确认（自动检测）</div></div>
@@ -7221,44 +7155,6 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
   </div>
 </div>
 
-<div class="modal-mask" id="activityHistoryModal" onclick="if(event.target===this) closeActivityHistory()">
-  <div class="modal" role="dialog" aria-modal="true" style="width:min(920px,96vw);max-height:92vh;display:flex;flex-direction:column">
-    <div class="modal-hd">
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <h2>签到与每日活跃记录</h2>
-        <em id="activityHistoryMeta" style="color:var(--dim);font-size:12px;font-style:normal"></em>
-      </div>
-      <button class="modal-x" onclick="closeActivityHistory()" aria-label="关闭">×</button>
-    </div>
-    <div class="modal-bd" style="overflow-y:auto;flex:1">
-      <!-- 筛选在服务端做完（GET /activity/history），面板只负责拼查询串。 -->
-      <div class="toolbar" style="gap:8px;flex-wrap:wrap;margin-bottom:10px">
-        <select id="actRange" onchange="setActivityFilter('range', this.value)" title="时间范围">
-          <option value="today">今日</option>
-          <option value="7d" selected>近 7 天</option>
-          <option value="30d">近 30 天</option>
-        </select>
-        <select id="actUid" onchange="setActivityFilter('uid', this.value)" title="账号" style="max-width:180px"></select>
-        <select id="actTask" onchange="setActivityFilter('task', this.value)" title="任务">
-          <option value="">全部任务</option>
-          <option value="checkin">国内签到</option>
-          <option value="daily_chat">国际活跃</option>
-        </select>
-        <select id="actResult" onchange="setActivityFilter('result', this.value)" title="结果">
-          <option value="">全部结果</option>
-          <option value="ok">成功</option>
-          <option value="failed">失败</option>
-        </select>
-        <button class="sec" onclick="loadActivityHistory()">刷新</button>
-      </div>
-      <div class="table-wrap">
-        <table class="data-cards activity-table"><thead><tr>
-          <th>时间</th><th>账号</th><th>任务</th><th>结果</th><th>说明</th>
-        </tr></thead><tbody id="activityHistoryRows"></tbody></table>
-      </div>
-    </div>
-  </div>
-</div>
 <div class="modal-mask" id="creditsDetailModal" onclick="if(event.target===this) closeCreditsDetail()">
   <div class="modal" role="dialog" aria-modal="true" style="width:min(960px,96vw);max-height:92vh;display:flex;flex-direction:column">
     <div class="modal-hd">
@@ -7481,10 +7377,13 @@ async function triggerLoginForSelectedRealm(){
 }
 
 async function copyLoginLink(){
-  const link = document.getElementById("loginLink") || { getAttribute: () => loginUrl };
-  if(!link) return;
+  // 扫码登录时链接框里放的是二维码图片，#loginLink 可能不存在、也可能 href 为空
+  // （只有图片）。两种情况都回落到 loginUrl 本身，否则「复制链接」会复制空串。
+  const link = document.getElementById("loginLink");
+  const href = (link && link.getAttribute("href")) || loginUrl;
+  if(!href) return;
   try{
-    await writeClipboard(link.getAttribute("href"));
+    await writeClipboard(href);
     toast('已复制到剪贴板', 'ok');
   }catch(e){
     toast('复制失败: ' + e.message, 'bad');
@@ -10707,10 +10606,8 @@ function accountRow(a){
     + '<td style="text-align:center" data-label="状态">' + state + '</td>'
     + '<td style="text-align:center;white-space:nowrap" data-label="权重">'
     +   '<select class="mini-select" title="' + esc(WEIGHT_TIP) + '" onchange="setAccountWeight(&quot;' + uidAttr + '&quot;, this.value, this)">' + weightOpts + '</select></td>'
-    + '<td style="text-align:left;white-space:normal" data-label="积分">' + credText + '</td>'
     + '<td style="text-align:right" data-label="请求">' + fmt(usage.requests) + '</td>'
     + '<td style="text-align:right" data-label="总 token" data-tip="' + fmt(usage.total_tokens) + '">' + fmtCompact(usage.total_tokens) + '</td>'
-    + '<td style="text-align:right" data-label="缓存" data-tip="' + fmt(usage.cached_tokens) + '">' + fmtCompact(usage.cached_tokens) + '</td>'
     + '<td class="acct-actions" style="text-align:center;white-space:nowrap;vertical-align:middle">'
     + '<div class="acct-actions-col">'
     +   '<div class="acct-actions-row">'
@@ -11367,10 +11264,8 @@ function renderAccounts(){
     + '<th style="text-align:left">账号</th>'
     + '<th style="text-align:center;width:84px">状态</th>'
     + '<th style="text-align:center;width:78px">权重</th>'
-    + '<th class="acct-credits-col" style="text-align:left;width:120px">积分</th>'
     + '<th style="text-align:right;width:70px">请求</th>'
     + '<th style="text-align:right;width:88px">总 token</th>'
-    + '<th style="text-align:right;width:80px">缓存</th>'
     + '<th style="text-align:center;width:232px">操作</th>'
     + '</tr></thead><tbody>' + body + '</tbody></table></div>';
   const pager = ACCT_TOTAL_PAGES > 1 ? acctPagerHtml(list.length) : '';
@@ -14162,10 +14057,13 @@ function navPageRows(){
   // 新壳的导航是 #nextNav 里的 data-next-tab 按钮；旧壳才是 .main-nav-btn。
   // 之前只认旧壳，所以设置页的清单一直显示着早就删掉的「自动化 / 媒体」。
   const rows = [];
-  if(window.__NEXT_UI__){
-    const nav = document.getElementById('nextNav');
-    if(!nav) return [];
-    Array.from(nav.querySelectorAll('[data-next-tab]')).forEach(function(btn){
+  // 新壳优先，但 #nextNav 不在时仍回落到旧导航：强制经典布局、或测试夹具
+  // 只搭了 .main-nav 的情况下，清单不能变成空的。
+  const nextNav = window.__NEXT_UI__ ? document.getElementById('nextNav') : null;
+  const nextItems = nextNav
+    ? Array.from(nextNav.querySelectorAll('[data-next-tab]')) : [];
+  if(nextItems.length){
+    nextItems.forEach(function(btn){
       const key = btn.getAttribute('data-next-tab') || '';
       if(!PAGE_KEY_SHAPE.test(key)) return;
       rows.push({
@@ -19635,13 +19533,12 @@ function toggleRemainingModelFilter(model){
   if(lastRemainingData) renderRemainingUsage(lastRemainingData);
 }
 
-// 剩余用量按区域分成两块（国际版 / 国内版）：各自的徽章、统计与表格；区域列
+// 剩余用量按出口分块（本部署只有希沃一刻）：各自的徽章、统计与表格；区域列
 // 因此不再需要——区块标签已经说明了区域。
+// 只剩希沃一个出口，国内版那块已从 markup 删掉，这里同步收缩。
 const REMAINING_REALMS = [
   {realm: 'intl', budgets: 'remainingBudgetsIntl',
    summary: 'remainingSummaryIntl', tbody: 'remainingTbodyIntl'},
-  {realm: 'cn', budgets: 'remainingBudgetsCn',
-   summary: 'remainingSummaryCn', tbody: 'remainingTbodyCn'},
 ];
 
 function renderRemainingUsage(data){
@@ -22019,7 +21916,7 @@ if (typeof SORT_DENY_TABLES !== 'undefined' && SORT_DENY_TABLES && SORT_DENY_TAB
 
   var NEXT_META = {
     overview: { title: '总览', desc: '出口、账号健康和最近请求一屏看完。' },
-    gateway: { title: '网关', desc: '模型目录、能力、思考档位与在售倍率。' },
+    gateway: { title: '网关', desc: '希沃一刻的可用模型与模态能力。' },
     accounts: { title: '账号', desc: '希沃账号、可用性与请求记录。' },
     analytics: { title: '用量', desc: 'Token、请求、缓存、成本和剩余额度。' },
     tasks: { title: '自动化', desc: '后台调度器、一次性 / 活动福利和每日任务。' },
@@ -22171,7 +22068,7 @@ if (typeof SORT_DENY_TABLES !== 'undefined' && SORT_DENY_TABLES && SORT_DENY_TAB
     document.body.classList.toggle('next-sidebar-open', on);
   }
 
-  var NEXT_SETTINGS_GROUP_ORDER = ['basic', 'api', 'model', 'automation', 'stability', 'system'];
+  var NEXT_SETTINGS_GROUP_ORDER = ['basic', 'api', 'model', 'stability', 'system'];
   var NEXT_SETTINGS_GROUPS = {
     basic: {
       title: '基础',

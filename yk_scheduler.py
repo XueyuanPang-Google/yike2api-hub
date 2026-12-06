@@ -28,6 +28,26 @@ DAILY_CHAT_BATCH_SLACK = 60
 DAILY_CHAT_ABANDONED_MAX = 8
 
 
+def daily_activity_supported():
+    """本部署的上游有没有「签到 / 每日活跃 / 猫猫旅行」这类福利任务。
+
+    希沃一刻（realm=yike）没有这套东西：账号侧没有积分余额，也没有签到接口。
+    调度器仍然保留这些代码路径（接回多出口时还能用），但默认不排程，免得
+    启动就报「检查当天还没完成国际版每日活跃的账号」这种永远跑不成的日志。
+    用 YK_DAILY_ACTIVITY=1 可以强制打开。
+    """
+    override = os.environ.get("YK_DAILY_ACTIVITY", "").strip()
+    if override in ("0", "1"):
+        return override == "1"
+    try:
+        import yk_proxy
+        realms = yk_proxy.realm_options()
+    except Exception:
+        return True
+    # 只有希沃一个出口（realm_options 返回 ["intl"]，账号存 realm=yike）
+    return len(realms) > 1
+
+
 def _proxy_module():
     """返回**正在运行的那一份** yk_proxy。
 
@@ -117,7 +137,7 @@ class Scheduler:
         self._last_codearts_keepalive = 0.0
         # 启动后第一次巡检要补跑当天还没活跃的国际版账号：进程在时段内停过
         # （或调度线程被卡住）时，旧实现只能等下一个时段，最多再等 12 小时。
-        self._catchup_pending = True
+        self._catchup_pending = daily_activity_supported()
         # 每日活跃总开关关闭的提示每次关闭只打一条日志，避免每个时段刷屏。
         self._daily_activity_notice = False
         self.all_hours = sorted(list(set(self.checkin_hours + self.travel_hours + self.keepalive_hours + self.cat_hours)))
@@ -352,6 +372,12 @@ class Scheduler:
         self.keepalive_hours = hours["keepalive"]
         self.cat_hours = hours["cat"]
         self.daily_chat_times = times
+        if not daily_activity_supported():
+            # 上游没有签到 / 旅行 / 每日活跃：只留 Token 保活。
+            self.checkin_hours = []
+            self.travel_hours = []
+            self.cat_hours = []
+            self.daily_chat_times = []
         self.all_hours = sorted(set(self.checkin_hours + self.travel_hours
                                     + self.keepalive_hours + self.cat_hours))
         if changed:

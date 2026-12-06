@@ -8,6 +8,9 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+# 本仓库默认出口是希沃（没有签到/每日活跃），排程默认关；这里测的是
+# 时段解析与排程表本身，显式打开福利任务。
+os.environ["YK_DAILY_ACTIVITY"] = "1"
 import yk_scheduler
 import yk_settings
 

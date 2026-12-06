@@ -107,7 +107,7 @@ const BACKUPS = {
     {version: '1.7.23', created_at: '2026-10-20 09:00:00', files: 12,
      complete: true, reason: '', size_mb: 5.1},
     {version: '1.7.22', created_at: '2026-10-19 09:00:00', files: 12,
-     complete: false, reason: '备份缺少文件 wb_proxy.py', size_mb: 4.9},
+     complete: false, reason: '备份缺少文件 YK_proxy.py', size_mb: 4.9},
   ],
 };
 
@@ -135,13 +135,13 @@ const BACKUPS = {
   check('完整的行标「完整」', rowsHtml().indexOf('完整') !== -1, rowsHtml());
   check('不完整的行标「不完整」并写出原因',
         rowsHtml().indexOf('不完整') !== -1 &&
-        rowsHtml().indexOf('备份缺少文件 wb_proxy.py') !== -1, rowsHtml());
+        rowsHtml().indexOf('备份缺少文件 YK_proxy.py') !== -1, rowsHtml());
   const buttons = rowsHtml().split('<button').slice(1);
   check('两行各有一个回退按钮', buttons.length === 2, String(buttons.length));
   check('完整那行可以点', buttons[0].indexOf('disabled') === -1, buttons[0]);
   check('不完整那行禁用并说明原因',
         buttons[1].indexOf('disabled') !== -1 &&
-        buttons[1].indexOf('备份缺少文件 wb_proxy.py') !== -1, buttons[1]);
+        buttons[1].indexOf('备份缺少文件 YK_proxy.py') !== -1, buttons[1]);
   check('卡片标题带上当前版本',
         element('setRollbackState').textContent === '(当前 1.7.24)',
         element('setRollbackState').textContent);

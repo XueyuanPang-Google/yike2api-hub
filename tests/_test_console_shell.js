@@ -202,11 +202,11 @@ check(/function renderConsoleUsageChart\(rows\)/.test(script), '缺少 Token 分
 const health = script.slice(script.indexOf('function renderConsoleAccountHealth('),
                             script.indexOf('function renderConsoleUsageChart('));
 check(/accountsInView\(\)/.test(health), '健康度应复用 accountsInView()');
-check(!/\.filter\(a => !a\.realm \|\| a\.realm ===/.test(health),
+check(!/\.filter\(a => !a\.realm[\s\S]{0,80}?a\.realm ===/.test(health),
   '健康度不该自己再写一份区域过滤表达式');
 
 // 全页只允许存在一处区域过滤表达式（账号卡片与禁用汇总共用）。
-const realmFilters = script.match(/\.filter\(a => !a\.realm \|\| a\.realm ===/g) || [];
+const realmFilters = script.match(/\.filter\(a => !a\.realm[\s\S]{0,80}?a\.realm ===/g) || [];
 check(realmFilters.length === 1,
   '区域过滤表达式应当只有一处，实得 ' + realmFilters.length + ' 处');
 

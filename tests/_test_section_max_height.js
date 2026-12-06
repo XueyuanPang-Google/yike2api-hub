@@ -121,7 +121,7 @@ try {
       loadSettings: loadSettings,
       applyWinMaxHeight: applyWinMaxHeight,
       saveWinMaxHeight: saveWinMaxHeight,
-      i18n: window.WB_I18N,
+      i18n: window.YK_I18N,
     };`)();
 } catch (e) {
   console.log = realLog;

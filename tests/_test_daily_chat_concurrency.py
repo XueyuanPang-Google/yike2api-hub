@@ -19,6 +19,9 @@ _TMP = isolated_data_dirs("wb-daily-concurrency-")
 
 import yk_accounts  # noqa: E402
 import yk_proxy  # noqa: E402
+# 本仓库默认出口是希沃（没有签到/每日活跃），排程默认关；这些用例测的是
+# 机制本身，显式把福利任务打开。
+os.environ["YK_DAILY_ACTIVITY"] = "1"
 import yk_scheduler  # noqa: E402
 import yk_settings  # noqa: E402
 

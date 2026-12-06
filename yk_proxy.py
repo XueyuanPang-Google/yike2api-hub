@@ -205,7 +205,30 @@ def port_owner_hint(port):
 def restart_hint():
     """Launcher that stops every running copy first."""
     return "restart-yk-proxy.bat" if IS_WINDOWS else "./restart-yk-proxy.sh"
-CURRENT_REALM = os.environ.get("YK_PROXY_DEFAULT_REALM", "yike")
+#: 派发用的 realm = 面板上的出口槽位（"intl"）。账号本身存 realm="yike"
+#: （出站头按它选），两者由 yk_settings.REALM_ALIASES 互认，账号照样能查到。
+#: 用 "intl" 而不是 "yike" 是因为思考档位、上下文上限、限额这些表都挂在
+#: intl 这套键上，换名字等于把它们全丢掉。
+CURRENT_REALM = os.environ.get("YK_PROXY_DEFAULT_REALM", "intl")
+
+
+#: 本进程服务的上游是不是希沃。显式开关优先；否则看池子里有没有希沃账号
+#: （realm=yike，扫码建的）。没有希沃账号时回落到原来的目录刷新逻辑，
+#: 这样别的 realm 的部署与既有套件行为不变。
+def yike_upstream():
+    flag = os.environ.get("YK_UPSTREAM", "").strip().lower()
+    if flag in ("yike", "seewo"):
+        return True
+    if flag in ("workbuddy", "wb"):
+        return False
+    pool = globals().get("POOL")
+    if pool is None:
+        return False
+    try:
+        accounts = list(getattr(pool, "accounts", ()) or ())
+    except Exception:
+        return False
+    return any(getattr(a, "realm", "") == "yike" for a in accounts)
 #: 希沃扫码登录的在飞会话：state -> {qrkey, url, created}。只在进程内，
 #: 与 OAuth 的 state 表同一生命周期（重启即失效，重扫即可）。
 _YIKE_MODELS = {}
@@ -241,8 +264,10 @@ def pool_realm(realm):
 
 
 def detect_model_realm(model_id):
-    # 希沃部署只有一个出口：模型名对不对由上游判定，这里不做国际/国内版猜测。
-    if CURRENT_REALM in ("yike", "intl"):
+    # 希沃部署只有一个出口：模型名对不对由上游判定，这里不做国际/国内版猜测，
+    # 一律落在当前出口。判定放在「池里确实有希沃账号」上而不是 realm 字符串上，
+    # 否则用量统计里那些「按模型前缀归属」的老行也会被一并算错。
+    if yike_upstream():
         return CURRENT_REALM
     if not model_id:
         return CURRENT_REALM
@@ -344,6 +369,22 @@ def install_console_close_handler():
 # ---------------------------------------------------------------------------
 UPSTREAM = "https://www.yike.ai"
 CHAT_PATH = "/v2/chat/completions"
+
+
+def _account_chat_path(account):
+    """账号自己的 chat 路径。
+
+    ``chat_path`` 在 yk_accounts 里是**方法**（希沃走 /chat/completions，
+    其余走 /v2/chat/completions），裸 getattr 拿到的是绑定方法，拼进 URL
+    会 TypeError。这里统一收口。
+    """
+    getter = getattr(account, "chat_path", None)
+    if callable(getter):
+        try:
+            return getter()
+        except Exception:
+            return CHAT_PATH
+    return CHAT_PATH
 
 #: 媒体路由（生图 / 改图 / 生视频）。与 chat 并列的一层，鉴权走同一个 API Key 门，
 #: 但**不占** chat 的并发槽：一次生图要十几秒、一条视频要几十秒到几分钟。
@@ -1545,7 +1586,9 @@ def row_realm(row):
 
 #: 老界面/老 Key 里的 "intl" 在本部署指的就是希沃出口。账号本身仍存
 #: realm=yike（出站头按它选），过滤时两边互认，避免账号在 intl 视图里消失。
-REALM_ALIASES = {"intl": ("yike",), "yike": ("yike", "intl")}
+#: 两侧必须对称：账号可能存 yike（扫码建的），也可能是老数据/老测试里的
+#: intl，任何一边查另一边都得能查到。
+REALM_ALIASES = {"intl": ("intl", "yike"), "yike": ("yike", "intl")}
 
 
 def realm_aliases(realm):
@@ -12645,7 +12688,7 @@ def models_available_for(model, realm):
         return True
     texts, _ = _ensure_pools()
     usable = [a for a in (texts.accounts() if texts else POOL.accounts)
-              if a.realm == realm and a.enabled and a.access_token]
+              if a.realm in realm_aliases(realm) and a.enabled and a.access_token]
     if not usable:
         return False
     if yk_tiers.requires_pro(model, realm):
@@ -15485,10 +15528,6 @@ def build_starved_retry_body(body, floor=0):
 
 
 def build_upstream_body(payload):
-    # 希沃出口：只留 OpenAI 白名单字段并强制 stream=true。Yike 的
-    # conversation/cache_retention/metadata 注入对希沃是噪音，全部不转发。
-    if CURRENT_REALM in ("yike", "intl"):
-        return yk_yike.chat_body(payload)
     model = payload.get("model") or ""
     # Map an unsupported level before anything below reads the effort, so the
     # thinking backfill and the logged level describe what will actually run.
@@ -15590,6 +15629,11 @@ def build_upstream_body(payload):
     body["stream"] = True
     if "stream_options" not in body:
         body["stream_options"] = {"include_usage": True}
+    # 希沃出口放在最后一步收敛：跨域行为（档位映射、思考回填、工具扁平化、
+    # stop 归一化、输出上限）都要先跑完，只是最后裁成希沃认识的白名单。
+    # 之前在这里直接 early-return，等于把这些全绕过去了。
+    if yike_upstream():
+        return yk_yike.chat_body(body)
     return body
 
 
@@ -16174,7 +16218,7 @@ def retry_after_seconds(model, realm):
     texts, _ = _ensure_pools()
     accounts = texts.accounts() if texts else list(POOL.accounts)
     waits = [a.throttle_wait(model=model) for a in accounts
-             if a.realm == realm and a.enabled and a.access_token]
+             if a.realm in realm_aliases(realm) and a.enabled and a.access_token]
     active = [w for w in waits if w > 0]
     return int(min(active)) if active else 60
 
@@ -16189,7 +16233,7 @@ def realm_model_throttled(realm, model):
     if not POOL:
         return (False, 0)
     existing = [a for a in POOL.accounts
-                if a.realm == realm and a.enabled and a.access_token]
+                if a.realm in realm_aliases(realm) and a.enabled and a.access_token]
     if not existing:
         return (False, 0)
     waits = []
@@ -17235,9 +17279,13 @@ def open_upstream(payload, session_key=None, target_realm=None, prebuilt_body=No
     if POOL is not None:
         POOL.apply_remaining_weights(
             remaining_schedule_weights() if remaining_priority_enabled() else None)
-    realm = pool_realm(target_realm or detect_model_realm(payload.get("model")) or CURRENT_REALM)
+    realm = target_realm or detect_model_realm(payload.get("model")) or CURRENT_REALM
     requested_model = str(payload.get("model") or "")
-    model = intl_model_alias(requested_model, realm)
+    # 希沃的模型 id 就是客户端看到的那个，没有 -sg 这类改名的历史；
+    # 套上 intl 的别名会把 deepseek-v4.1-flash 改成上游不存在的
+    # deepseek-v4.1-flash-sg，直接 404。
+    model = (requested_model if yike_upstream()
+             else intl_model_alias(requested_model, realm))
     texts, _ = _ensure_pools()
     pinned = pin_account if pin_account is not None else pinned_account()
     if pinned is not None:
@@ -17465,7 +17513,7 @@ def open_upstream(payload, session_key=None, target_realm=None, prebuilt_body=No
             account = pick_account()
         if account is None:
             break
-        if account.realm != realm:
+        if account.realm not in realm_aliases(realm):
             if session_key and POOL: POOL.affinity.demote(session_key, account.uid)
             account_slot_release(account)
             continue
@@ -17911,7 +17959,7 @@ def open_upstream(payload, session_key=None, target_realm=None, prebuilt_body=No
     texts, _ = _ensure_pools()
     text_accounts = texts.accounts() if texts else (POOL.accounts if POOL else [])
     enabled = [a for a in text_accounts
-               if a.realm == realm and a.enabled and a.access_token] if POOL else []
+               if a.realm in realm_aliases(realm) and a.enabled and a.access_token] if POOL else []
     candidates = [a for a in enabled
                   if allowed_accounts is None or a.uid in allowed_accounts]
     if candidates and all(a.daily_limit_blocked() for a in candidates):
@@ -18031,7 +18079,7 @@ def open_upstream_with_fallback(payload, session_key=None, target_realm=None,
     realm，或客户端带了 X-Realm / ?realm=）：那是运营者写下来的意图，兜底不该
     越过它。
     """
-    realm = pool_realm(target_realm or detect_model_realm(payload.get("model")) or CURRENT_REALM)
+    realm = target_realm or detect_model_realm(payload.get("model")) or CURRENT_REALM
 
     def _backup_or_raise(exc):
         if not allow_realm_fallback or not realm_fallback_enabled():
@@ -18078,7 +18126,7 @@ def pool_unavailable_detail(realm, model=None, allowed_accounts=None):
     texts, _ = _ensure_pools()
     if texts is None:
         return ""
-    accounts = [a for a in texts.accounts() if a.realm == realm]
+    accounts = [a for a in texts.accounts() if a.realm in realm_aliases(realm)]
     if allowed_accounts is not None:
         accounts = [a for a in accounts if a.uid in allowed_accounts]
     if not accounts:
@@ -22254,7 +22302,7 @@ class Handler(BaseHTTPRequestHandler):
         req_realm = self._request_realm() or CURRENT_REALM
         if req_realm == "codearts":
             return self._get_codearts_models()
-        if req_realm in ("yike", "intl"):
+        if req_realm in ("yike", "intl") and yike_upstream():
             return self._get_yike_models()
         try:
             entries = fetch_models(realm=req_realm)
@@ -27466,7 +27514,7 @@ class Handler(BaseHTTPRequestHandler):
             egress_key = None
             if egress_on:
                 egress_key = yk_upstream_pool.egress_key(
-                    account.chat_base_url() + getattr(account, "chat_path", CHAT_PATH),
+                    account.chat_base_url() + _account_chat_path(account),
                 account.proxy)
 
             def flush_out():
@@ -27672,7 +27720,7 @@ class Handler(BaseHTTPRequestHandler):
         egress_key = None
         if egress_on:
             egress_key = yk_upstream_pool.egress_key(
-                account.chat_base_url() + getattr(account, "chat_path", CHAT_PATH),
+                account.chat_base_url() + _account_chat_path(account),
                 account.proxy)
         try:
             result = aggregate_stream(upstream, model, None)
@@ -28072,9 +28120,13 @@ def _log_startup_summary(args, api_key_generated):
     media_total = len(medias.accounts()) if medias else 0
     text_ready = texts.count_ready() if texts else 0
     media_ready = medias.count_ready() if medias else 0
-    log("accounts   : %d total (文本号池 %d/%d, 媒体号池 %d/%d)"
-        % (len(POOL.accounts), text_ready, text_total,
-           media_ready, media_total))
+    # 单出口部署（希沃一刻）没有图文两条号池，别在启动日志里报两个号池。
+    if len(realm_options()) > 1 and media_total:
+        log("accounts   : %d total (文本号池 %d/%d, 媒体号池 %d/%d)"
+            % (len(POOL.accounts), text_ready, text_total,
+               media_ready, media_total))
+    else:
+        log("accounts   : %d total (可用 %d)" % (len(POOL.accounts), text_ready))
     for account in POOL.accounts:
         log("  - %s  %s  %s  %s" % (account.uid[:8], account.nickname or "(no name)",
                                     account.domain, yk_accounts._human_delta(
@@ -28089,14 +28141,17 @@ def _log_startup_summary(args, api_key_generated):
     log(f"issuer     : {yk_accounts.jwt_issuer(rep.access_token) if rep else chr(45)}")
     log("realm      : %s (%s)" % (
         CURRENT_REALM,
-        "www.yike.ai" if CURRENT_REALM == "intl"
+        urllib.parse.urlsplit(yk_yike.BASE).netloc if CURRENT_REALM == "intl"
         else urllib.parse.urlsplit(yk_identity.CN_CHAT_BASE).netloc))
     if yk_identity.CN_CHAT_BASE != yk_identity.CN_CHAT_BASE_DEFAULT:
         log("cn upstream: %s (YK_CN_CHAT_UPSTREAM)" % yk_identity.CN_CHAT_BASE)
     elif yk_identity.CN_CHAT_BASE_IGNORED:
         log("cn upstream: ignored YK_CN_CHAT_UPSTREAM=%r (not an http(s) URL), using %s" % (
             yk_identity.CN_CHAT_BASE_IGNORED, yk_identity.CN_CHAT_BASE_DEFAULT))
-    log("user-agent : %s" % yk_accounts.USER_AGENT)
+    # 单出口部署报希沃真实出站 UA；多出口时那句 wb 三元组才有意义。
+    log("user-agent : %s" % (yk_yike.CLIENT_UA
+                            if len(realm_options()) <= 1
+                            else yk_accounts.USER_AGENT))
     if args.host == "0.0.0.0":
         ips = local_ip_addresses() or ["<this-pc-ip>"]
         print()

@@ -110,18 +110,18 @@ const root = page.document.documentElement;
 const gate = page.document.getElementById('panelGate');
 
 page.panelStoreToken('remember-token', true);
-assert.strictEqual(page.localStorage.getItem('wb-proxy-panel-token'), 'remember-token',
+assert.strictEqual(page.localStorage.getItem('yk-proxy-panel-token'), 'remember-token',
   '保持登录时令牌写入 localStorage');
-assert.strictEqual(page.sessionStorage.getItem('wb-proxy-panel-token'), null,
+assert.strictEqual(page.sessionStorage.getItem('yk-proxy-panel-token'), null,
   '保持登录时不能同时留在 sessionStorage');
 page.panelStoreToken('session-token', false);
-assert.strictEqual(page.sessionStorage.getItem('wb-proxy-panel-token'), 'session-token',
+assert.strictEqual(page.sessionStorage.getItem('yk-proxy-panel-token'), 'session-token',
   '不保持登录时令牌只写 sessionStorage');
-assert.strictEqual(page.localStorage.getItem('wb-proxy-panel-token'), null,
+assert.strictEqual(page.localStorage.getItem('yk-proxy-panel-token'), null,
   '不保持登录时必须清掉持久令牌');
 page.panelClearToken();
-assert.strictEqual(page.localStorage.getItem('wb-proxy-panel-token'), null);
-assert.strictEqual(page.sessionStorage.getItem('wb-proxy-panel-token'), null);
+assert.strictEqual(page.localStorage.getItem('yk-proxy-panel-token'), null);
+assert.strictEqual(page.sessionStorage.getItem('yk-proxy-panel-token'), null);
 
 root.classList.add('wb-panel-session');
 page.panelNeedsLogin();

@@ -1,7 +1,7 @@
 /* 正體中文（台灣）介面：轉換、切換與持久化。
  *
  * 上游原本只有「简体中文 ⇄ English」兩態。這個套件釘住第三態：
- *   1. `WB_I18N.translateHant()` 把簡體字串轉成正體台灣用語；
+ *   1. `YK_I18N.translateHant()` 把簡體字串轉成正體台灣用語；
  *   2. 語言切換是 简 → 繁 → English → 简，按鈕文字與 <html lang> 跟著走；
  *   3. 偏好寫進 localStorage，重新載入時直接以正體中文啟動；
  *   4. 切回簡中時要還原原文，不能把 DOM 留在上一種語言。
@@ -86,7 +86,7 @@ function check(ok, msg) {
 
 // 1. 預設簡中；按鈕提示下一個語言。
 const zh = makeHarness();
-check(zh.win.WB_I18N.current() === 'zh', '預設語言應為 zh');
+check(zh.win.YK_I18N.current() === 'zh', '預設語言應為 zh');
 check(zh.htmlEl.getAttribute('lang') === 'zh-CN', '預設 html lang 應為 zh-CN');
 check(zh.label.textContent === '繁', '簡中時按鈕應提示「繁」');
 check(zh.btn.title.includes('简体中文'), '簡中時 title 應提到簡體中文');
@@ -107,13 +107,13 @@ const terms = [
   ['签到与活跃记录', '簽到與活躍記錄'],
 ];
 for (const [src, want] of terms) {
-  check(zh.win.WB_I18N.translateHant(src) === want,
-        `translateHant(${src}) 應為 ${want}，實得 ${zh.win.WB_I18N.translateHant(src)}`);
+  check(zh.win.YK_I18N.translateHant(src) === want,
+        `translateHant(${src}) 應為 ${want}，實得 ${zh.win.YK_I18N.translateHant(src)}`);
 }
 
 // 3. 切到正體中文：狀態、DOM、按鈕與 localStorage 都要跟著走。
-zh.win.WB_I18N.set('zh-Hant');
-check(zh.win.WB_I18N.current() === 'zh-Hant', '切換後應為 zh-Hant');
+zh.win.YK_I18N.set('zh-Hant');
+check(zh.win.YK_I18N.current() === 'zh-Hant', '切換後應為 zh-Hant');
 check(zh.htmlEl.getAttribute('data-lang') === 'zh-Hant', 'data-lang 應為 zh-Hant');
 check(zh.htmlEl.getAttribute('lang') === 'zh-Hant-TW', 'html lang 應為 zh-Hant-TW');
 check(zh.text.data === '閘道設定', 'DOM 文字應轉成正體中文');
@@ -123,42 +123,42 @@ check(zh.storage.getItem('wb-lang') === 'zh-Hant', '偏好應寫入 localStorage
 
 // 4. 正體 → English → 簡中，一輪循環。
 zh.win.toggleLang();
-check(zh.win.WB_I18N.current() === 'en', '正體後 toggle 應到 en');
+check(zh.win.YK_I18N.current() === 'en', '正體後 toggle 應到 en');
 check(zh.htmlEl.getAttribute('lang') === 'en', 'en 時 html lang 應為 en');
 check(zh.storage.getItem('wb-lang') === 'en', 'en 偏好應寫入 localStorage');
 check(zh.label.textContent === '简', 'en 時按鈕應提示「简」');
 
 zh.win.toggleLang();
-check(zh.win.WB_I18N.current() === 'zh', 'en 後 toggle 應回到 zh');
+check(zh.win.YK_I18N.current() === 'zh', 'en 後 toggle 應回到 zh');
 check(zh.htmlEl.getAttribute('lang') === 'zh-CN', '回到簡中時 html lang 應為 zh-CN');
 check(zh.storage.getItem('wb-lang') === 'zh', '回到簡中時偏好應為 zh');
 check(zh.text.data === '网关设置', '回到簡中時 DOM 應還原原文');
 check(zh.label.textContent === '繁', '回到簡中時按鈕應提示「繁」');
 
 zh.win.toggleLang();
-check(zh.win.WB_I18N.current() === 'zh-Hant', '簡中後 toggle 應再回到 zh-Hant');
+check(zh.win.YK_I18N.current() === 'zh-Hant', '簡中後 toggle 應再回到 zh-Hant');
 check(zh.text.data === '閘道設定', '再次進入正體時 DOM 應再次轉換');
 
 // 5. 重新載入時直接以正體中文啟動。
 const boot = makeHarness('zh-Hant');
-check(boot.win.WB_I18N.current() === 'zh-Hant', '已存偏好時啟動應為 zh-Hant');
+check(boot.win.YK_I18N.current() === 'zh-Hant', '已存偏好時啟動應為 zh-Hant');
 check(boot.htmlEl.getAttribute('lang') === 'zh-Hant-TW', '啟動時 html lang 應為 zh-Hant-TW');
 check(boot.text.data === '閘道設定', '啟動時 DOM 應直接轉成正體中文');
 
 // 6. 三層優先序：URL > localStorage > 實例預設。
 const instOnly = makeHarness(null, 'zh-Hant');
-check(instOnly.win.WB_I18N.current() === 'zh-Hant', '沒有本機偏好時應使用實例預設 zh-Hant');
+check(instOnly.win.YK_I18N.current() === 'zh-Hant', '沒有本機偏好時應使用實例預設 zh-Hant');
 check(instOnly.text.data === '閘道設定', '實例預設正體時 DOM 應轉換');
 
 const localWins = makeHarness('zh', 'zh-Hant');
-check(localWins.win.WB_I18N.current() === 'zh', '本機偏好 zh 應覆蓋實例預設 zh-Hant');
+check(localWins.win.YK_I18N.current() === 'zh', '本機偏好 zh 應覆蓋實例預設 zh-Hant');
 check(localWins.text.data === '网关设置', '本機偏好簡中時 DOM 應維持原文');
 
 const urlWins = makeHarness('zh', 'zh-Hant', 'en');
-check(urlWins.win.WB_I18N.current() === 'en', 'URL ?lang=en 應覆蓋本機與實例預設');
+check(urlWins.win.YK_I18N.current() === 'en', 'URL ?lang=en 應覆蓋本機與實例預設');
 check(urlWins.htmlEl.getAttribute('lang') === 'en', 'URL 覆蓋時 html lang 應為 en');
 
 const instEn = makeHarness(null, 'en');
-check(instEn.win.WB_I18N.current() === 'en', '沒有本機偏好時應使用實例預設 en');
+check(instEn.win.YK_I18N.current() === 'en', '沒有本機偏好時應使用實例預設 en');
 
 console.log(`traditional chinese i18n assertions passed (${checks} checks)`);

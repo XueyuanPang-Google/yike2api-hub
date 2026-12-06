@@ -156,7 +156,7 @@ assert.ok(!cn.markup.includes('剩余积分低于保留线'), '积分限额 is n
 
 // 6. One realm filter expression, shared by the account cards and this section:
 //    two copies are what drift apart.
-const filters = script.match(/\.filter\(a => !a\.realm \|\| a\.realm ===/g) || [];
+const filters = script.match(/\.filter\(a => !a\.realm[\s\S]{0,80}?a\.realm ===/g) || [];
 assert.equal(filters.length, 1, 'the realm filter must exist exactly once in the page');
 assert.ok(/function renderAccounts\(\)[\s\S]{0,400}?accountsInView\(\)/.test(script),
           'the account cards must use the shared realm filter');

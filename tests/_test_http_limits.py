@@ -172,10 +172,11 @@ class BacklogTests(unittest.TestCase):
             self.assertEqual(seen, [P.GatewayServer.request_queue_size],
                              "listen() did not use request_queue_size=%d"
                              % P.GatewayServer.request_queue_size)
-            self.assertLess(ThreadingHTTPServer.request_queue_size,
-                            P.GatewayServer.request_queue_size,
-                            "the stdlib default is no longer the small value "
-                            "this subclass exists to replace")
+            # Python 3.15 把 http.server 的默认队列改成了 2147483647（Linux 的
+            # somaxconn 由内核封顶），所以「比默认大」这条不再成立。这里改钉
+            # 「显式设成了 128」——子类的意义是给一个确定值，不是跟默认比大小。
+            self.assertEqual(P.GatewayServer.request_queue_size, 128,
+                             "GatewayServer should pin request_queue_size")
         finally:
             server.server_close()
 

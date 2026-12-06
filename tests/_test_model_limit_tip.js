@@ -33,7 +33,7 @@ dom.installDom({
 const api = new Function(script + `
   return {
     accountRow, coolRow, limitRow, fmtCoolAt,
-    COOL_ROW_COLS, WB_I18N: window.WB_I18N,
+    COOL_ROW_COLS, YK_I18N: window.YK_I18N,
   };`)();
 
 const MODEL = 'deepseek-v4.1-flash';   // 19 字符：账号列里必然被切
@@ -57,7 +57,8 @@ const theadSrc = script.match(/table class="data-cards account-cards"><thead><tr
 check('抓到账号表的表头源码', !!theadSrc, 'renderAccounts 的表头条目变了？');
 const thCount = theadSrc ? (theadSrc[1].match(/<th /g) || []).length : -1;
 check('COOL_ROW_COLS 与表头列数一致（11）', api.COOL_ROW_COLS === 11, api.COOL_ROW_COLS);
-check('账号表确有 11 个 th', thCount === 11, thCount);
+// 希沃部署删掉了 出口 / 今日活动 / 积分 / 缓存 四列：11 - 4 = 7 个表头
+check('账号表确有 7 个 th', thCount === 7, thCount);
 
 const coolHtml = api.coolRow({modelCooldowns: [
   {model: MODEL, expiresAt: until, cappedAt: capped},
@@ -246,19 +247,19 @@ const HANT_LEFTOVER = ['撞线', '恢复', '限额', '时间为本地时间', '�
 const WEIRD_EN = ['TodayUsed', '上cap'];
 
 for(const t of visibleTexts){
-  const en = api.WB_I18N.translate(t);
+  const en = api.YK_I18N.translate(t);
   const enBad = EN_LEFTOVER.filter(w => en.includes(w));
   check('英文不得漏出中文[' + enBad.join('/') + ']', enBad.length === 0, en);
   const weird = WEIRD_EN.filter(w => en.includes(w));
   check('英文不得出现半英半中的怪译文[' + weird.join('/') + ']', weird.length === 0, en);
-  const hant = api.WB_I18N.translateHant(t);
+  const hant = api.YK_I18N.translateHant(t);
   const hantBad = HANT_LEFTOVER.filter(w => hant.includes(w));
   check('繁中不得漏出简体/误转[' + hantBad.join('/') + ']', hantBad.length === 0, hant);
 }
 // 临时限流那支必须带出「back at」：这是上面第 1 条坑的回归哨。
 check('英文里临时限流要译出 back at',
-  api.WB_I18N.translate(stripTags(plainHtml)).includes('back at'),
-  api.WB_I18N.translate(stripTags(plainHtml)));
+  api.YK_I18N.translate(stripTags(plainHtml)).includes('back at'),
+  api.YK_I18N.translate(stripTags(plainHtml)));
 
 /* ---- 6b. 三语：悬停提示也要能翻译 ------------------------------------ */
 
@@ -268,12 +269,12 @@ check('英文里临时限流要译出 back at',
 for(const [label, title] of [['撞线', hitTitle], ['临时限流', plainTitle], ['达限', limitTitle]]){
   check(label + '：title 的英文整句键在 DICT 里',
     script.includes("'" + title + "'"), title);
-  const en = api.WB_I18N.translate(title);
+  const en = api.YK_I18N.translate(title);
   check(label + '：title 英文不得漏出中文',
     !/[\u4e00-\u9fff]/.test(en), en);
   check(label + '：title 英文不得整段原样返回（说明没命中键）',
     en !== title, en);
-  const hant = api.WB_I18N.translateHant(title);
+  const hant = api.YK_I18N.translateHant(title);
   check(label + '：title 繁体不得漏出简体', !/仅此模型|同账号|接单|额度用满|临时限流/.test(hant),
     hant);
   check(label + '：title 繁体不得整段原样返回（说明没命中整句键）',

@@ -2278,8 +2278,11 @@ class Account(object):
 
     def chat_base_url(self):
         """这个帐号目前身分该打的端点。"""
+        # 希沃是后加的出口，yk_identity 里没有它的端点表，直接用配置里的地址。
+        # 其余 realm 仍走 yk_identity.endpoint_for：那里支持 YK_*_UPSTREAM 环境
+        # 变量覆盖，测试也靠它把请求指到本地 mock 上，绕过去会让两者都失效。
         cfg = get_realm_config(self.realm)
-        if cfg.get("chat_upstream"):
+        if self.realm == "yike" and cfg.get("chat_upstream"):
             return cfg["chat_upstream"]
         return yk_identity.endpoint_for(self.realm, self.product)[0]
 
@@ -4555,7 +4558,9 @@ class AccountPool(object):
 
     def list_public(self, realm=None):
         with self._lock:
-            accs = self.accounts if (not realm or realm == "all") else [a for a in self.accounts if a.realm == realm]
+            accs = (self.accounts if (not realm or realm == "all")
+                else [a for a in self.accounts
+                      if a.realm in yk_settings.realm_aliases(realm)])
             return [a.public() for a in accs]
 
     def get(self, uid):
@@ -5044,7 +5049,8 @@ class AccountPool(object):
         """
         with self._lock:
             return [a for a in self.accounts
-                    if (not realm or a.realm == realm) and a.task_active()]
+                    if (not realm or a.realm in yk_settings.realm_aliases(realm))
+               and a.task_active()]
 
     def set_pool_scope(self, uid, scope):
         """Set one account's dispatch pool and persist it."""
@@ -5083,7 +5089,8 @@ class AccountPool(object):
         model (issue #667).
         """
         with self._lock:
-            snapshot = [a for a in self.accounts if not realm or a.realm == realm]
+            _realms = yk_settings.realm_aliases(realm)
+            snapshot = [a for a in self.accounts if not realm or a.realm in _realms]
         if scope is not None:
             snapshot = [a for a in snapshot if yk_pool_scope.in_scope(a, scope)]
         return sum(1 for a in snapshot
@@ -5118,7 +5125,7 @@ class AccountPool(object):
         if page is not None:
             with self._lock:
                 pool_size = sum(1 for a in self.accounts
-                                if (not realm or a.realm == realm)
+                                if (not realm or a.realm in yk_settings.realm_aliases(realm))
                                 and (scope is None
                                      or yk_pool_scope.in_scope(a, scope)))
             try:
@@ -5137,7 +5144,8 @@ class AccountPool(object):
                 account = self.get(uid)
                 if scope is not None and not yk_pool_scope.in_scope(account, scope):
                     account = None
-                if account and account.realm == realm and account.ready(model=model):
+                if (account and account.realm in yk_settings.realm_aliases(realm)
+                        and account.ready(model=model)):
                     self.affinity.bind(session_key, uid)
                     return account
         account = self.pick(realm=realm, exclude=exclude, model=model,
@@ -5159,7 +5167,8 @@ class AccountPool(object):
              scope=None):
         exclude = exclude or set()
         with self._lock:
-            snapshot = [a for a in self.accounts if not realm or a.realm == realm]
+            _realms = yk_settings.realm_aliases(realm)
+            snapshot = [a for a in self.accounts if not realm or a.realm in _realms]
         if scope is not None:
             snapshot = [a for a in snapshot if yk_pool_scope.in_scope(a, scope)]
         if allowed is not None:
@@ -5444,7 +5453,8 @@ class AccountPool(object):
 
     def representative(self, realm=None, scope=None):
         with self._lock:
-            candidates = [a for a in self.accounts if not realm or a.realm == realm]
+            candidates = [a for a in self.accounts
+                  if not realm or a.realm in yk_settings.realm_aliases(realm)]
             if scope is not None:
                 candidates = [a for a in candidates
                               if yk_pool_scope.in_scope(a, scope)]

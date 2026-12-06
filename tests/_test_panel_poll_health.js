@@ -44,7 +44,7 @@ function errRes(status){
 const EXPORTS = [
   'getJSON', 'POLL_READ', 'panelSessionLost', 'pollLogin', 'fetchNewLogs',
   'setLogFilterLevel', 'refresh', 'setCostCurrency', 'logMatchesFilter', 'logFilterKey',
-  'WB_I18N: window.WB_I18N',
+  'YK_I18N: window.YK_I18N',
   'getLoginTimer: () => loginTimer', 'setLoginTimer: (t) => { loginTimer = t; }',
   'getLoginState: () => loginState', 'setLoginState: (s) => { loginState = s; }',
   'getPanelReady: () => PANEL_READY',
@@ -352,7 +352,7 @@ function check(ok, msg){
         hasAttributes() 短路确实在生效，且不改变任何结果。 */
   {
     const {api} = boot({}, {beforeEval: () => localStorage.setItem('wb-lang', 'en')});
-    check(window.WB_I18N.current() === 'en', '语言应被 localStorage 里的偏好定成 en');
+    check(window.YK_I18N.current() === 'en', '语言应被 localStorage 里的偏好定成 en');
 
     const htmlEl = document.documentElement;
     htmlEl.parentNode = document;      // 真 DOM 里 documentElement 的父节点就是 document
@@ -395,7 +395,7 @@ function check(ok, msg){
       return realPlainHas(k);
     };
 
-    window.WB_I18N.apply();
+    window.YK_I18N.apply();
     check(t1.data === 'Add', 'EN 下普通文本必须被翻译，实得 ' + JSON.stringify(t1.data));
     check(t2.data === '添加', 'data-no-i18n 子树必须保持原文');
     check(term.childNodes[0].data === '添加', '日志终端内容不参与翻译');
@@ -405,7 +405,7 @@ function check(ok, msg){
       '第一次 walk：根元素的祖先链只应被探测一次，实际 ' + htmlChainProbes + ' 次');
 
     const firstWalk = htmlChainProbes;
-    window.WB_I18N.apply();
+    window.YK_I18N.apply();
     check(htmlChainProbes === firstWalk,
       'allowed() 结果按元素缓存后，第二次 walk 不应再沿链重复探测祖先');
     check(t1.data === 'Add' && t2.data === '添加'

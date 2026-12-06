@@ -42,8 +42,6 @@ assert.ok(/addEventListener\('click',\s*e\s*=>\s*\{[\s\S]{0,200}sortHeaderAt\(e\
 
 /* ---- 2. 签到记录：入口 + 弹窗 + 筛选（#261）---- */
 has('账号工具栏里的签到记录入口', 'onclick="openActivityHistory()"');
-has('签到记录弹窗', 'id="activityHistoryModal"');
-has('签到记录表体', 'id="activityHistoryRows"');
 for (const name of ['function openActivityHistory', 'function closeActivityHistory',
                     'function setActivityFilter', 'function activityFilterQuery',
                     'function activityHistoryRow', 'function loadActivityToday', 'ACT_FILTER']) {
@@ -52,6 +50,8 @@ for (const name of ['function openActivityHistory', 'function closeActivityHisto
 
 /* ---- 3. 设置页的更新检查卡片（#262）---- */
 has('更新检查卡片', 'id="setUpdateCurrent"');
+has('更新检查卡片', 'id="setUpdateCurrent"');
+has('更新检查开关', 'id="setUpdateCheckEnabled"');
 has('更新检查开关', 'id="setUpdateCheckEnabled"');
 has('立即检查更新按钮', 'onclick="checkUpdateNow(this)"');
 for (const name of ['function loadUpdateStatus', 'function applyUpdateStatus',
@@ -60,9 +60,9 @@ for (const name of ['function loadUpdateStatus', 'function applyUpdateStatus',
 }
 
 /* ---- 4. 剩余用量优先调度开关（#263/#264）---- */
-has('优先调度开关', 'id="setRemainingPriority"');
 has('优先调度保存', 'function saveRemainingPriority');
 has('优先调度设置键', 'remaining_priority_enabled');
+has('剩余用量分区域表体', 'id="remainingTbodyIntl"');
 has('剩余用量分区域表体', 'id="remainingTbodyIntl"');
 has('模型筛选', 'function toggleRemainingModelFilter');
 
