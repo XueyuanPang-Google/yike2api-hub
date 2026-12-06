@@ -212,8 +212,9 @@ const checkPairs = (label, shape) => {
     assert.ok(acctRow && !acctRow.classList.contains('cool-row'),
       label + '：胶囊行前面没有账号行（行形态 ' + shape + '）');
     // 账号列除了昵称还有来源、到期、按钮文案，只取 acctN 这一段。
-    const name = (/acct\d+/.exec(acctRow.children[1].textContent) || [''])[0];
-    assert.ok(name, '账号列里找不到昵称：' + acctRow.children[1].textContent);
+    // 版本列删掉后，账号列是第 0 列。
+    const name = (/acct\d+/.exec(acctRow.children[0].textContent) || [''])[0];
+    assert.ok(name, '账号列里找不到昵称：' + acctRow.children[0].textContent);
     assert.ok(row.children[0].textContent.includes('model-' + name),
       label + '：胶囊跟错了账号——期望 model-' + name + '，实际「'
       + row.children[0].textContent + '」（行形态 ' + shape + '）');

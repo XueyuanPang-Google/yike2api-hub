@@ -61,7 +61,7 @@ check('api banner shows the refresh time',
 check('api banner carries the ok marker', out.html.includes('✓'), out.html);
 check('api banner never warns about stale data',
       !out.html.includes('可能不一致') && !out.html.includes('项目默认'), out.html);
-check('api banner is the green tone', out.style.includes('--accent2-soft'), out.style);
+check('api banner uses the primary container tone', out.style.includes('--accent-soft'), out.style);
 
 // 2. 配置文件：黄色警示「当前为项目默认模型信息」「模型、倍率数据可能不一致」，
 //    出处小字保留文件写入/读取时间。

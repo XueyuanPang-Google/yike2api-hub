@@ -926,8 +926,9 @@ class Scheduler:
                    % (checkin, travel, keepalive, cat))
         # 本部署的默认视图就是希沃出口（界面用 intl 这个老槽位），所以
         # mode 与 mode_intl 都描述希沃：账号探活 + 限流窗口探针。
-        mode_yike = ("账号 Token 探活与凭证常驻 (每日 %s 集中巡检) "
-                     "+ 上游限流窗口探针" % keepalive)
+        # 希沃只做两件事：到点确认 token 还能用、撞限流后按时重试。
+        # 写成「探活与凭证常驻 + 窗口探针」这种堆词没人读得懂。
+        mode_yike = ("每日 %s 检查账号是否可用，限流到点自动重试" % keepalive)
         mode_intl = mode_yike
         return {
             "enabled": self.enabled,

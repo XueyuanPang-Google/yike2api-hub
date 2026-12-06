@@ -57,8 +57,8 @@ const theadSrc = script.match(/table class="data-cards account-cards"><thead><tr
 check('抓到账号表的表头源码', !!theadSrc, 'renderAccounts 的表头条目变了？');
 const thCount = theadSrc ? (theadSrc[1].match(/<th /g) || []).length : -1;
 check('COOL_ROW_COLS 与表头列数一致（11）', api.COOL_ROW_COLS === 11, api.COOL_ROW_COLS);
-// 希沃部署删掉了 出口 / 今日活动 / 积分 / 缓存 四列：11 - 4 = 7 个表头
-check('账号表确有 7 个 th', thCount === 7, thCount);
+// 单出口部署删掉了 版本 / 出口 / 今日活动 / 积分 / 缓存 五列：11 - 5 = 6 个表头
+check('账号表确有 6 个 th', thCount === 6, thCount);
 
 const coolHtml = api.coolRow({modelCooldowns: [
   {model: MODEL, expiresAt: until, cappedAt: capped},

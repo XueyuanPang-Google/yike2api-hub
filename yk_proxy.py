@@ -12145,6 +12145,12 @@ def _mask_text(text):
     return _PHONE_IN_TEXT.sub(lambda m: m.group(1) + "****" + m.group(3), text)
 
 
+def _export_slug(text, limit=28):
+    """文件名里的一段可读标签：保留字母数字与 -_，其余折成 -。"""
+    cleaned = re.sub(r"[^A-Za-z0-9_-]+", "-", str(text or "")).strip("-_")
+    return (cleaned[:limit] or "account")
+
+
 def _redact_account_names(obj):
     """递归脱敏账号名，**copy-on-write**：无命中时原对象原样返回（同一引用）。
 
@@ -22522,14 +22528,19 @@ class Handler(BaseHTTPRequestHandler):
         # accessToken/refreshToken 等凭证字段不受影响。
         doc = _redact_account_names(doc)
         if (query.get("download") or ["0"])[0] in ("1", "true", "yes"):
-            stamp = time.strftime("%Y%m%d-%H%M%S")
+            # 文件名只回答「这是谁、什么时候导的」：
+            #   单账号 yike-<昵称或uid>-YYYYMMDD-HHMM.json
+            #   多账号 yike-accounts-<N>-YYYYMMDD-HHMM.json
+            # 以前拼的是 realm + uid 前 8 位（yike-xki...），既难读又跟点击
+            # 时刻的秒数一起长得离谱。
+            stamp = time.strftime("%Y%m%d-%H%M")
             if len(uids) == 1:
-                # Name a single-account export after the account, so a
-                # folder of them stays readable.
-                label = uids[0][:8]
+                account = POOL.get(uids[0]) if POOL else None
+                raw = (account.nickname if account else "") or uids[0]
+                label = _export_slug(raw)
             else:
-                label = realm + "-" if realm else ""
-            name = "yike-accounts-%s%s.json" % (label, stamp)
+                label = "accounts-%d" % len(uids)
+            name = "yike-%s-%s.json" % (label, stamp)
             return self._download(name, doc)
         return self._json(200, doc)
 

@@ -2242,6 +2242,21 @@ class Account(object):
         Only called from the explicit dashboard/API action - never from the
         balance scheduler - and persists the new nickname immediately.
         """
+        if self.realm == "yike":
+            # 希沃的昵称在 /api/v1/auth/users/info 上，没有 Web 控制台那套 profile。
+            import yk_yike
+            info = yk_yike.user_info(self.access_token)
+            nickname = str((info or {}).get("nickname") or "")
+            if not nickname:
+                raise RuntimeError("希沃未返回昵称")
+            if nickname != self.nickname:
+                self.nickname = nickname
+                directory = getattr(self, "accounts_dir", "")
+                if not directory and self.path:
+                    directory = os.path.dirname(self.path)
+                if directory:
+                    self.save(directory)
+            return nickname
         _uid, nickname = fetch_account_profile(self)
         if not nickname:
             raise RuntimeError("profile response has no nickname")
@@ -6000,9 +6015,16 @@ def normalise_import_row(row, realm=None):
     if not token:
         raise ValueError("no accessToken")
     api_key = is_api_key_token(token)
-    # 静态 API Key 不是 JWT，不能按 JWT 校验；其余形态仍要求三段式，
-    # 那是「这串东西确实是 OAuth token」唯一可靠的本地判据。
-    if not api_key and token.count(".") != 2:
+    declared = str(pick("realm") or "").strip().lower()
+    platform_hint = str(pick("platform") or "").strip().lower()
+    domain_hint = str(pick("domain") or "").strip().lower()
+    # 希沃的 token 是扫码拿到的不透明串，不是 JWT：把三段式当唯一判据会把
+    # 所有希沃账号判成「无法解析」。这里按显式声明放行（realm=yike /
+    # platform=Yike / domain 指向希沃主机），其余形态仍要求 JWT。
+    opaque_ok = (declared == "yike"
+                 or platform_hint in ("yike", "seewo")
+                 or "seewo.com" in domain_hint)
+    if not api_key and not opaque_ok and token.count(".") != 2:
         raise ValueError("accessToken is not a JWT")
 
     # Where the account belongs. A realm forced by the caller still wins (that
@@ -6021,13 +6043,17 @@ def normalise_import_row(row, realm=None):
         detected = forced
     elif evidence:
         detected = evidence
-    elif row_realm in ("intl", "cn"):
+    elif row_realm in ("intl", "cn", "yike"):
         detected = row_realm
     else:
         detected = detect_realm_from_token(token, pick("domain"))
     cfg = get_realm_config(detected)
 
     raw_uid = str(pick("uid") or "").strip() or jwt_uid(token)
+    if not raw_uid and opaque_ok and not api_key:
+        # 希沃 token 没有 sub claim：用 token 的哈希兜个稳定 uid。
+        import hashlib
+        raw_uid = "yike-" + hashlib.sha256(token.encode("utf-8")).hexdigest()[:32]
     if not raw_uid and api_key:
         # 静态 Key 从自己的 <id> 段派生 uid：ck_<id>.<secret> → apikey-<id>。
         # 与 Go 版面板同一口径，两边导出的文件可以互认。

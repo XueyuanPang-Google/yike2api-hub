@@ -129,8 +129,8 @@ const stubCreate = document.createElement.bind(document);
 document.getElementById = id => id === 'accounts' ? box : stubGet(id);
 document.createElement = tag => tag === 'div' ? new El('div') : stubCreate(tag);
 
-// 希沃部署删掉了 出口 / 今日活动 / 积分 / 缓存 四列，「请求」从第 7 列挪到第 4 列。
-const REQ_COL = 4;   // 「请求」列：fmt(usage.requests)，纯数字
+// 单出口部署删掉了 版本 / 出口 / 今日活动 / 积分 / 缓存 五列，「请求」是第 3 列。
+const REQ_COL = 3;   // 「请求」列：fmt(usage.requests)，纯数字
 const N = 120;
 // 请求数与服务端顺序打乱（i*37 mod 120 是 0..119 的一个排列），默认排序（同权重
 // 保持服务端顺序）与按请求数排序完全不同。

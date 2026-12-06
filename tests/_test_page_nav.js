@@ -253,8 +253,9 @@ pageMarkers.forEach((m, i) => {
   const end = i + 1 < pageMarkers.length ? pageMarkers[i + 1].index : html.length;
   regions[m[1].toLowerCase()] = (html.slice(start, end).match(/<section/g) || []).length;
 });
-assert.ok((regions.overview || 0) + (regions.gateway || 0) >= 2,
-  'overview + gateway 应有多个区块，实际 ' + ((regions.overview || 0) + (regions.gateway || 0)));
+// 概览页的「最近请求」区块删掉后，两页合起来只剩模型清单一个 <section>。
+assert.ok((regions.overview || 0) + (regions.gateway || 0) >= 1,
+  'overview + gateway 应至少有一个区块，实际 ' + ((regions.overview || 0) + (regions.gateway || 0)));
 // 签到/活跃区块已随希沃只保留文本能力而删除，账号页只剩列表 + 当前禁用。
 assert.ok(regions.accounts >= 2, 'accounts 应有多个区块，实际 ' + regions.accounts);
 assert.ok(regions.analytics >= 3, 'analytics 应有多个区块，实际 ' + regions.analytics);

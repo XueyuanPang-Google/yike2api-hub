@@ -47,7 +47,8 @@ CREDITS_REFRESH_HOURS_KEY = "credits_refresh_hours"
 # terminal's own 620px so the terminal stays untouched until the user asks for
 # something smaller.
 SECTION_MAX_HEIGHT_KEY = "section_max_height"
-DEFAULT_SECTION_MAX_HEIGHT = 640
+# 默认不限高：整页滚动比「每个区块自己滚」好读，也不会把长表格挤成一条缝。
+DEFAULT_SECTION_MAX_HEIGHT = 0
 MAX_SECTION_MAX_HEIGHT = 4000
 # How many app-layer backups a successful update keeps under <app>/updates.
 # Rollback works off those backups, so 0 means "no rollback at all"; 1 is the

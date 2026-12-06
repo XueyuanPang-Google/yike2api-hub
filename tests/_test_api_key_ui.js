@@ -54,8 +54,8 @@ check(/Authorization: Bearer/.test(html), 'cURL 示例应展示 Bearer 鉴权');
 // 4. 账号行
 check(html.includes("a.apiKey"), '账号行应读 a.apiKey');
 check(html.includes('a.credentialMask'), '悬停提示应显示脱敏凭证');
-check(/a\.apiKey \? ''[\s\S]{0,200}toggleAccountTasks/.test(html),
-      'API Key 账号不应渲染「任务开/关」开关（没有个人成长体系）');
+check(!html.includes('toggleAccountTasks'),
+      '希沃没有签到/成长任务，账号行不应再渲染「任务开/关」开关');
 
 // 5. 三语文案
 const EN = {

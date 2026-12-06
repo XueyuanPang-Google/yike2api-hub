@@ -62,8 +62,8 @@ check(/id="btnNavModels"[^>]*onclick="openModelCatalog\(\)"/.test(html),
   '模型管理应当是跳到模型清单的内容入口');
 check(/id="btnNavRequests"[^>]*onclick="openRecentRequests\(\)"/.test(html),
   '请求记录应当是跳到最近请求的内容入口');
-check(html.includes('id="gatewayModelsSection"') && html.includes('id="recentRequestsSection"'),
-  '两个内容入口需要稳定锚点');
+check(html.includes('id="gatewayModelsSection"'),
+  '模型清单入口需要稳定锚点（最近请求已在概览页删除，明细在「用量」页）');
 
 // 内容入口是独立「页面」而不只是滚动定位：切到模型管理 / 请求记录时，网关页里
 // 其它区块要整块收起，左侧也只保留一个选中态。
@@ -163,9 +163,9 @@ check(/function renderRecentView\(\)/.test(script), '缺少最近请求筛选渲
 check(/function clearRecentFilters\(\)/.test(script), '缺少最近请求筛选清除');
 
 // 筛选条在三个区块里各有一个。
+// 概览页的「最近请求」筛选条随该区块一起删除，这里只剩账号与模型目录两组。
 ['accountSearchFilter', 'accountStatusFilter', 'accountErrorFilter',
  'btnSelectFiltered', 'btnDeleteSelected',
- 'recentModelFilter', 'recentOutcomeFilter',
  'modelCatalogFilter'].forEach(id => {
   check(html.includes('id="' + id + '"'), '缺少筛选控件 #' + id);
 });

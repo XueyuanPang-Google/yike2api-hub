@@ -44,58 +44,55 @@ const PANEL_REMEMBER_KEY = 'yk-proxy-panel-remember';
 </script>
 <style>
 :root{
-  /* Material 3 基线配色：种子 #6750A4（M3 baseline primary），由官方
-     @material/material-color-utilities 的 SchemeTonalSpot 生成，light/dark 各一套。
-     语义映射：accent→primary、accent2(正向)→tertiary、warn→secondary、bad→error，
-     表面用 surfaceContainer* 阶梯，边框用 outline/outlineVariant。 */
-  --bg:#fdf7ff; --panel:#f8f2fa; --panel2:#ece6ee; --panel3:#e6e0e9;
-  --line:#cac4cf; --line-hover:#7a757f;
-  --fg:#1d1b20; --dim:#49454e; --dim-light:#7a757f;
-  --accent:#65558f; --accent-hover:#65558f; --accent-soft:#e9ddff;
-  --accent-selected-bg:#e9ddff; --bad-selected-bg:#ffdad6;
-  --accent2:#386a20; --accent2-soft:#b7f397;
-  --warn:#625b71; --warn-soft:#e8def8;
-  --think:#7e5260; --think-soft:#ffd9e3;
-  --bad:#ba1a1a; --bad-soft:#ffdad6;
-  --on-accent:#ffffff; --danger-bg:#ffdad6; --danger-border:#ba1a1a;
-  --header-bg:#f2ecf4;
-  --overlay-mask:#000000;
-  --shadow-sm:0 1px 2px 0 rgba(0,0,0,0.10);
-  --shadow:0 1px 2px 0 rgba(0,0,0,0.10),0 4px 14px rgba(0,0,0,0.08);
-  --shadow-md:0 2px 6px 0 rgba(0,0,0,0.12),0 12px 32px rgba(0,0,0,0.16);
-  /* 版式变量：与配色无关，换 M3 色板时被一起删过，这里补回。 */
-  --page-pad:clamp(14px,1.4vw,28px);
-  --radius-card:12px; --radius-control:8px; --radius-pill:12px;
-  --serif:ui-serif, Georgia, "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
-  --terminal-bg:#16140f; --terminal-head:#1d1b15; --terminal-border:#2b2820;
-  --terminal-fg:#d6d3c9; --terminal-dim:#7c796f;
-  --terminal-error:#ef4444; --terminal-warn:#f59e0b; --terminal-ok:#10b981;
-  --chart-axis:#1e293b; --chart-text:#64748b; --chart-bar:#38bdf8; --chart-line:#a78bfa;
-  --summary-row-bg:rgba(101,85,143,.06);
-  --toast-bad-bg:rgba(255,218,214,.98); --toast-warn-bg:rgba(255,251,235,.98);
+/* Material 3 官方基线配色（baseline scheme，primary #6750A4）。
+   色号与角色一一对应，取自 Material Theme Builder 的 Baseline 方案 /
+   m3.material.io 色板页；没有自选颜色，也没有用种子现生成。
+   语义映射：accent=primary、accent2 与 warn=tertiary、bad=error、
+   表面取 surface / surfaceContainer*、文字取 onSurface(Variant)。 */
+  --bg:#FEF7FF; --panel:#F7F2FA; --panel2:#ECE6F0; --panel3:#E6E0E9;
+  --line:#CAC4D0; --line-hover:#79747E;
+  --fg:#1D1B20; --dim:#49454F; --dim-light:#79747E;
+  --accent:#6750A4; --accent-hover:#6750A4; --accent-soft:#EADDFF;
+  --on-accent:#FFFFFF;
+  --accent-selected-bg:#EADDFF; --bad-selected-bg:#F9DEDC;
+  --accent2:#7D5260; --accent2-soft:#FFD8E4;
+  --warn:#7D5260; --warn-soft:#FFD8E4;
+  --think:#625B71; --think-soft:#E8DEF8;
+  --bad:#B3261E; --bad-soft:#F9DEDC;
+  --danger-bg:#F9DEDC; --danger-border:#B3261E;
+  --header-bg:#F3EDF7;
+  --overlay-mask:rgba(29,27,32,.32);
+  --shadow-sm:0 1px 2px 0 rgba(29,27,32,.15);
+  --shadow:0 1px 2px 0 rgba(29,27,32,.18),0 1px 3px 1px rgba(29,27,32,.10);
+  --shadow-md:0 2px 4px -1px rgba(29,27,32,.12),0 4px 6px 1px rgba(29,27,32,.10);
+  --green:#7D5260; --gold:#625B71; --red:#B3261E; --blue:#6750A4;
+  --chart-bar:#6750A4; --chart-line:#7D5260; --chart-axis:#79747E; --chart-text:#49454F;
+  --page-pad:clamp(16px,1.6vw,32px);
+  --radius-card:16px; --radius-control:12px; --radius-pill:999px;
+  --serif:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
 }
 [data-theme="dark"]{
-  --bg:#141218; --panel:#1d1b20; --panel2:#2b292f; --panel3:#36343a;
-  --line:#49454e; --line-hover:#948f99;
-  --fg:#e6e0e9; --dim:#cac4cf; --dim-light:#948f99;
-  --accent:#cfbdfe; --accent-hover:#cfbdfe; --accent-soft:#4d3d75;
-  --accent-selected-bg:#4d3d75; --bad-selected-bg:#93000a;
-  --accent2:#9dd67b; --accent2-soft:#205107;
-  --warn:#cbc2db; --warn-soft:#4a4458;
-  --think:#efb8c8; --think-soft:#633b48;
-  --bad:#ffb4ab; --bad-soft:#93000a;
-  --on-accent:#36275d; --danger-bg:#93000a; --danger-border:#ffb4ab;
-  --header-bg:#211f24;
-  --overlay-mask:#000000;
-  --shadow-sm:0 1px 2px 0 rgba(0,0,0,0.30);
-  --shadow:0 1px 2px 0 rgba(0,0,0,0.30),0 4px 14px rgba(0,0,0,0.24);
-  --shadow-md:0 2px 6px 0 rgba(0,0,0,0.34),0 12px 32px rgba(0,0,0,0.40);
-  --terminal-bg:#16140f; --terminal-head:#1d1b15; --terminal-border:#2b2820;
-  --terminal-fg:#d6d3c9; --terminal-dim:#7c796f;
-  --terminal-error:#ef4444; --terminal-warn:#f59e0b; --terminal-ok:#10b981;
-  --chart-axis:#cbd5e1; --chart-text:#94a3b8; --chart-bar:#38bdf8; --chart-line:#c084fc;
-  --summary-row-bg:rgba(208,188,255,.10);
-  --toast-bad-bg:rgba(69,10,10,.95); --toast-warn-bg:rgba(69,43,8,.95);
+  --bg:#141218; --panel:#1D1B20; --panel2:#2B2930; --panel3:#36343B;
+  --line:#49454F; --line-hover:#938F99;
+  --fg:#E6E0E9; --dim:#CAC4D0; --dim-light:#938F99;
+  --accent:#D0BCFF; --accent-hover:#D0BCFF; --accent-soft:#4F378B;
+  --on-accent:#381E72;
+  --accent-selected-bg:#4F378B; --bad-selected-bg:#8C1D18;
+  --accent2:#EFB8C8; --accent2-soft:#633B48;
+  --warn:#EFB8C8; --warn-soft:#633B48;
+  --think:#CCC2DC; --think-soft:#4A4458;
+  --bad:#F2B8B5; --bad-soft:#8C1D18;
+  --danger-bg:#8C1D18; --danger-border:#F2B8B5;
+  --header-bg:#211F26;
+  --overlay-mask:rgba(0,0,0,.55);
+  --shadow-sm:0 1px 2px 0 rgba(0,0,0,.30);
+  --shadow:0 1px 2px 0 rgba(0,0,0,.40),0 1px 3px 1px rgba(0,0,0,.30);
+  --shadow-md:0 2px 4px -1px rgba(0,0,0,.45),0 4px 6px 1px rgba(0,0,0,.32);
+  --green:#EFB8C8; --gold:#CCC2DC; --red:#F2B8B5; --blue:#D0BCFF;
+  --chart-bar:#D0BCFF; --chart-line:#EFB8C8; --chart-axis:#938F99; --chart-text:#CAC4D0;
+  --page-pad:clamp(16px,1.6vw,32px);
+  --radius-card:16px; --radius-control:12px; --radius-pill:999px;
+  --serif:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);
@@ -110,7 +107,7 @@ header{padding:16px var(--page-pad);border-bottom:1px solid var(--line);display:
 h1{margin:0;font-size:17px;font-weight:700;letter-spacing:-.2px;color:var(--fg)}
 h1 span{color:var(--dim);font-weight:400;font-size:13px;margin-left:8px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent2);
-  margin-right:7px;vertical-align:middle;box-shadow:0 0 0 2px rgba(94,140,79,.22)}
+  margin-right:7px;vertical-align:middle;box-shadow:0 0 0 2px var(--accent-soft)}
 .dot.err{background:var(--bad);box-shadow:0 0 0 2px rgba(181,71,59,.22)}
 .meta{color:var(--dim);font-size:12px;text-align:right;line-height:1.6}
 .meta b{color:var(--fg);font-weight:600}
@@ -314,7 +311,7 @@ table.activity-table td[data-label="结果"]{white-space:nowrap}
 .collapse>.collapse-inner{min-height:0;overflow:hidden}
 .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;
   background:var(--panel2);border:1px solid var(--line);color:var(--dim);white-space:nowrap;font-weight:600}
-.badge.ok{color:#4a7a3d;background:rgba(94,140,79,.14);border-color:rgba(94,140,79,.32)}
+.badge.ok{color:var(--fg);background:var(--panel3);border-color:var(--line)}
 .badge.s{color:#2c6392;background:rgba(106,155,204,.14);border-color:rgba(106,155,204,.35)}
 .badge.off{color:#73716a;background:#e9e6db;border-color:#d9d5c7}
 .badge.warn{color:#a0691c;background:rgba(183,121,31,.14);border-color:rgba(183,121,31,.35)}
@@ -688,7 +685,7 @@ a:hover{text-decoration:underline}
   .lang-btn{min-width:36px;height:36px;padding:0 6px;font-size:12px}
 }
 
-[data-theme="dark"] .badge.ok{color:#9dbb87;background:rgba(143,174,120,.16);border-color:rgba(143,174,120,.34)}
+[data-theme="dark"] .badge.ok{color:var(--fg);background:var(--panel3);border-color:var(--line)}
 [data-theme="dark"] .badge.s{color:#8ab4d9;background:rgba(106,155,204,.18);border-color:rgba(106,155,204,.36)}
 [data-theme="dark"] .badge.off{color:var(--terminal-fg);background:rgba(165,162,154,.14);border-color:rgba(165,162,154,.24)}
 [data-theme="dark"] .badge.warn{color:#d9b25f;background:rgba(217,178,95,.16);border-color:rgba(217,178,95,.35)}
@@ -755,8 +752,13 @@ button.page-nav-top:hover{background:var(--panel2);border-color:var(--accent);co
   .main-page.page-nav-on.page-nav-collapsed.active{grid-template-columns:44px minmax(0,1fr);gap:12px}
   .main-page.page-nav-on.page-nav-collapsed > .page-sidebar{padding:6px 4px;overflow:hidden}
   .main-page.page-nav-on.page-nav-collapsed .page-sidebar-title,
-  .main-page.page-nav-on.page-nav-collapsed .page-nav,
-  .main-page.page-nav-on.page-nav-collapsed button.page-nav-top{display:none}
+  .main-page.page-nav-on.page-nav-collapsed .page-nav{display:none}
+  /* 「回到顶部」收起时也留着（压成一个 ↑ 方块）：它是这一列里唯一跟
+     「翻到哪了」无关的动作，藏起来等于这个按钮不存在。 */
+  .main-page.page-nav-on.page-nav-collapsed button.page-nav-top{
+    width:30px;height:30px;margin:0 auto;padding:0;font-size:0;gap:0}
+  .main-page.page-nav-on.page-nav-collapsed button.page-nav-top::before{
+    content:"↑";font-size:15px;font-weight:700}
   .main-page.page-nav-on.page-nav-collapsed .page-sidebar-head{justify-content:center;padding:0}
 }
 .main-page.page-nav-on section{scroll-margin-top:var(--page-nav-top,84px)}
@@ -1554,7 +1556,7 @@ table.account-cards .acct-actions .id-btn{padding:2px 5px;font-size:10px}
 
 .badge,.cool-pill,.badge-effort{border-color:transparent!important;box-shadow:none;font-weight:500}
 .badge{border-radius:999px;padding:1px 7px;font-size:10.5px;background:var(--panel2);color:var(--dim)}
-.badge.ok{color:var(--accent2);background:var(--accent2-soft)}
+.badge.ok{color:var(--fg);background:var(--panel3)}
 .badge.s{color:var(--think);background:var(--think-soft)}
 .badge.warn{color:var(--warn);background:var(--warn-soft)}
 .badge.bad{color:var(--bad);background:var(--bad-soft)}
@@ -1824,8 +1826,7 @@ html:not([data-console-layout="on"]) .console-service,
 html:not([data-console-layout="on"]) .console-mobile-menu,
 html:not([data-console-layout="on"]) .console-sidebar,
 html:not([data-console-layout="on"]) .console-scrim,
-html:not([data-console-layout="on"]) .console-contextbar,
-html:not([data-console-layout="on"]) .console-insights {display:none!important}
+html:not([data-console-layout="on"]) .console-contextbar {display:none!important}
 /* 新导航本身不使用 console-layout；筛选栏仍属于内容区，不能被旧布局规则隐藏。 */
 html:not([data-console-layout="on"]):not([data-ui="next"]) .console-filterbar {display:none!important}
 html:not([data-console-layout="on"]) .header-left .console-nav-group {display:contents}
@@ -3764,7 +3765,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     "—（需手动启用）": "—（需手動啟用）",
     "⇄ 切换默认出口为【国内版】": "⇄ 切換預設出口為【國內版】",
     "。名字带渠道后缀（如": "。名字帶渠道字尾（如",
-    "「账号封禁」需官方申诉；「上游限流」到点自动恢复；「本地停用」需手动启用；「日限额」次日零点恢复": "「帳號封禁」需官方申訴；「上游限流」到點自動恢復；「本地停用」需手動啟用；「日限額」次日零點恢復",
+    "「本地停用」手动启用即可；「凭证失效」是上游返回 401，需重新扫码；「上游限流」是上游 429，到点自动恢复；「日限额」是本机计数，次日零点恢复": "「本機停用」手動啟用即可；「憑證失效」是上游回傳 401，需重新掃碼；「上游限流」是上游 429，到點自動恢復；「日限額」是本機計數，次日零點恢復",
     "「绑定账号」只统计已启用账号；停用账号会自动释放槽位，重新启用后需重新绑定。在网关页账号表的「出口」下拉中调整绑定。名称留空时按出口自动显示「国家 类型」，点「测试」会补全出口信息并据此命名。": "「繫結帳號」只統計已啟用帳號；停用帳號會自動釋放槽位，重新啟用後需重新繫結。在閘道頁帳號表的「出口」下拉中調整繫結。名稱留空時按出口自動顯示「國家 型別」，點「測試」會補全出口資訊並據此命名。",
     "」的全局默认请填 0 或正整数": "」的全域性預設請填 0 或正整數",
     "一键刷新凭证": "一鍵重新整理憑證",
@@ -4868,45 +4869,49 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
 #nextSidebar, #nextTopbar, #nextBottomNav, #nextMoreSheet, #nextSidebarBackdrop{display:none}
 #nextShell, #nextMain, #nextContent{display:block}
 html[data-ui="next"]{
-  --bg:#fdf7ff; --panel:#f8f2fa; --panel2:#ece6ee; --panel3:#e6e0e9;
-  --line:#cac4cf; --line-hover:#7a757f;
-  --fg:#1d1b20; --dim:#49454e; --dim-light:#7a757f;
-  --accent:#65558f; --accent-hover:#65558f; --accent-soft:#e9ddff;
-  --accent-selected-bg:#e9ddff; --bad-selected-bg:#ffdad6;
-  --accent2:#386a20; --accent2-soft:#b7f397;
-  --warn:#625b71; --warn-soft:#e8def8;
-  --think:#7e5260; --think-soft:#ffd9e3;
-  --bad:#ba1a1a; --bad-soft:#ffdad6;
-  --shadow-sm:0 1px 2px rgba(0,0,0,0.06);
-  --shadow:0 1px 2px rgba(0,0,0,0.06),0 8px 24px rgba(0,0,0,0.05);
-  --shadow-md:0 4px 12px rgba(0,0,0,0.10),0 20px 40px rgba(0,0,0,0.12);
-  --header-bg:#f2ecf4;
-  --overlay-mask:#000000;
-  --hm0:#e6e0e9; --hm1:#e9ddff; --hm2:#65558f; --hm3:#65558f; --hm4:#65558f;
-  --chart-bar:#65558f; --chart-bar-soft:#e9ddff;
-  --chart-line:#7e5260; --chart-axis:#7a757f; --chart-text:#49454e;
-  --green:#386a20; --gold:#625b71; --red:#ba1a1a; --blue:#65558f;
+  --bg:#FEF7FF; --panel:#F7F2FA; --panel2:#ECE6F0; --panel3:#E6E0E9;
+  --line:#CAC4D0; --line-hover:#79747E;
+  --fg:#1D1B20; --dim:#49454F; --dim-light:#79747E;
+  --accent:#6750A4; --accent-hover:#6750A4; --accent-soft:#EADDFF;
+  --on-accent:#FFFFFF;
+  --accent-selected-bg:#EADDFF; --bad-selected-bg:#F9DEDC;
+  --accent2:#7D5260; --accent2-soft:#FFD8E4;
+  --warn:#7D5260; --warn-soft:#FFD8E4;
+  --think:#625B71; --think-soft:#E8DEF8;
+  --bad:#B3261E; --bad-soft:#F9DEDC;
+  --danger-bg:#F9DEDC; --danger-border:#B3261E;
+  --shadow-sm:0 1px 2px rgba(0,0,0,0.15);
+  --shadow:0 1px 2px rgba(0,0,0,0.18),0 1px 3px 1px rgba(0,0,0,0.10);
+  --shadow-md:0 2px 4px -1px rgba(0,0,0,0.12),0 4px 6px 1px rgba(0,0,0,0.10);
+  --header-bg:#F3EDF7;
+  --overlay-mask:rgba(29,27,32,.32);
+  --hm0:#E6E0E9; --hm1:#EADDFF; --hm2:#6750A4; --hm3:#6750A4; --hm4:#6750A4;
+  --chart-bar:#6750A4; --chart-bar-soft:#EADDFF;
+  --chart-line:#7D5260; --chart-axis:#79747E; --chart-text:#49454F;
+  --green:#7D5260; --gold:#625B71; --red:#B3261E; --blue:#6750A4;
   color-scheme:light;
 }
 html[data-ui="next"][data-theme="dark"]{
-  --bg:#141218; --panel:#1d1b20; --panel2:#2b292f; --panel3:#36343a;
-  --line:#49454e; --line-hover:#948f99;
-  --fg:#e6e0e9; --dim:#cac4cf; --dim-light:#948f99;
-  --accent:#cfbdfe; --accent-hover:#cfbdfe; --accent-soft:#4d3d75;
-  --accent-selected-bg:#4d3d75; --bad-selected-bg:#93000a;
-  --accent2:#9dd67b; --accent2-soft:#205107;
-  --warn:#cbc2db; --warn-soft:#4a4458;
-  --think:#efb8c8; --think-soft:#633b48;
-  --bad:#ffb4ab; --bad-soft:#93000a;
+  --bg:#141218; --panel:#1D1B20; --panel2:#2B2930; --panel3:#36343B;
+  --line:#49454F; --line-hover:#938F99;
+  --fg:#E6E0E9; --dim:#CAC4D0; --dim-light:#938F99;
+  --accent:#D0BCFF; --accent-hover:#D0BCFF; --accent-soft:#4F378B;
+  --on-accent:#381E72;
+  --accent-selected-bg:#4F378B; --bad-selected-bg:#8C1D18;
+  --accent2:#EFB8C8; --accent2-soft:#633B48;
+  --warn:#EFB8C8; --warn-soft:#633B48;
+  --think:#CCC2DC; --think-soft:#4A4458;
+  --bad:#F2B8B5; --bad-soft:#8C1D18;
+  --danger-bg:#8C1D18; --danger-border:#F2B8B5;
   --shadow-sm:0 1px 2px rgba(0,0,0,0.30);
-  --shadow:0 1px 2px rgba(0,0,0,0.30),0 8px 24px rgba(0,0,0,0.24);
-  --shadow-md:0 4px 12px rgba(0,0,0,0.34),0 20px 40px rgba(0,0,0,0.40);
-  --header-bg:#211f24;
-  --overlay-mask:#000000;
-  --hm0:#36343a; --hm1:#4d3d75; --hm2:#cfbdfe; --hm3:#cfbdfe; --hm4:#cfbdfe;
-  --chart-bar:#cfbdfe; --chart-bar-soft:#4d3d75;
-  --chart-line:#efb8c8; --chart-axis:#948f99; --chart-text:#cac4cf;
-  --green:#9dd67b; --gold:#cbc2db; --red:#ffb4ab; --blue:#cfbdfe;
+  --shadow:0 1px 2px rgba(0,0,0,0.40),0 1px 3px 1px rgba(0,0,0,0.30);
+  --shadow-md:0 2px 4px -1px rgba(0,0,0,0.45),0 4px 6px 1px rgba(0,0,0,0.32);
+  --header-bg:#211F26;
+  --overlay-mask:rgba(0,0,0,.55);
+  --hm0:#36343B; --hm1:#4F378B; --hm2:#D0BCFF; --hm3:#D0BCFF; --hm4:#D0BCFF;
+  --chart-bar:#D0BCFF; --chart-bar-soft:#4F378B;
+  --chart-line:#EFB8C8; --chart-axis:#938F99; --chart-text:#CAC4D0;
+  --green:#EFB8C8; --gold:#CCC2DC; --red:#F2B8B5; --blue:#D0BCFF;
   color-scheme:dark;
 }
 html[data-ui="next"] body{
@@ -5129,7 +5134,7 @@ html[data-ui="next"] .realm-badge-codearts{background:var(--accent2-soft)!import
 html[data-ui="next"] .badge{
   border-radius:999px!important;font-size:9.5px!important;padding:3px 7px!important;font-weight:650!important;
 }
-html[data-ui="next"] .badge.ok{background:var(--accent2-soft)!important;color:#047857!important;border-color:rgba(18,183,106,.2)!important}
+html[data-ui="next"] .badge.ok{background:var(--panel3)!important;color:var(--fg)!important;border-color:var(--line)!important}
 html[data-ui="next"] .badge.warn{background:var(--warn-soft)!important;color:#b54708!important;border-color:rgba(247,144,9,.2)!important}
 html[data-ui="next"] .badge.bad{background:var(--bad-soft)!important;color:#b42318!important;border-color:rgba(240,68,56,.2)!important}
 html[data-ui="next"] .pill,
@@ -5605,18 +5610,17 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
     <div id="gatewayPageDesc" style="font-size:12px;color:var(--dim);margin-top:4px">管理希沃账号池与出口，查看当日调用量、估算花费、成功率与最近请求。</div>
   </div>
   <!-- 版本中枢控制栏 (三列等高对齐网格) -->
-  <div class="realm-cards-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:18px">
+  <!-- 本部署只有一个出口：整行铺满，右侧不留空列。 -->
+  <div class="realm-cards-grid" style="display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:18px">
     
     <!-- 卡片 1: 希沃一刻（本部署唯一出口） -->
     <div id="tabIntl" class="realm-card active" onclick="switchViewRealm('intl')">
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">
         <span class="realm-badge-intl">希沃一刻 (Seewo Yike)</span>
         <span class="mono" style="font-size:11px;color:var(--dim)">easywork-ai-server.seewo.com</span>
-        <span id="tabIntlDefaultBadge" class="badge ok mini" style="font-weight:600;display:none">默认出口</span>
-        <span id="tabIntlViewBadge" class="badge s mini" style="display:inline-block">当前视图</span>
-      </div>
-      <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px;flex-wrap:wrap">
-        <div class="credit-summary" style="display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;min-width:0">
+                      </div>
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap">
+        <div class="credit-summary" style="display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;min-width:0;flex:1 1 auto">
           <span id="tabIntlAvailCred" style="font-size:22px;font-weight:700;color:var(--accent2);letter-spacing:-.5px" title="可用积分：只算启用且未触发保留/限额护栏的账号之和，与「N/M 账号」同一口径">0</span>
           <span id="tabIntlSub" style="font-size:12px;color:var(--dim)">/ <span id="tabIntlCredits" style="color:var(--fg);font-weight:600" title="积分：希沃按次计费，账号侧没有积分余额，这里恒为 0">0</span> 积分 · <span id="tabIntlAccts" style="color:var(--fg);font-weight:600">0/0 账号</span></span>
         </div>
@@ -5638,12 +5642,12 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
     <div id="schedulerBar">
       <div style="display:flex;align-items:center;gap:8px">
         <span class="dot" id="schedDot"></span>
-        <span>后台定时调度器: <b id="schedStatusText">运行中</b></span>
+        <span id="schedStatusText">运行中</span>
         <span style="color:var(--dim);font-size:11px" id="schedTimes"></span>
       </div>
       <div style="display:flex;gap:8px">
-        <button class="sec mini" id="btnTriggerSched" onclick="triggerSchedulerNow(this)">立即巡检保活</button>
-        <button class="sec mini" id="btnToggleSched" onclick="toggleScheduler(this)">暂停调度</button>
+        <button class="sec mini" id="btnTriggerSched" onclick="triggerSchedulerNow(this)">立即检查</button>
+        <button class="sec mini" id="btnToggleSched" onclick="toggleScheduler(this)">暂停</button>
       </div>
     </div>
   </div>
@@ -5672,38 +5676,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
   <!-- 融合后的：模型性能与用量矩阵 -->
   
 
-  <section id="recentRequestsSection">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
-      <h2 style="margin:0">最近请求<em id="recentRealmTag" style="color:var(--dim);font-weight:500"></em><em id="recentCount"></em></h2>
-      <div style="display:inline-flex;align-items:center;gap:8px">
-        <span style="font-size:12px;color:var(--dim)">显示条数:</span>
-        <div style="display:inline-flex;gap:3px;background:var(--panel2);padding:3px;border-radius:8px;border:1px solid var(--line)">
-          <button class="range-btn" id="btnRecentLimit10" onclick="setRecentLimit(10)">10</button>
-          <button class="range-btn" id="btnRecentLimit20" onclick="setRecentLimit(20)">20</button>
-          <button class="range-btn" id="btnRecentLimit50" onclick="setRecentLimit(50)">50</button>
-          <button class="range-btn" id="btnRecentLimit100" onclick="setRecentLimit(100)">100</button>
-        </div>
-      </div>
-    </div>
-    <div id="recent" class="table-wrap"></div>
-    <div class="console-filterbar" aria-label="最近请求筛选">
-      <input id="recentModelFilter" class="console-search" type="search" placeholder="搜索模型、账号或 API Key" aria-label="搜索最近请求" oninput="RECENT_FILTERS.query=this.value;renderRecentView()">
-      <select id="recentOutcomeFilter" aria-label="请求结果" onchange="RECENT_FILTERS.outcome=this.value;renderRecentView()">
-        <option value="">全部结果</option><option value="completed">完成</option><option value="failed">失败</option><option value="client_aborted">客户端取消</option><option value="upstream_aborted">上游中断</option>
-      </select>
-      <span class="console-filter-count" id="recentFilterCount">当前页全部记录</span>
-      <button type="button" class="sec mini" onclick="clearRecentFilters()">清除筛选</button>
-    </div>
-    <div id="recentPagination" style="display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--dim);flex-wrap:wrap;gap:8px">
-      <div id="recentPageInfo">第 1 / 1 页 · 共 0 条记录</div>
-      <div style="display:inline-flex;gap:5px;align-items:center">
-        <button class="sec mini" id="btnRecentPrev" onclick="changeRecentPage(-1)">上一页</button>
-        <div id="recentPageButtons" style="display:inline-flex;gap:3px;align-items:center"></div>
-        <button class="sec mini" id="btnRecentNext" onclick="changeRecentPage(1)">下一页</button>
-      </div>
-    </div>
-  </section>
-
+  
   </div><!-- /pageOverview -->
 
   <div id="pageGateway" class="main-page">
@@ -5829,7 +5802,6 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
     <!-- 桌面客户端自 2026-09-24 起把 token 改成加密存储（$wbEncrypted 信封）。
          网关现在会从正在运行的桌面端进程内存里回收静态密钥来解密（只读、密钥
          只留在内存里，实现见 yk_atrest.py），所以这个入口重新放出来。 -->
-    <button class="sec" id="btnScanDesktop" onclick="scanDesktop(this)">扫描桌面客户端</button>
     <!-- 活动记录入口：只读 GET /activity/history，账号区自己的控件，不另开页面。 -->
     <button class="sec" onclick="openActivityHistory()" style="display:none" title="希沃没有签到与成长任务">签到记录</button>
     <button class="sec" onclick="openImport()">导入</button>
@@ -5837,7 +5809,6 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
     </div>
     <div class="tb-group">
     <button class="sec" onclick="fetchCredits(this)" style="display:none" title="希沃按次计费，账号侧没有积分余额">一键刷新积分</button>
-    <button class="sec" onclick="refreshAccounts(this)" title="逐个刷新所有账号的上游访问凭证（相当于对每个账号点一次「刷新凭证」）">一键刷新凭证</button>
     <button class="sec" onclick="testAccounts(this)" title="逐个真发一条最小请求，并同时检查本机到上游的网络：能分清「账号坏了」和「本机断网了」，测试通过还会清掉该账号的熔断/降权计数">一键测试</button>
     </div>
     <div class="tb-group tb-bulk">
@@ -5869,7 +5840,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
   <section id="yikeDisabledSection">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
       <h2 style="margin:0">当前禁用<em id="disabledRealmTag" style="color:var(--dim);font-weight:500"></em><em id="disabledCount"></em></h2>
-      <div class="legend" style="margin:0"><span>「账号封禁」需官方申诉；「上游限流」到点自动恢复；「本地停用」需手动启用；「日限额」次日零点恢复</span></div>
+      <div class="legend" style="margin:0"><span>「本地停用」手动启用即可；「凭证失效」是上游返回 401，需重新扫码；「上游限流」是上游 429，到点自动恢复；「日限额」是本机计数，次日零点恢复</span></div>
     </div>
     <div id="disabledList"></div>
   </section>
@@ -6221,24 +6192,7 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
       <div id="setPagesList" style="display:flex;flex-wrap:wrap;gap:8px 20px"></div>
     </section>
 
-    <section data-cat="access">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
-        <div>
-          <h2 style="margin:0">账号独立成一个页签 <em id="setAccountsSeparateState"></em></h2>
-          <div style="font-size:12px;color:var(--dim);margin-top:4px">
-            关闭（默认）时，账号列表、「当前禁用」与「签到与活跃记录」留在「网关与账号」页，位置与拆分前一致；开启后它们搬到独立的「账号」页，顶部页签变成 网关 → 账号 → 数据看板 → 智能体配置 → 设置 → 运行日志，网关页只剩网关自己的东西——账号多起来（国际版十几个）之后翻起来更短。两侧的区块与行为完全一样，只是分在哪一页；关闭后 ?tab=accounts 的书签会退回「网关与账号」页。
-          </div>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
-          <label style="display:flex;align-items:center;gap:6px;font-size:13px;min-height:40px">
-            <input id="setAccountsSeparate" type="checkbox" style="width:16px;height:16px">
-            账号单独一页
-          </label>
-          <button onclick="saveAccountsSeparateTab(this)">保存</button>
-        </div>
-      </div>
-    </section>
-
+    
     <section data-cat="access">
       <h2>面板窗口限高 <em id="setWinMaxHeightState"></em></h2>
       <div style="font-size:12px;color:var(--dim);margin-bottom:12px">
@@ -6466,53 +6420,12 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
 
       
       
-      <section data-cat="network">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
-          <div>
-            <h2 style="margin:0">数据用途声明 <em id="setPrivateDataState"></em></h2>
-            <div style="font-size:12px;color:var(--dim);margin-top:4px">
-              X-Private-Data 会随每次模型请求发送，声明这段对话是否允许参与模型优化。auto 保持三套出站身份各自的官方默认；true / false 无条件覆盖。
-            </div>
-            <div style="font-size:12px;color:var(--warn);margin-top:4px">
-              这是对上游的数据用途声明，只影响 X-Private-Data 头，不改变请求内容。
-            </div>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
-            <select id="setPrivateData" style="min-width:240px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;color:var(--fg);font:inherit">
-              <option value="auto">跟随官方默认 (auto)</option>
-              <option value="true">不参与模型优化 (true)</option>
-              <option value="false">允许参与模型优化 (false)</option>
-            </select>
-            <button onclick="savePrivateData(this)">保存</button>
-          </div>
-        </div>
-      </section>
-
-      
-      <section data-cat="network">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
-          <div>
-            <h2 style="margin:0">设备 Token 文件 <em id="setDeviceTokenState"></em></h2>
-            <div style="font-size:12px;color:var(--dim);margin-top:4px">
-              国内版桌面身份会随请求发送 X-Device-Token。这里只配置文件路径；面板只显示脱敏后的来源、长度与加载状态，token 本体不会返回浏览器。留空表示不读取文件。
-            </div>
-            <div id="setDeviceTokenMeta" style="font-size:12px;color:var(--dim);margin-top:4px"></div>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
-            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim);flex:1;min-width:280px">
-              Token 文件路径
-              <input id="setDeviceTokenFile" type="text" placeholder="例如 /etc/yike/device-token"
-                     style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--fg);font:inherit">
-            </label>
-            <button onclick="saveDeviceTokenFile(this)">保存路径</button>
-            <button class="sec" onclick="reloadDeviceToken(this)">重新加载</button>
-          </div>
-        </div>
-      </section>
-
       
       
-      <section data-cat="tasks">
+      
+      
+      
+      <section data-cat="models">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
           <div>
             <h2 style="margin:0">全局提示词 <em id="setGlobalPromptState"></em></h2>
@@ -8364,7 +8277,7 @@ function renderModelsSourceLine(meta){
   el.title = tip;
   if(meta.source === 'codearts'){
     el.style.cssText = CATALOG_BANNER_BASE
-      + 'background:var(--accent2-soft);border:1px solid rgba(94,140,79,.28);color:var(--accent2)';
+      + 'background:var(--accent-soft);border:1px solid var(--accent-soft);color:var(--accent)';
     el.title = 'CodeArts 模型目录来自本进程的 agent-center / builtin / 福利三路发现；缓存过期后自动重取，失败时回退到上次成功的目录。';
     el.innerHTML = '<b>✓ 当前为 CodeArts 模型目录</b>'
       + '<span style="color:var(--dim)">刷新时间 ' + esc(at || '—')
@@ -8374,7 +8287,7 @@ function renderModelsSourceLine(meta){
   }
   if(isApi){
     el.style.cssText = CATALOG_BANNER_BASE
-      + 'background:var(--accent2-soft);border:1px solid rgba(94,140,79,.28);color:var(--accent2)';
+      + 'background:var(--accent-soft);border:1px solid var(--accent-soft);color:var(--accent)';
     el.innerHTML = '<b>✓ 当前为通过 API 获取的最新数据</b>'
       + '<span style="color:var(--dim)">刷新时间 ' + esc(at || '—')
       + ' · 来源 ' + esc(CATALOG_SOURCE_ORIGIN[meta.source] || meta.source) + '</span>';
@@ -9035,7 +8948,7 @@ async function loadSchedulerStatus(){
     const modeText = (window.VIEW_REALM === 'intl')
       ? (s.mode_intl || '账号 Token 自动保活与凭证常驻 (每日 22:00 集中巡检)')
       : (s.mode_cn || s.mode || '整点排程');
-    if(txt) txt.textContent = s.enabled ? ('运行中 · ' + modeText) : '已暂停';
+    if(txt) txt.textContent = s.enabled ? ('自动检查：' + modeText) : '已暂停';
     if(times){
       let line = '上次: ' + (s.last_run_time || '-') + ' · 下次: ' + (s.next_run_time || '-');
       // 待触发的模型额度窗口：探针会在这些时刻到点时自动发请求，看不到就成了黑盒。
@@ -9057,8 +8970,8 @@ async function loadSchedulerStatus(){
       }
       times.textContent = line;
     }
-    if(btn) btn.textContent = s.enabled ? '暂停调度' : '启用调度';
-    if(btnTrig) btnTrig.textContent = '立即巡检保活';
+    if(btn) btn.textContent = s.enabled ? '暂停' : '启用';
+    if(btnTrig) btnTrig.textContent = '立即检查';
   }catch(e){}
 }
 
@@ -9071,7 +8984,7 @@ async function triggerSchedulerNow(btn){
   }catch(e){
     toast("触发失败: " + e.message, "bad");
   }finally{
-    if(btn){ btn.disabled = false; btn.textContent = (window.VIEW_REALM === 'intl') ? '立即保活刷新' : '立即巡检保活'; }
+    if(btn){ btn.disabled = false; btn.textContent = '立即检查'; }
   }
 }
 
@@ -10447,9 +10360,7 @@ function accountRow(a){
   const state = a.accountBanned
               ? '<span class="badge bad" title="上游已封禁该账号（403 / code 11140），已停止派发与自动任务。官方申诉解封后请在面板手动启用；不会自动恢复。">账号封禁</span>'
               : !a.enabled
-              ? (a.tasksEnabled
-                 ? '<span class="badge off" title="不接 API 流量，但仍参与签到 / 任务">已停用 · 任务中</span>'
-                 : '<span class="badge off">已停用</span>')
+              ? '<span class="badge off">已停用</span>'
               : isTokenBad ? '<span class="badge bad" title="登录凭证已失效（上游返回 401 或已过期），请重新登录">凭证失效</span>'
               : a.reserveBlocked ? '<span class="badge warn">保留积分</span>'
               : a.dailyLimitBlocked ? '<span class="badge warn" title="今日已用 ' + fmt(a.dailyTokensToday || 0) + ' / ' + fmt(a.dailyTokenLimit || 0) + ' token，暂停接单（本地 0 点恢复）">日限额</span>'
@@ -10548,7 +10459,6 @@ function accountRow(a){
   // 有续行时给账号行打 has-alert：两行是同一块内容，中间不该有分割线（见 CSS）。
   const alertRows = coolRow(a) + limitRow(a);
   return '<tr' + (alertRows ? ' class="has-alert"' : '') + '>'
-    + '<td style="text-align:center;white-space:nowrap" data-label="版本">' + realmBadge + tierBadgeBlock + '</td>'
     + '<td style="text-align:left" data-label="账号">'
     // 账号名（大一号）+ 备注 chip 同一行；备注从独立一行收进账号后面。
     +   '<div class="acct-name-row">'
@@ -10583,10 +10493,6 @@ function accountRow(a){
     // 把它拆平，任务开关仍与账号名同行（见 CSS），不影响宽屏布局；窄屏时整组
     // 独占一行，账号名那一行只留昵称 / 备注 / 分组，避免信息挤到超屏。
     +     '<span class="acct-mobile-meta">'
-    // API Key 账号没有个人成长体系，签到/任务开关对它没有意义：上游一律拒绝，
-    // 画出来只会让人以为点了能开。
-    +     (a.apiKey ? ''
-          : '<span class="badge mini ' + (a.tasksEnabled ? 'ok' : 'off') + '" style="cursor:pointer;margin-left:6px" title="参与签到 / 成长任务 / 连登管家 / 猫猫旅行 / 国际版活跃；与 API 取号无关，点一下切换" onclick="toggleAccountTasks(&quot;' + uidAttr + '&quot;,' + (!a.tasksEnabled) + ')">任务' + (a.tasksEnabled ? '开' : '关') + '</span>')
     // 移动端专用：版本 + 状态 + 账户类型徽章（桌面隐藏，用表格自己的两列）。
     +     '<span class="acct-mobile-badges">' + realmBadgeMobile + state + tierBadge + '</span>'
     +     '</span>'
@@ -10615,7 +10521,7 @@ function accountRow(a){
     +     '<button class="sec mini" onclick="testAccount(&quot;' + uidAttr + '&quot;, this)">测试</button>'
     +     (isTokenBad
           ? '<button class="bad mini" onclick="openLoginModal(&quot;' + realmAttr + '&quot;)" title="凭证已失效，点击重新扫码授权并自动更新该账号">重新登录</button>'
-          : '<button class="sec mini" onclick="refreshOne(&quot;' + uidAttr + '&quot;, this)">刷新凭证</button>')
+          : '')
     +     '<button class="sec mini" onclick="syncProfile(&quot;' + uidAttr + '&quot;, this)" title="从 Web 控制台同步最新昵称（改名后免重登）">同步昵称</button>'
     +     '<button class="sec mini" onclick="exportOne(&quot;' + uidAttr + '&quot;)">导出</button>'
     +   '</div>'
@@ -11260,7 +11166,6 @@ function renderAccounts(){
     return;
   }
   const tableHtml = body => '<div class="table-wrap"><table class="data-cards account-cards"><thead><tr>'
-    + '<th style="text-align:center;width:76px">版本</th>'
     + '<th style="text-align:left">账号</th>'
     + '<th style="text-align:center;width:84px">状态</th>'
     + '<th style="text-align:center;width:78px">权重</th>'
@@ -11512,16 +11417,6 @@ async function toggleAccountPoolScope(uid, toMedia){
     toast('切换号池失败: ' + e.message, 'bad');
   }
 }
-async function toggleAccountTasks(uid, enable){
-  try{
-    await postJSON('/accounts/set', {uid: uid, tasksEnabled: enable});
-    await loadAccounts();
-    toast(enable ? '该账号已参与任务' : '该账号已停止任务', 'ok');
-  }catch(e){
-    toast('操作失败: ' + e.message, 'bad');
-  }
-}
-
 async function setAccountWeight(uid, weight, sel){
   if(sel) sel.disabled = true;
   try{
@@ -11931,8 +11826,14 @@ async function downloadExport(query, fallbackLabel){
   const text = await r.text();
   let doc;
   try{ doc = JSON.parse(text); }catch(e){ throw new Error('返回内容不是 JSON'); }
-  const stamp = new Date().toISOString().slice(0,19).replace(/[-:T]/g,'');
-  const name = 'yike-accounts-' + (fallbackLabel || '') + stamp + '.json';
+  // 与服务端同一套命名：yike-<标签>-YYYYMMDD-HHMM.json，按分钟即可。
+  const d = new Date();
+  const p2 = v => String(v).padStart(2, '0');
+  const stamp = '' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate())
+    + '-' + p2(d.getHours()) + p2(d.getMinutes());
+  const slug = String(fallbackLabel || '').replace(/[^A-Za-z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '').slice(0, 28) || 'accounts';
+  const name = 'yike-' + slug + '-' + stamp + '.json';
   // 浏览器路径走 Blob；测试 / 无 DOM 宿主则返回同一份文本，由调用方提示即可。
   if(typeof Blob === 'function' && typeof URL !== 'undefined'
       && typeof URL.createObjectURL === 'function'){
@@ -13001,9 +12902,12 @@ function renderConsoleAccountHealth(accts){
     return [
       {label: 'CodeArts', total: Number(st.total || 0), ok: Number(st.healthy || 0)}
     ];
-  })() : [
+  })() : (window.REALM_OPTIONS || []).length > 1 ? [
     {label: '国际版', total: (accts || []).filter(a => a.realm === 'intl').length, ok: (accts || []).filter(a => a.realm === 'intl' && accountIsHealthy(a)).length},
     {label: '国内版', total: (accts || []).filter(a => a.realm === 'cn').length, ok: (accts || []).filter(a => a.realm === 'cn' && accountIsHealthy(a)).length}
+  ] : [
+    // 单出口部署：账号存 realm=yike，按界面槽位统计会把它们全算成 0。
+    {label: '希沃一刻', total: all.length, ok: all.filter(accountIsHealthy).length}
   ];
   const total = groups.reduce((n, g) => n + g.total, 0);
   const healthy = groups.reduce((n, g) => n + g.ok, 0);
@@ -13332,6 +13236,12 @@ function renderRecentView(){
   if(count) count.textContent = (RECENT_FILTERS.query || RECENT_FILTERS.outcome)
     ? ('当前页显示 ' + rows.length + ' / ' + RECENT_RENDER.rows.length + ' 条') : ('当前页 ' + RECENT_RENDER.rows.length + ' 条');
   const box = document.getElementById('recent');
+  // 概览页的「最近请求」区块已删（明细看「用量」页）：容器不在时仍要把
+  // 两张洞察图（Token 分布、账号健康度）画出来，否则概览会空掉大半。
+  if(!box){
+    renderConsoleInsights(RECENT_RENDER.rows, window.ACCOUNTS || []);
+    return;
+  }
   if(!rows.length){
     box.innerHTML = '<div class="console-filter-empty"><span>当前页没有符合筛选条件的请求</span><button type="button" class="sec mini" onclick="clearRecentFilters()">清除筛选</button></div>';
   } else {
@@ -21915,7 +21825,7 @@ if (typeof SORT_DENY_TABLES !== 'undefined' && SORT_DENY_TABLES && SORT_DENY_TAB
   }
 
   var NEXT_META = {
-    overview: { title: '总览', desc: '出口、账号健康和最近请求一屏看完。' },
+    overview: { title: '总览', desc: '出口状态、账号健康与今日用量。' },
     gateway: { title: '网关', desc: '希沃一刻的可用模型与模态能力。' },
     accounts: { title: '账号', desc: '希沃账号、可用性与请求记录。' },
     analytics: { title: '用量', desc: 'Token、请求、缓存、成本和剩余额度。' },
@@ -22072,7 +21982,7 @@ if (typeof SORT_DENY_TABLES !== 'undefined' && SORT_DENY_TABLES && SORT_DENY_TAB
   var NEXT_SETTINGS_GROUPS = {
     basic: {
       title: '基础',
-      desc: '面板密码、界面语言、窗口限制和隐私声明。',
+      desc: '面板密码、界面语言与页签显示。',
       items: ['面板访问密码', '界面语言', '顶部页签显示', '账号独立成一个页签', '面板窗口限高', '数据用途声明']
     },
     api: {
